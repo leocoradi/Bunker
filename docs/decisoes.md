@@ -1,0 +1,22 @@
+# Decisões de projeto
+
+Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md).
+
+| Tema | Decisão |
+|---|---|
+| Nome e marca | O sistema se chama Lampião. Logo, cores e regras de uso no [manual da marca](marca/manual-da-marca.md). |
+| Plataforma | Roda inteiro num PC com CachyOS, de forma nativa (serviços systemd e Caddy), sem Docker. |
+| Umbrel | Fica separado, como sistema vizinho na rede. Nada do projeto é instalado nele; o painel só mostra links e status dos apps dele. |
+| Sem internet | Depois de montado, tudo funciona só com a rede local. Modelos, conteúdo, fontes de mapa, idiomas de OCR e tradução e cache de pacotes são baixados antes. Teste de aceite: desligar o roteador da internet, manter a rede local e usar cada função. |
+| Conteúdo | Fontes brasileiras em primeiro lugar. Onde não há certeza de que a brasileira cobre a função, a americana do N.O.M.A.D. continua instalada como alternativa. |
+| Interface de IA | O Hermes Agent (Nous Research) é a interface de conversa, usando só o Ollama local, sem API externa de reserva. |
+| Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
+
+## Pendências
+
+- Levantar no CachyOS: GPU, espaço em disco, versão do Hermes e disponibilidade dos pacotes (`pacman -Si`).
+- Listar os endereços dos apps do Umbrel para o painel.
+- Montar a lista de conteúdo brasileiro (ZIMs, mapas, PDFs da Embrapa) com tamanhos.
+- Conferir nomes dos ZIMs em português e canais do Kolibri em português.
+- Medir o consumo do PC em uso leve para dimensionar a parte off-grid.
+- Busca de marca registrada para o nome "Lampião".
