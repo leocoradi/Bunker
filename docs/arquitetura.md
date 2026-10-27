@@ -228,6 +228,8 @@ O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão
 
 Modelo de embedding: o `nomic-embed-text` do N.O.M.A.D. foi treinado principalmente em inglês. Para textos em português, testar um modelo multilíngue disponível no Ollama (por exemplo `bge-m3`) com perguntas reais sobre o Sisteminha antes de escolher. Trocar o modelo depois exige reindexar tudo.
 
+Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda no PC até sem GPU, e indexar localmente evita mandar os documentos inteiros para fora. O Ollama não é obrigatório para isso (llama.cpp ou uma biblioteca Python também servem); foi escolhido porque já estará instalado para o modo sem internet.
+
 ## Umbrel na mesma rede
 
 Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um sistema independente. O fato de o Umbrel usar Docker internamente não muda nada no Lampião.
