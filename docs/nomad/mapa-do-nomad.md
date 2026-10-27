@@ -26,7 +26,7 @@ Depois de montado, o sistema não pode depender de nenhum acesso externo; só a 
 | Idiomas de OCR (português) | Instalar o pacote de português do Tesseract antes |
 | Fonte do Excalidraw, metadados do Calibre | Aceitar a perda (só cosmético) ou embutir a fonte |
 | Pacotes do sistema | Guardar o cache do pacman e um espelho local mínimo, para reinstalar sem rede |
-| Hermes | Configurar só com o Ollama local, sem nenhuma API de nuvem como reserva |
+| Hermes | Ollama local configurado como reserva automática do modelo de nuvem, com o modelo local já baixado |
 | Checagem de conectividade, benchmark online, atualizações automáticas | Não incluir |
 
 O teste de aceite é simples: desligar o roteador da internet (mantendo a rede local) e usar cada função.
@@ -129,7 +129,7 @@ O projeto roda inteiro no PC com CachyOS. O Umbrel continua na mesma rede como s
 | Peça | Papel | Serviços |
 | --- | --- | --- |
 | PC principal (CachyOS) | Roda o projeto inteiro | Kiwix, Ollama, banco vetorial, Kolibri, mapas, apps estáticos, Vaultwarden, Jellyfin, Homebox, painel |
-| Hermes | Interface de conversa e agente | Usa o Ollama local; ferramentas para buscar no Kiwix, na base de conhecimento e nas notas |
+| Hermes | Interface de conversa e agente | Modelo de nuvem com internet, Ollama local sem; ferramentas para buscar no Kiwix, na base de conhecimento e nas notas |
 | Umbrel | Sistema vizinho, independente | Mantém os próprios apps; nada do projeto é instalado nele |
 | Outros dispositivos da casa | Acesso pelo navegador | Painel e apps pelo IP do PC |
 
