@@ -26,7 +26,7 @@ flowchart LR
     hermes[Hermes Agent, API]
     mcp[Ferramentas MCP do Lampião]
     ollama[Ollama]
-    vetor[Icarus: RAG local]
+    vetor[Índice dos livros: sqlite-vec]
   end
   cel --> caddy
   caddy --> painel & kiwix & kolibri & mapas & estaticos & calibre & outros & hermes
@@ -52,7 +52,7 @@ Regras que valem para todas as peças:
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
 | Modelos de IA | Ollama (`ollama-cuda` ou `ollama-rocm`) | Unidade do pacote | 11434 | não exposto |
-| Base de conhecimento | Icarus, já instalado (embeddings com fastembed/ONNX na CPU, índice em sqlite-vec) | `icarus.service`, já existe | a conferir | não exposto |
+| Base de conhecimento | Componente próprio: embeddings com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
 | Livros | `calibre-server` (pacote `calibre`) | Unidade própria, `--url-prefix /livros` | 8083 | `/livros/` |
@@ -76,7 +76,7 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   mapas/           brasil.pmtiles, recortes do estado e da cidade, fontes e ícones
   conhecimento/
     entrada/       PDFs e documentos a indexar
-    indice/        índice do Icarus, se ele ficar nesta pasta (a conferir)
+    indice/        livros.sqlite (trechos e vetores, sqlite-vec)
   livros/          biblioteca do Calibre
   apps/            builds estáticos (CyberChef, IT Tools, Excalidraw, Meshtastic, MeshCore)
   escola/          dados do Kolibri
@@ -88,12 +88,11 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
 ## Organização com systemd
 
 - Serviços que têm unidade no pacote (Ollama, Jellyfin, Vaultwarden, Caddy) usam a unidade do pacote, com ajustes em arquivos `override.conf` (`systemctl edit`).
-- O Icarus já tem a própria unidade (`icarus.service`) e continua como está.
 - Os demais (Kiwix, Kolibri, `calibre-server`, Homebox) ganham uma unidade própria, rodando como o usuário de sistema `lampiao`, sem acesso à pasta pessoal.
 - O Hermes já está instalado na conta do usuário (`~/.hermes`) e continua lá, como unidade de usuário com `loginctl enable-linger` para subir sem login.
 - Dois alvos agrupam os serviços, pensando na energia off-grid:
   - `lampiao-leve.target`: Caddy, Kiwix, mapas, Kolibri, livros, ferramentas. Roda sem usar a GPU.
-  - `lampiao-ia.target`: o leve mais Ollama, Hermes e Icarus.
+  - `lampiao-ia.target`: o leve mais Ollama e Hermes. A base de conhecimento não tem serviço: o servidor MCP abre o arquivo do índice quando o Hermes o inicia.
   - Trocar de modo é `systemctl isolate` ou `start`/`stop` do alvo de IA. O painel mostra a IA como "desligada" quando ela não responde.
 - Tarefas periódicas usam timers do systemd: backup para o Umbrel e verificação de checksum do conteúdo. Atualização de conteúdo e de pacotes é manual e só com internet.
 - Logs: `journalctl -u <serviço>`.
@@ -103,7 +102,7 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
 - Um único `Caddyfile` em `sistema/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços).
 - HTTPS na rede local com `tls internal`: o Caddy cria uma autoridade certificadora própria, e o certificado raiz é instalado uma vez em cada aparelho da casa. É necessário porque o Vaultwarden, o Web Serial/Bluetooth do Meshtastic Web e a instalação do painel como app (PWA) só funcionam em contexto seguro. Decisão em aberto, ver o fim.
 - Nome na rede: `lampiao.local` via mDNS (Avahi), com o IP fixo do PC como alternativa.
-- Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local. Ollama, Icarus, o painel do Hermes e as portas internas ficam fechados.
+- Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local. Ollama, o painel do Hermes e as portas internas ficam fechados.
 - O Caddy injeta a chave da API do Hermes (`header_up Authorization "Bearer {env.HERMES_API_KEY}"`), para a chave não aparecer no navegador. A rota `/assistente/` pede usuário e senha (`basic_auth`).
 
 ## Como o painel conversa com cada serviço
@@ -192,7 +191,7 @@ Cuidados:
 - A troca automática só funciona se o Ollama estiver ligado (`lampiao-ia.target`) e o modelo local já baixado. No modo leve, sem internet, não há IA.
 - Cada mensagem sem internet espera a falha da nuvem antes de cair no Ollama. Se essa espera ficar longa, reduzir o tempo limite de conexão do provedor de nuvem ou usar a troca manual. A medir no teste de aceite.
 - O teste de aceite inclui a IA: desligar o roteador da internet no meio de uma conversa e conferir que a resposta continua pelo Ollama.
-- Os embeddings do RAG são sempre locais (fastembed no Icarus, na CPU), com ou sem internet. Misturar embeddings de modelos diferentes quebra a busca, e assim a base de conhecimento não depende da nuvem nem do Ollama.
+- Os embeddings do RAG são sempre locais (fastembed na CPU, dentro do servidor MCP e do script de indexação), com ou sem internet. Misturar embeddings de modelos diferentes quebra a busca, e assim a base de conhecimento não depende da nuvem nem do Ollama.
 - Com internet, a conversa e os trechos que as ferramentas devolvem (livros, documentos da casa, notas) vão para o provedor de nuvem. Documentos pessoais que não devem sair do PC precisam ficar fora da base de conhecimento ou exigir a troca manual para o Ollama.
 - A chave da API fica em `~/.hermes/.env`, fora do repositório.
 
@@ -202,13 +201,13 @@ Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Her
 
 | Ferramenta | O que faz | Fala com |
 |---|---|---|
-| `buscar_conhecimento(pergunta)` | Busca os trechos mais próximos da pergunta e devolve texto, livro e página | Icarus |
+| `buscar_conhecimento(pergunta)` | Gera o embedding da pergunta com fastembed, busca os trechos mais próximos e devolve texto, livro e página | `conhecimento/indice/livros.sqlite` |
 | `buscar_biblioteca(termo, livro)` | Busca de texto completo nos ZIMs e devolve título, trecho e link | `kiwix-serve` (`/biblioteca/search`) |
 | `ler_artigo(link)` | Devolve o texto de um artigo da biblioteca | `kiwix-serve` |
 
 A Wikipedia e os outros ZIMs ficam fora do banco vetorial: o Hermes consulta o Kiwix na hora. Indexar a Wikipedia inteira custaria dezenas de GB e horas de GPU sem ganho claro.
 
-Antes de escrever o servidor MCP, conferir como o Icarus expõe a busca (HTTP, MCP ou só biblioteca Python). Se ele já tiver MCP ou HTTP, o Hermes usa direto e o servidor do Lampião fica só com as ferramentas do Kiwix. Conferir também se já existe um servidor MCP pronto para o Kiwix.
+Antes de escrever o servidor MCP, conferir se já existe um servidor MCP pronto para o Kiwix que cubra essas ferramentas.
 
 ## RAG com livros
 
@@ -216,15 +215,15 @@ Decisão de 27/10/2026: RAG primeiro, ajuste fino só se o RAG não bastar.
 
 Entram na base de conhecimento os documentos que não estão em ZIM: Sisteminha Embrapa, cartilhas da Infoteca-e e do Alice, livros de off-grid (energia, água, comunicação), Formulário e Memento Fitoterápico da Anvisa e documentos pessoais da casa.
 
-O RAG já existe na máquina: o Icarus (`backend/icarus/embeddings.py`, serviço `icarus.service`), que hoje indexa o vault do Obsidian. O Lampião reaproveita o Icarus em vez de montar outro pipeline. Ele não passa pelo Ollama: os embeddings rodam com fastembed/ONNX dentro do próprio processo, na CPU, e o índice fica em sqlite-vec. O Ollama fica só para conversa.
+A base de conhecimento é um componente próprio do Lampião, pequeno, com a mesma combinação já testada na máquina do usuário: embeddings com fastembed/ONNX na CPU e índice em sqlite-vec. Não passa pelo Ollama, que fica só para conversa, e não precisa de serviço: o índice é um arquivo SQLite.
 
-| Peça | No Icarus |
+| Peça | Escolha |
 |---|---|
 | Modelo de embedding | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões, ONNX quantizado (cerca de 220 MB), treinado em mais de 50 idiomas, incluindo português |
-| Onde roda | fastembed, na CPU, dentro do `icarus.service` |
-| Índice | Tabela sqlite-vec, um arquivo, sem servidor |
+| Onde roda | fastembed, na CPU, dentro do script de indexação e do servidor MCP |
+| Índice | `conhecimento/indice/livros.sqlite`, com a extensão sqlite-vec |
 
-Teste de similaridade feito pelo usuário em 27/10/2026, com o ambiente do serviço (cosseno, quanto maior, mais parecido):
+Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno; quanto maior, mais parecido):
 
 | Par de frases | Cosseno |
 |---|---|
@@ -236,15 +235,19 @@ Teste de similaridade feito pelo usuário em 27/10/2026, com o ambiente do servi
 
 O modelo entende paráfrase em português (0,62 a 0,69), separa bem o que não tem relação (0,04 a 0,18) e casa português com inglês (0,985). Isso permite perguntar em português e achar trechos das fontes em inglês que o Lampião mantém como alternativa.
 
-Para os livros, falta conferir no Icarus:
+Indexação (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por uma unidade `.path` do systemd que observa `conhecimento/entrada/`):
 
-- se ele lê PDF ou só Markdown. Se só Markdown, um script pequeno extrai o texto com `pdftotext` (e `ocrmypdf -l por` nos PDFs escaneados), guardando o número da página, e entrega ao Icarus;
-- se os livros entram no mesmo índice do vault ou num índice separado. Separado evita que trechos de livros e notas pessoais se misturem nas respostas e facilita mandar só os livros para o modelo de nuvem;
-- como ele evita indexar duas vezes o mesmo arquivo.
+1. Extrair o texto com `pdftotext` (poppler), guardando o número da página. PDF sem texto passa antes por `ocrmypdf -l por`.
+2. Dividir em trechos de tamanho fixo com sobreposição, sem cortar no meio de frase quando possível.
+3. Gerar o embedding de cada trecho com fastembed.
+4. Gravar trecho, vetor, arquivo, título e página em `livros.sqlite`.
+5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
 
-Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, migrar e reindexar tudo (vault e livros), e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
+O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo). O modelo de embedding é baixado uma vez antes, junto com o resto do conteúdo, e fica no cache local do fastembed.
 
-Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo do Icarus é pequeno e roda na CPU, e indexar localmente evita mandar os documentos inteiros para fora.
+Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
+
+Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda na CPU, e indexar localmente evita mandar os documentos inteiros para fora.
 
 ## Umbrel na mesma rede
 
@@ -270,19 +273,18 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 1. Caddy, painel estático e Kiwix com a Wikipedia em português (testa a rede local e o HTTPS).
 2. Mapas do Brasil.
 3. Hermes com o modelo de nuvem e o Ollama como reserva, só conversa; testar a troca desligando a internet.
-4. Livros no Icarus e ferramentas MCP, começando pelos PDFs do Sisteminha.
+4. Indexação dos livros e servidor MCP, começando pelos PDFs do Sisteminha.
 5. Kolibri, livros, ferramentas estáticas, rádio.
 6. Jellyfin, Vaultwarden, Homebox, backup para o Umbrel.
 7. Teste de aceite: desligar o roteador da internet, manter a rede local e usar cada função.
 
 ## Decisões em aberto
 
-Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim), RAG pelo Icarus já instalado (embedding multilíngue na CPU e sqlite-vec, o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
+Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim), base de conhecimento própria com embedding multilíngue na CPU e sqlite-vec (o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
 
 | Decisão | Opções | Recomendação |
 |---|---|---|
 | HTTPS na rede local | `tls internal` do Caddy, com o certificado raiz instalado em cada aparelho, ou só HTTP | HTTPS, porque Vaultwarden e Meshtastic Web dependem dele |
-| Livros no Icarus | Mesmo índice do vault ou índice separado | Separado, para não misturar livros e notas pessoais |
 | Modelo de conversa local | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
 | Provedor e modelo de nuvem | O que o Hermes já usa hoje ou outro | Manter o atual; registrar qual é |
 | Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
