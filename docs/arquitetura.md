@@ -32,6 +32,7 @@ flowchart LR
   caddy --> painel & kiwix & kolibri & mapas & estaticos & calibre & outros & hermes
   painel -. status por HTTP .-> umbrel
   hermes --> ollama
+  hermes -. com internet .-> nuvem[API de modelos na nuvem]
   hermes --> mcp
   mcp --> kiwix
   mcp --> vetor
@@ -40,7 +41,7 @@ flowchart LR
 
 Regras que valem para todas as peças:
 
-1. Depois de montado, nada sai para a internet. Modelos, conteúdo, fontes de mapa e pacotes são baixados antes (ver o mapa, seção "Requisito: funcionar sem internet").
+1. Depois de montado, tudo funciona sem internet. A única peça que usa a internet quando ela existe é o modelo de conversa do Hermes (ver "Modelo de conversa: nuvem com internet, Ollama sem"); sem rede, ele passa para o Ollama local. Modelos, conteúdo, fontes de mapa e pacotes são baixados antes (ver o mapa, seção "Requisito: funcionar sem internet").
 2. Cada função usa um programa existente. Código próprio só existe onde nenhum programa resolve: o painel, a ingestão do RAG e as ferramentas MCP.
 3. O conteúdo fica em uma pasta só (`/srv/lampiao`), separado dos programas, para copiar e fazer backup de uma vez.
 
@@ -141,7 +142,8 @@ O ponytail também pode ser instalado como skill no próprio Hermes (ele lista o
 
 O Hermes Agent (Nous Research) já está instalado na máquina e é a interface de conversa. Fatos da [documentação do Hermes](https://github.com/NousResearch/hermes-agent/tree/main/website/docs), lida em 27/10/2026:
 
-- Aceita o Ollama como provedor `custom` em `~/.hermes/config.yaml` (`base_url: http://localhost:11434/v1`). O modelo precisa ter chamada de ferramentas.
+- Aceita provedores de nuvem (OpenRouter, Anthropic, Nous Portal e outros) e o Ollama como provedor `custom` (`base_url: http://localhost:11434/v1`). O modelo local precisa ter chamada de ferramentas.
+- Tem troca automática de provedor (`fallback_providers` em `~/.hermes/config.yaml`, ou `hermes fallback`): quando o provedor principal falha por queda de conexão, erro de servidor ou de autenticação, passa para o próximo da lista sem perder a conversa.
 - Carrega ferramentas externas por MCP, configuradas em `mcp_servers` no mesmo arquivo, com filtro de quais ferramentas cada servidor expõe.
 - Expõe uma API compatível com OpenAI (`API_SERVER_ENABLED=true`, porta 8642, chave obrigatória) quando roda `hermes gateway`.
 - Lê `~/.hermes/SOUL.md` como identidade e aceita skills em `~/.hermes/skills/`.
@@ -151,11 +153,48 @@ Como o Lampião usa isso:
 
 | Peça | Configuração |
 |---|---|
-| Modelo | Só o Ollama local, sem provedor de nuvem e sem provedor reserva |
+| Modelo | Com internet, um modelo de nuvem pela API; sem internet, o Ollama local (seção abaixo) |
 | Identidade | `SOUL.md` em português: responder em português, citar a fonte local (livro e página, artigo da biblioteca), dizer quando não encontrou nada nas fontes, unidades métricas e datas dd/mm/aaaa |
 | Ferramentas | Um servidor MCP do Lampião (abaixo) |
 | Ferramentas desligadas para a API | Terminal, escrita de arquivos, navegador e busca na web, via `hermes tools` para a plataforma `api_server`. Quem conversa pelo painel só consulta. |
 | Painel do Hermes | Continua em `127.0.0.1:9119`, só para o dono, no próprio PC ou por túnel SSH. Não passa pelo Caddy, porque dá acesso a terminal. |
+
+### Modelo de conversa: nuvem com internet, Ollama sem
+
+Decisão de 27/10/2026: enquanto houver internet, o Hermes usa normalmente os modelos de nuvem pela API. Quando a internet cair, usa o Ollama com os recursos do próprio PC.
+
+A troca usa o recurso nativo do Hermes, sem código próprio:
+
+```yaml
+# ~/.hermes/config.yaml (esboço; provedor e modelos a definir)
+model:
+  provider: <provedor de nuvem já usado hoje>
+  default: <modelo de nuvem>
+
+fallback_providers:
+  - provider: custom
+    model: <modelo local com chamada de ferramentas>
+    base_url: http://localhost:11434/v1
+```
+
+Como a troca acontece:
+
+| Situação | O que o Hermes faz |
+|---|---|
+| Internet funcionando | Usa o modelo de nuvem |
+| Internet cai durante uma resposta | A chamada à nuvem falha por conexão; o Hermes passa para o Ollama e continua a mesma resposta com o histórico da conversa |
+| Próxima mensagem | Tenta a nuvem primeiro de novo. Sem internet, falha e cai no Ollama outra vez |
+| Internet volta | A mensagem seguinte já sai pela nuvem, sem nenhuma ação |
+| Queda longa (horas ou dias) | Trocar o provedor principal para o Ollama com `hermes model` (ou `/model` dentro do chat), para não esperar a falha da nuvem a cada mensagem. Desfazer do mesmo jeito quando a internet voltar |
+
+Cuidados:
+
+- A troca automática só funciona se o Ollama estiver ligado (`lampiao-ia.target`) e o modelo local já baixado. No modo leve, sem internet, não há IA.
+- Cada mensagem sem internet espera a falha da nuvem antes de cair no Ollama. Se essa espera ficar longa, reduzir o tempo limite de conexão do provedor de nuvem ou usar a troca manual. A medir no teste de aceite.
+- O teste de aceite inclui a IA: desligar o roteador da internet no meio de uma conversa e conferir que a resposta continua pelo Ollama.
+- Os embeddings do RAG ficam sempre no Ollama, com ou sem internet. Misturar embeddings de modelos diferentes quebra a busca, e assim a base de conhecimento não depende da nuvem.
+- Com internet, a conversa e os trechos que as ferramentas devolvem (livros, documentos da casa, notas) vão para o provedor de nuvem. Documentos pessoais que não devem sair do PC precisam ficar fora da base de conhecimento ou exigir a troca manual para o Ollama.
+- A chave da API fica em `~/.hermes/.env`, fora do repositório.
 
 ### Servidor MCP do Lampião
 
@@ -189,6 +228,8 @@ O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão
 
 Modelo de embedding: o `nomic-embed-text` do N.O.M.A.D. foi treinado principalmente em inglês. Para textos em português, testar um modelo multilíngue disponível no Ollama (por exemplo `bge-m3`) com perguntas reais sobre o Sisteminha antes de escolher. Trocar o modelo depois exige reindexar tudo.
 
+Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda no PC até sem GPU, e indexar localmente evita mandar os documentos inteiros para fora. O Ollama não é obrigatório para isso (llama.cpp ou uma biblioteca Python também servem); foi escolhido porque já estará instalado para o modo sem internet.
+
 ## Umbrel na mesma rede
 
 Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um sistema independente. O fato de o Umbrel usar Docker internamente não muda nada no Lampião.
@@ -212,7 +253,7 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 
 1. Caddy, painel estático e Kiwix com a Wikipedia em português (testa a rede local e o HTTPS).
 2. Mapas do Brasil.
-3. Ollama e Hermes ligados, só conversa.
+3. Hermes com o modelo de nuvem e o Ollama como reserva, só conversa; testar a troca desligando a internet.
 4. Ingestão do RAG e servidor MCP, começando pelos PDFs do Sisteminha.
 5. Kolibri, livros, ferramentas estáticas, rádio.
 6. Jellyfin, Vaultwarden, Homebox, backup para o Umbrel.
@@ -220,14 +261,15 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 
 ## Decisões em aberto
 
-Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), RAG antes de ajuste fino (sim) e Docker no Umbrel (nada é instalado nele).
+Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim) e Docker no Umbrel (nada é instalado nele).
 
 | Decisão | Opções | Recomendação |
 |---|---|---|
 | Banco vetorial | Qdrant (mais um serviço, previsto no mapa) ou SQLite com extensão vetorial (um arquivo, sem serviço) | SQLite enquanto a base tiver poucos milhares de documentos; Qdrant se a busca ficar lenta |
 | HTTPS na rede local | `tls internal` do Caddy, com o certificado raiz instalado em cada aparelho, ou só HTTP | HTTPS, porque Vaultwarden e Meshtastic Web dependem dele |
 | Modelo de embedding | `nomic-embed-text` ou modelo multilíngue (`bge-m3` ou outro) | Testar os dois com perguntas reais em português |
-| Modelo de conversa | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
+| Modelo de conversa local | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
+| Provedor e modelo de nuvem | O que o Hermes já usa hoje ou outro | Manter o atual; registrar qual é |
 | Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
 
 Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): GPU, espaço em disco, versão do Hermes, pacotes disponíveis no CachyOS, endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
