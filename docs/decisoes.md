@@ -9,7 +9,7 @@ Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [
 | Umbrel | Fica separado, como sistema vizinho na rede. Nada do projeto é instalado nele; o painel só mostra links e status dos apps dele. |
 | Sem internet | Depois de montado, tudo funciona só com a rede local. Modelos, conteúdo, fontes de mapa, idiomas de OCR e tradução e cache de pacotes são baixados antes. Teste de aceite: desligar o roteador da internet, manter a rede local e usar cada função. |
 | Conteúdo | Fontes brasileiras em primeiro lugar. Onde não há certeza de que a brasileira cobre a função, a americana do N.O.M.A.D. continua instalada como alternativa. |
-| Interface de IA | O Hermes Agent (Nous Research) é a interface de conversa, usando só o Ollama local, sem API externa de reserva. |
+| Interface de IA | O Hermes Agent (Nous Research) é a interface de conversa. Com internet, usa modelos de nuvem pela API; sem internet, passa para o Ollama local pela troca automática de provedor do Hermes. Detalhes na [arquitetura](arquitetura.md#modelo-de-conversa-nuvem-com-internet-ollama-sem). |
 | Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
 
 ## Pendências
