@@ -10,6 +10,7 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 
 | Documento | Conteúdo |
 |---|---|
+| [docs/arquitetura.md](docs/arquitetura.md) | Arquitetura nativa: serviços, systemd, Caddy, painel, Hermes, RAG, Umbrel e decisões em aberto |
 | [docs/decisoes.md](docs/decisoes.md) | Decisões de projeto tomadas até agora |
 | [docs/nomad/mapa-do-nomad.md](docs/nomad/mapa-do-nomad.md) | As 27 funções do N.O.M.A.D., o que é código próprio e o que é de terceiros, o equivalente nativo no CachyOS, o papel do Hermes e do Umbrel, e as fontes brasileiras |
 | [docs/marca/manual-da-marca.md](docs/marca/manual-da-marca.md) | Manual da marca: voz, logo, cores, tipografia e iconografia |
@@ -26,6 +27,7 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 
 ```
 docs/
+  arquitetura.md
   decisoes.md
   marca/       manual da marca e tokens
   nomad/       mapeamento do Project N.O.M.A.D.
