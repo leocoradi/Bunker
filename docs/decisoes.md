@@ -1,6 +1,6 @@
 # Decisões de projeto
 
-Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md).
+Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md) e na [arquitetura](arquitetura.md), que também lista as decisões em aberto.
 
 | Tema | Decisão |
 |---|---|
