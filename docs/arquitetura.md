@@ -1,0 +1,233 @@
+# Arquitetura do Lampião
+
+27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
+
+Nada aqui foi testado na máquina ainda. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+
+## Visão geral
+
+O Lampião é um conjunto de programas de terceiros instalados direto no CachyOS, cada um como serviço do systemd, com um único servidor web (Caddy) na frente. Só o Caddy aceita conexões da rede da casa; todos os outros serviços escutam em `127.0.0.1`. O painel é uma página estática servida pelo Caddy, sem servidor próprio.
+
+```mermaid
+flowchart LR
+  subgraph casa[Rede da casa]
+    cel[Celulares e notebooks]
+    umbrel[Umbrel]
+  end
+  subgraph pc[PC com CachyOS]
+    caddy[Caddy :80/:443]
+    painel[Painel estático]
+    kiwix[kiwix-serve]
+    kolibri[Kolibri]
+    mapas[Mapas PMTiles + MapLibre]
+    estaticos[CyberChef, IT Tools, Excalidraw, Meshtastic Web]
+    calibre[calibre-server]
+    outros[Jellyfin, Vaultwarden, Homebox]
+    hermes[Hermes Agent, API]
+    mcp[Ferramentas MCP do Lampião]
+    ollama[Ollama]
+    vetor[Banco vetorial]
+  end
+  cel --> caddy
+  caddy --> painel & kiwix & kolibri & mapas & estaticos & calibre & outros & hermes
+  painel -. status por HTTP .-> umbrel
+  hermes --> ollama
+  hermes --> mcp
+  mcp --> kiwix
+  mcp --> vetor
+  mcp --> ollama
+```
+
+Regras que valem para todas as peças:
+
+1. Depois de montado, nada sai para a internet. Modelos, conteúdo, fontes de mapa e pacotes são baixados antes (ver o mapa, seção "Requisito: funcionar sem internet").
+2. Cada função usa um programa existente. Código próprio só existe onde nenhum programa resolve: o painel, a ingestão do RAG e as ferramentas MCP.
+3. O conteúdo fica em uma pasta só (`/srv/lampiao`), separado dos programas, para copiar e fazer backup de uma vez.
+
+## Serviços nativos
+
+| Função (nome no painel) | Programa | Como roda | Porta interna | Caminho no Caddy |
+|---|---|---|---|---|
+| Painel | HTML + JS próprios | Arquivos servidos pelo Caddy | — | `/` |
+| Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
+| Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
+| Modelos de IA | Ollama (`ollama-cuda` ou `ollama-rocm`) | Unidade do pacote | 11434 | não exposto |
+| Base de conhecimento | Banco vetorial (decisão em aberto: Qdrant ou SQLite) | Unidade própria (Qdrant) ou arquivo (SQLite) | 6333 (Qdrant) | não exposto |
+| Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
+| Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
+| Livros | `calibre-server` (pacote `calibre`) | Unidade própria, `--url-prefix /livros` | 8083 | `/livros/` |
+| Ferramentas | CyberChef, IT Tools, Excalidraw | Builds estáticos | — | `/ferramentas/...` |
+| Rádio | Meshtastic Web, MeshCore Web | Builds estáticos | — | `/radio/...` |
+| Vídeos e músicas | Jellyfin (`jellyfin-server`) | Unidade do pacote, URL base `/midia` | 8096 | `/midia/` |
+| Senhas | Vaultwarden | Unidade do pacote, `DOMAIN` com caminho `/senhas` | 8084 | `/senhas/` |
+| Inventário | Homebox | Binário único, unidade própria | 8085 | porta própria se não aceitar prefixo (a conferir) |
+| Notas | Pasta de Markdown versionada com git | Sem serviço | — | — |
+| PDF e OCR | `ocrmypdf`, `qpdf`, `pdfarranger`, `tesseract-data-por` | Programas de linha de comando e desktop | — | — |
+| Tradução | Tradução offline do Firefox | No navegador de cada aparelho | — | — |
+
+Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o proxy de tradução e o instalador de apps personalizados. O papel deles passa para systemd, SQLite, `journalctl`, `calibre-server` e o Firefox.
+
+### Pastas
+
+```
+/srv/lampiao/
+  painel/          página inicial e servicos.json
+  biblioteca/      arquivos .zim
+  mapas/           brasil.pmtiles, recortes do estado e da cidade, fontes e ícones
+  conhecimento/
+    entrada/       PDFs e documentos a indexar
+    indice/        banco vetorial (Qdrant ou SQLite)
+  livros/          biblioteca do Calibre
+  apps/            builds estáticos (CyberChef, IT Tools, Excalidraw, Meshtastic, MeshCore)
+  escola/          dados do Kolibri
+  notas/           repositório git de notas
+```
+
+No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Caddyfile e unidades systemd), o painel em `painel/` e os scripts em `ferramentas/`. Essas pastas serão criadas na fase de montagem, não agora.
+
+## Organização com systemd
+
+- Serviços que têm unidade no pacote (Ollama, Jellyfin, Vaultwarden, Caddy) usam a unidade do pacote, com ajustes em arquivos `override.conf` (`systemctl edit`).
+- Os demais (Kiwix, Kolibri, `calibre-server`, Homebox, Qdrant) ganham uma unidade própria, rodando como o usuário de sistema `lampiao`, sem acesso à pasta pessoal.
+- O Hermes já está instalado na conta do usuário (`~/.hermes`) e continua lá, como unidade de usuário com `loginctl enable-linger` para subir sem login.
+- Dois alvos agrupam os serviços, pensando na energia off-grid:
+  - `lampiao-leve.target`: Caddy, Kiwix, mapas, Kolibri, livros, ferramentas. Roda sem usar a GPU.
+  - `lampiao-ia.target`: o leve mais Ollama, Hermes e banco vetorial.
+  - Trocar de modo é `systemctl isolate` ou `start`/`stop` do alvo de IA. O painel mostra a IA como "desligada" quando ela não responde.
+- Tarefas periódicas usam timers do systemd: backup para o Umbrel e verificação de checksum do conteúdo. Atualização de conteúdo e de pacotes é manual e só com internet.
+- Logs: `journalctl -u <serviço>`.
+
+## Caddy como porta de entrada
+
+- Um único `Caddyfile` em `sistema/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços).
+- HTTPS na rede local com `tls internal`: o Caddy cria uma autoridade certificadora própria, e o certificado raiz é instalado uma vez em cada aparelho da casa. É necessário porque o Vaultwarden, o Web Serial/Bluetooth do Meshtastic Web e a instalação do painel como app (PWA) só funcionam em contexto seguro. Decisão em aberto, ver o fim.
+- Nome na rede: `lampiao.local` via mDNS (Avahi), com o IP fixo do PC como alternativa.
+- Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local. Ollama, Qdrant, o painel do Hermes e as portas internas ficam fechados.
+- O Caddy injeta a chave da API do Hermes (`header_up Authorization "Bearer {env.HERMES_API_KEY}"`), para a chave não aparecer no navegador. A rota `/assistente/` pede usuário e senha (`basic_auth`).
+
+## Como o painel conversa com cada serviço
+
+O painel segue a lógica do [ponytail](https://github.com/DietrichGebert/ponytail): antes de escrever código, subir a escada (precisa existir? já existe no projeto? a biblioteca padrão ou a plataforma resolvem? uma dependência instalada resolve? cabe em uma linha?) e só então escrever o mínimo que funciona, sem cortar validação, tratamento de erro, segurança ou acessibilidade. Aplicado ao painel:
+
+| Pergunta da escada | Resposta no Lampião |
+|---|---|
+| Precisa existir? | Sim, mas só como página inicial: links, status e o chat. Assistente de instalação, atualizador, benchmark e gestão de apps do N.O.M.A.D. não entram. |
+| Já existe? | Cada serviço tem a própria interface; o painel só leva até ela. Configuração do Hermes fica no painel do próprio Hermes. |
+| A plataforma resolve? | O navegador faz as checagens de status com `fetch` e o streaming do chat com `ReadableStream`. HTML, CSS e JS sem framework, sem etapa de build, sem servidor próprio. |
+| Dependência instalada? | MapLibre e a biblioteca `pmtiles` só na página de mapas, servidas localmente. |
+| Mínimo que funciona | Um `index.html`, um `painel.js`, um `painel.css` e um `servicos.json`. |
+
+Como cada parte funciona:
+
+- `servicos.json` lista nome, caminho, ícone e endereço de checagem de cada serviço, inclusive os do Umbrel. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
+- Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx ou 3xx é "funcionando"; erro ou tempo esgotado é "parado". Endereços de checagem:
+
+  | Serviço | Checagem |
+  |---|---|
+  | Biblioteca | `/biblioteca/catalog/v2/root.xml` (a conferir na versão instalada) |
+  | Assistente | `/assistente/api/v1/models` (a conferir) |
+  | Escola, livros, mídia, senhas | página inicial do caminho |
+  | Mapas, ferramentas, rádio | presença do arquivo principal |
+
+- Status dos apps do Umbrel: outra origem, então o painel usa `fetch(url, {mode: "no-cors"})`. A resposta é opaca, mas distingue "respondeu" de "erro de rede", o que basta para o indicador.
+- Busca na biblioteca: uma caixa de busca que abre `/biblioteca/search?pattern=...` do Kiwix. Sem código de busca próprio.
+- Chat: página do painel que envia a conversa para `/assistente/api/v1/chat/completions` com `stream: true` e mostra as fontes que o Hermes citar. O histórico fica no Hermes (sessões), não no painel.
+- Aparência: segue o [taste-skill](https://github.com/Leonxlnx/taste-skill), com as cores e tipos do [manual da marca](marca/manual-da-marca.md) e dos [tokens](marca/tokens.json).
+- Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
+
+O ponytail também pode ser instalado como skill no próprio Hermes (ele lista o Hermes Agent entre os agentes suportados), para que o Hermes siga a mesma regra quando ajudar a escrever código do Lampião.
+
+## Integração com o Hermes Agent
+
+O Hermes Agent (Nous Research) já está instalado na máquina e é a interface de conversa. Fatos da [documentação do Hermes](https://github.com/NousResearch/hermes-agent/tree/main/website/docs), lida em 27/10/2026:
+
+- Aceita o Ollama como provedor `custom` em `~/.hermes/config.yaml` (`base_url: http://localhost:11434/v1`). O modelo precisa ter chamada de ferramentas.
+- Carrega ferramentas externas por MCP, configuradas em `mcp_servers` no mesmo arquivo, com filtro de quais ferramentas cada servidor expõe.
+- Expõe uma API compatível com OpenAI (`API_SERVER_ENABLED=true`, porta 8642, chave obrigatória) quando roda `hermes gateway`.
+- Lê `~/.hermes/SOUL.md` como identidade e aceita skills em `~/.hermes/skills/`.
+- Tem um painel de administração próprio (`hermes dashboard`, porta 9119), que inclui terminal e configuração.
+
+Como o Lampião usa isso:
+
+| Peça | Configuração |
+|---|---|
+| Modelo | Só o Ollama local, sem provedor de nuvem e sem provedor reserva |
+| Identidade | `SOUL.md` em português: responder em português, citar a fonte local (livro e página, artigo da biblioteca), dizer quando não encontrou nada nas fontes, unidades métricas e datas dd/mm/aaaa |
+| Ferramentas | Um servidor MCP do Lampião (abaixo) |
+| Ferramentas desligadas para a API | Terminal, escrita de arquivos, navegador e busca na web, via `hermes tools` para a plataforma `api_server`. Quem conversa pelo painel só consulta. |
+| Painel do Hermes | Continua em `127.0.0.1:9119`, só para o dono, no próprio PC ou por túnel SSH. Não passa pelo Caddy, porque dá acesso a terminal. |
+
+### Servidor MCP do Lampião
+
+Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Hermes via stdio, com três ferramentas de leitura:
+
+| Ferramenta | O que faz | Fala com |
+|---|---|---|
+| `buscar_conhecimento(pergunta)` | Gera o embedding da pergunta, busca os trechos mais próximos e devolve texto, livro e página | Ollama (embedding) e banco vetorial |
+| `buscar_biblioteca(termo, livro)` | Busca de texto completo nos ZIMs e devolve título, trecho e link | `kiwix-serve` (`/biblioteca/search`) |
+| `ler_artigo(link)` | Devolve o texto de um artigo da biblioteca | `kiwix-serve` |
+
+A Wikipedia e os outros ZIMs ficam fora do banco vetorial: o Hermes consulta o Kiwix na hora. Indexar a Wikipedia inteira custaria dezenas de GB e horas de GPU sem ganho claro.
+
+Antes de escrever o servidor MCP, conferir se já existe um servidor MCP pronto para Kiwix ou para o banco vetorial escolhido que cubra essas ferramentas.
+
+## RAG com livros
+
+Decisão de 27/10/2026: RAG primeiro, ajuste fino só se o RAG não bastar.
+
+Entram na base de conhecimento os documentos que não estão em ZIM: Sisteminha Embrapa, cartilhas da Infoteca-e e do Alice, livros de off-grid (energia, água, comunicação), Formulário e Memento Fitoterápico da Anvisa e documentos pessoais da casa.
+
+Ingestão (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por uma unidade `.path` do systemd que observa `conhecimento/entrada/`):
+
+1. Extrair o texto com `pdftotext` (poppler), guardando o número da página. PDF sem texto passa antes por `ocrmypdf -l por`.
+2. Dividir em trechos de tamanho fixo com sobreposição, sem cortar no meio de frase quando possível.
+3. Gerar o embedding de cada trecho pelo Ollama (`/api/embed`).
+4. Gravar trecho, embedding, arquivo, título e página no banco vetorial.
+5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
+
+O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo).
+
+Modelo de embedding: o `nomic-embed-text` do N.O.M.A.D. foi treinado principalmente em inglês. Para textos em português, testar um modelo multilíngue disponível no Ollama (por exemplo `bge-m3`) com perguntas reais sobre o Sisteminha antes de escolher. Trocar o modelo depois exige reindexar tudo.
+
+## Umbrel na mesma rede
+
+Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um sistema independente. O fato de o Umbrel usar Docker internamente não muda nada no Lampião.
+
+- O painel lista os apps do Umbrel em `servicos.json`, com link e status (checagem `no-cors` descrita acima).
+- Backup: se o Umbrel oferecer compartilhamento de rede (SMB), um timer do systemd copia `/srv/lampiao` para ele com `rsync`. A confirmar no Umbrel instalado.
+- O Umbrel não acessa nada do Lampião além do que qualquer aparelho da casa acessa pelo Caddy.
+
+## Contexto brasileiro
+
+A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/mapa-do-nomad.md#contexto-brasileiro-e-próximos-passos). O que muda na arquitetura:
+
+- Painel, `SOUL.md` do Hermes e textos de erro em português.
+- OCR com `tesseract-data-por` e `ocrmypdf -l por`.
+- Mapas: `brasil.pmtiles` em zoom médio e recortes do estado e da cidade em zoom alto, feitos com `pmtiles extract` a partir da build mundial do Protomaps.
+- Rádio: Meshtastic na região `BR_902`.
+- Medicamentos: tabela da Anvisa e RENAME em SQLite com busca de texto (FTS5); a base da FDA continua como alternativa. Fica para depois do núcleo.
+- Unidades métricas, Celsius, datas dd/mm/aaaa e fuso horário local configurado no sistema.
+
+## Ordem de montagem sugerida
+
+1. Caddy, painel estático e Kiwix com a Wikipedia em português (testa a rede local e o HTTPS).
+2. Mapas do Brasil.
+3. Ollama e Hermes ligados, só conversa.
+4. Ingestão do RAG e servidor MCP, começando pelos PDFs do Sisteminha.
+5. Kolibri, livros, ferramentas estáticas, rádio.
+6. Jellyfin, Vaultwarden, Homebox, backup para o Umbrel.
+7. Teste de aceite: desligar o roteador da internet, manter a rede local e usar cada função.
+
+## Decisões em aberto
+
+Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), RAG antes de ajuste fino (sim) e Docker no Umbrel (nada é instalado nele).
+
+| Decisão | Opções | Recomendação |
+|---|---|---|
+| Banco vetorial | Qdrant (mais um serviço, previsto no mapa) ou SQLite com extensão vetorial (um arquivo, sem serviço) | SQLite enquanto a base tiver poucos milhares de documentos; Qdrant se a busca ficar lenta |
+| HTTPS na rede local | `tls internal` do Caddy, com o certificado raiz instalado em cada aparelho, ou só HTTP | HTTPS, porque Vaultwarden e Meshtastic Web dependem dele |
+| Modelo de embedding | `nomic-embed-text` ou modelo multilíngue (`bge-m3` ou outro) | Testar os dois com perguntas reais em português |
+| Modelo de conversa | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
+| Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
+
+Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): GPU, espaço em disco, versão do Hermes, pacotes disponíveis no CachyOS, endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
