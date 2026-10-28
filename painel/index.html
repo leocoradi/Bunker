@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lampião</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#1B2230">
+<link rel="stylesheet" href="/painel.css">
+<script src="/painel.js" defer></script>
+</head>
+<body>
+<header>
+  <picture>
+    <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+    <img src="/lampiao-horizontal-cor.svg" alt="Lampião" width="183" height="64">
+  </picture>
+  <p class="guia">A luz que continua acesa quando a rede apaga.</p>
+</header>
+
+<main>
+  <h1>O que tem aqui</h1>
+  <ul id="servicos" class="servicos" aria-live="polite">
+    <li class="aviso">Carregando a lista.</li>
+  </ul>
+
+  <section class="primeira-vez">
+    <h2>Primeira vez neste aparelho</h2>
+    <p>Para o navegador confiar no Lampião, instale o certificado da casa uma vez.</p>
+    <p><a href="/lampiao-ca.crt" download>Baixar o certificado</a></p>
+    <details>
+      <summary>Como instalar</summary>
+      <ul>
+        <li><strong>Android:</strong> Configurações, Segurança, Mais configurações, Criptografia e credenciais, Instalar certificado, Certificado de CA.</li>
+        <li><strong>iPhone:</strong> abra o arquivo, instale o perfil em Ajustes e ligue a confiança total em Geral, Sobre, Ajustes de Confiança de Certificados.</li>
+        <li><strong>Firefox:</strong> Configurações, Privacidade e Segurança, Ver certificados, Autoridades, Importar.</li>
+        <li><strong>Chrome no computador:</strong> Configurações, Privacidade e segurança, Segurança, Gerenciar certificados, Autoridades, Importar.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+</body>
+</html>

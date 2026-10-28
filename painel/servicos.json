@@ -1,0 +1,8 @@
+[
+  {
+    "nome": "Biblioteca",
+    "descricao": "Wikipedia e outros livros de consulta, sem internet.",
+    "endereco": "/biblioteca/",
+    "checagem": "/biblioteca/catalog/v2/root.xml"
+  }
+]
