@@ -1,0 +1,63 @@
+# Lampião: porta de entrada da rede da casa.
+# Instalar em /etc/caddy/Caddyfile (substitui o exemplo do pacote).
+# Endereços: lampiao.local (mDNS) e o IP fixo do PC.
+{
+	# Admin só por socket local, como no Caddyfile do pacote.
+	admin "unix//run/caddy/admin.socket"
+	# A CA local fica em /var/lib/caddy; o Caddy não mexe no repositório de certificados do sistema.
+	skip_install_trust
+	# Aparelhos que acessam pelo IP não mandam SNI.
+	default_sni <IP>
+}
+
+# Só a rede da casa entra; o resto tem a conexão cortada.
+(so_lan) {
+	@fora not remote_ip <REDE> 127.0.0.1/8 ::1
+	abort @fora
+}
+
+# Porta 80: entrega o certificado raiz e manda todo o resto para HTTPS.
+http://lampiao.local, http://<IP> {
+	import so_lan
+	handle /lampiao-ca.crt {
+		root * /var/lib/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}
+
+lampiao.local, <IP> {
+	tls internal
+	import so_lan
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Biblioteca: kiwix-serve já responde com o prefixo /biblioteca.
+	redir /biblioteca /biblioteca/
+	handle /biblioteca/* {
+		reverse_proxy 127.0.0.1:8081
+	}
+
+	# O certificado também por HTTPS, para quem já confia nele.
+	handle /lampiao-ca.crt {
+		root * /var/lib/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+
+	# Painel estático.
+	handle {
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		root * /srv/lampiao/painel
+		file_server
+	}
+}

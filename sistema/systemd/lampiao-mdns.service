@@ -1,0 +1,29 @@
+[Unit]
+Description=Lampião: nome lampiao.local na rede (mDNS)
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+Requires=avahi-daemon.service
+After=avahi-daemon.service
+PartOf=lampiao-leve.target
+
+[Service]
+User=lampiao
+Group=lampiao
+# IP fixo do PC (reserva de DHCP no roteador). Mudou o IP, mude aqui e no Caddyfile.
+ExecStart=/usr/bin/avahi-publish --address --no-reverse lampiao.local <IP>
+Restart=on-failure
+RestartSec=5
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
