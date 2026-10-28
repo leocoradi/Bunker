@@ -83,10 +83,10 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   notas/           repositório git de notas
 ```
 
-Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/hd/lampiao/`, e `/srv/lampiao` é um link para lá. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/hd/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/hd/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa.
+Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/hd/lampiao/`, e `/srv/lampiao` é um link para lá. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/hd/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/hd/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa. Atenção: `install -d` só aplica dono e modo às pastas listadas, não às intermediárias que cria; por isso a raiz e `conhecimento/` aparecem explícitas no comando.
 
 ```bash
-sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/{painel,biblioteca,conhecimento/{entrada,indice}}
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/{,painel,biblioteca,conhecimento,conhecimento/{entrada,indice}}
 sudo ln -sfn /mnt/hd/lampiao /srv/lampiao
 ```
 
