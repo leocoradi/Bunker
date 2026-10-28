@@ -107,10 +107,16 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
 
 ## Caddy como porta de entrada
 
-- Um único `Caddyfile` em `sistema/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços).
-- HTTPS na rede local com `tls internal`: o Caddy cria uma autoridade certificadora própria, e o certificado raiz é instalado uma vez em cada aparelho da casa. É necessário porque o Vaultwarden, o Web Serial/Bluetooth do Meshtastic Web e a instalação do painel como app (PWA) só funcionam em contexto seguro. Decisão em aberto, ver o fim.
-- Nome na rede: `lampiao.local` via mDNS (Avahi), com o IP fixo do PC como alternativa.
-- Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local. Ollama, o painel do Hermes e as portas internas ficam fechados.
+- Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
+- HTTPS na rede local com `tls internal` (decidido em 27/10/2026): o Caddy cria uma autoridade certificadora própria em `/var/lib/caddy`, e o certificado raiz é instalado uma vez em cada aparelho da casa. É necessário porque o Vaultwarden, o Web Serial/Bluetooth do Meshtastic Web e a instalação do painel como app (PWA) só funcionam em contexto seguro.
+  - A porta 80 só redireciona para HTTPS e entrega o certificado raiz em `/lampiao-ca.crt` (também disponível por HTTPS). O painel tem um bloco "Primeira vez neste aparelho" com o link e o passo a passo.
+  - `skip_install_trust`: o Caddy não mexe no repositório de certificados do sistema; instalar no próprio PC é feito à mão, como nos outros aparelhos.
+  - `default_sni` com o IP do PC, para quem acessa pelo IP (sem nome, o navegador não manda SNI).
+  - Custos aceitos: alguns apps Android ignoram autoridades instaladas pelo usuário (o app do Bitwarden ainda não foi testado), e quem copiar a chave da autoridade em `/var/lib/caddy` consegue se passar por qualquer site para os aparelhos da casa. A pasta é do usuário `caddy`, com acesso restrito; se entrar no backup, entra cifrada.
+  - Cabeçalhos: `X-Content-Type-Options`, `Referrer-Policy` e, no painel, uma `Content-Security-Policy` que só aceita arquivos da própria origem.
+- Nome na rede: `lampiao.local` via mDNS, publicado por [`lampiao-mdns.service`](../sistema/systemd/lampiao-mdns.service) (`avahi-publish --address`), sem mudar o nome do PC. O IP fixo (`192.168.0.11`; precisa de reserva de DHCP no roteador para não mudar) é a alternativa para aparelhos sem mDNS e está escrito no Caddyfile e na unidade; mudou o IP, muda nos dois.
+- Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local (`ufw allow from 192.168.0.0/24 to any port 80,443 proto tcp`; o ufw é o firewall ativo no CachyOS). Ollama, o painel do Hermes e as portas internas ficam fechados e escutam só em `127.0.0.1`. O Caddy também corta conexões de fora de `192.168.0.0/24`, como segunda barreira.
+- Biblioteca: [`lampiao-kiwix.service`](../sistema/systemd/lampiao-kiwix.service) roda `kiwix-serve` como `lampiao` em `127.0.0.1:8081` com `--urlRootLocation=/biblioteca`, lendo `/srv/lampiao/biblioteca/biblioteca.xml` (montado com `kiwix-manage`) e relendo o arquivo quando ele muda (`--monitorLibrary`). Sistema de arquivos só leitura e o restante do endurecimento do systemd.
 - O Caddy injeta a chave da API do Hermes (`header_up Authorization "Bearer {env.HERMES_API_KEY}"`), para a chave não aparecer no navegador. A rota `/assistente/` pede usuário e senha (`basic_auth`).
 
 ## Como o painel conversa com cada serviço
@@ -127,8 +133,8 @@ O painel segue a lógica do [ponytail](https://github.com/DietrichGebert/ponytai
 
 Como cada parte funciona:
 
-- `servicos.json` lista nome, caminho, ícone e endereço de checagem de cada serviço, inclusive os do Umbrel. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
-- Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx ou 3xx é "funcionando"; erro ou tempo esgotado é "parado". Endereços de checagem:
+- `servicos.json` lista nome, descrição, endereço e, quando for diferente do endereço, o caminho de checagem de cada serviço, inclusive os do Umbrel. Ícones entram quando a lista crescer. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
+- Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx (o `fetch` segue redirecionamentos) é "Funcionando"; erro ou tempo esgotado (5 s) é "Parado". Os arquivos do painel e da marca (logos, favicons, `site.webmanifest`) são copiados para `/srv/lampiao/painel`. Endereços de checagem:
 
   | Serviço | Checagem |
   |---|---|
@@ -294,11 +300,10 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 
 ## Decisões em aberto
 
-Já respondidas (ver [decisões](decisoes.md)): qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim), base de conhecimento própria com embedding multilíngue na CPU e sqlite-vec (o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
+Já respondidas (ver [decisões](decisoes.md)): HTTPS na rede local (`tls internal`), qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim), base de conhecimento própria com embedding multilíngue na CPU e sqlite-vec (o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
 
 | Decisão | Opções | Recomendação |
 |---|---|---|
-| HTTPS na rede local | `tls internal` do Caddy, com o certificado raiz instalado em cada aparelho, ou só HTTP | HTTPS, porque Vaultwarden e Meshtastic Web dependem dele |
 | Modelo de conversa local | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
 | Provedor e modelo de nuvem | O que o Hermes já usa hoje ou outro | Manter o atual; registrar qual é |
 | Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
