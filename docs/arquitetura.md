@@ -89,6 +89,7 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
 
 - Serviços que têm unidade no pacote (Ollama, Jellyfin, Vaultwarden, Caddy) usam a unidade do pacote, com ajustes em arquivos `override.conf` (`systemctl edit`).
 - Os demais (Kiwix, Kolibri, `calibre-server`, Homebox) ganham uma unidade própria, rodando como o usuário de sistema `lampiao`, sem acesso à pasta pessoal.
+- Usuário `lampiao` (decidido em 27/10/2026): criado por `systemd-sysusers` a partir de [`sistema/sysusers.d/lampiao.conf`](../sistema/sysusers.d/lampiao.conf), sem senha, sem login (`/usr/bin/nologin`) e sem pasta pessoal. É dono de `/srv/lampiao`. O dono da casa (`leocoradi`) entra no grupo `lampiao`, e as pastas de conteúdo ficam com modo `2775` (grupo com escrita e setgid), para pôr PDFs em `conhecimento/entrada/` sem `sudo` e para o servidor MCP, que roda na conta dele junto com o Hermes, ler `livros.sqlite`. Preferido a `DynamicUser=yes` porque o conteúdo é uma pasta só, compartilhada por vários serviços e pelo dono.
 - O Hermes já está instalado na conta do usuário (`~/.hermes`) e continua lá, como unidade de usuário com `loginctl enable-linger` para subir sem login.
 - Dois alvos agrupam os serviços, pensando na energia off-grid:
   - `lampiao-leve.target`: Caddy, Kiwix, mapas, Kolibri, livros, ferramentas. Roda sem usar a GPU.
@@ -242,6 +243,8 @@ Indexação (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por 
 3. Gerar o embedding de cada trecho com fastembed.
 4. Gravar trecho, vetor, arquivo, título e página em `livros.sqlite`.
 5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
+
+Acervo atual (27/10/2026): 17 PDFs em `/mnt/hd/Lampião/Base de conhecimento livros/` (primeiros socorros, Onde Não Há Médico, instalações elétricas e hidráulicas, eletrônica, radioamadorismo, fermentação, marcenaria, costura, manutenção de carros e edificações, Arquiteto Descalço, The Knowledge, Encyclopedia of Country Living). Passam para `conhecimento/entrada/` quando a pasta for criada.
 
 O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo). O modelo de embedding é baixado uma vez antes, junto com o resto do conteúdo, e fica no cache local do fastembed.
 
