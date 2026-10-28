@@ -188,16 +188,31 @@ Decisão de 27/10/2026: enquanto houver internet, o Hermes usa normalmente os mo
 A troca usa o recurso nativo do Hermes, sem código próprio:
 
 ```yaml
-# ~/.hermes/config.yaml (esboço; provedor e modelos a definir)
+# ~/.hermes/config.yaml (em uso desde 28/10/2026)
 model:
-  provider: <provedor de nuvem já usado hoje>
-  default: <modelo de nuvem>
+  provider: anthropic
+  default: claude-opus-5
+  ollama_num_ctx: 65536   # o Hermes exige ~64k de contexto para usar ferramentas
+
+providers:
+  ollama:
+    base_url: http://127.0.0.1:11434/v1
 
 fallback_providers:
-  - provider: custom
-    model: <modelo local com chamada de ferramentas>
-    base_url: http://localhost:11434/v1
+  - provider: ollama
+    model: qwen3:4b
 ```
+
+O Ollama roda como serviço de usuário (`~/.config/systemd/user/ollama.service`, binário em `~/.local/bin`), só em `127.0.0.1`, com `OLLAMA_FLASH_ATTENTION=1` e `OLLAMA_KV_CACHE_TYPE=q8_0`. Não é pacote do sistema.
+
+Medido na GTX 1060 6 GB com contexto de 64k (28/10/2026):
+
+| Modelo | Velocidade | GPU/CPU | Chama ferramentas |
+|---|---|---|---|
+| `qwen3:4b` (escolhido) | 12,2 tokens/s | 53% GPU | Sim |
+| `qwen3:8b` | 5,1 tokens/s | 43% GPU | Sim |
+
+A GTX 1060 (Pascal) roda pela biblioteca CUDA 12 do Ollama; a CUDA 13 não a suporta. O `qwen3:4b` pensa antes de responder, o que gasta parte dos tokens.
 
 Como a troca acontece:
 
