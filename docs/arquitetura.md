@@ -83,6 +83,13 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   notas/           repositório git de notas
 ```
 
+Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/dados/lampiao/`, e `/srv/lampiao` é um link para lá. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/dados/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/dados/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa.
+
+```bash
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/lampiao/{painel,biblioteca,conhecimento/{entrada,indice}}
+sudo ln -sfn /mnt/dados/lampiao /srv/lampiao
+```
+
 No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Caddyfile e unidades systemd), o painel em `painel/` e os scripts em `ferramentas/`. Essas pastas serão criadas na fase de montagem, não agora.
 
 ## Organização com systemd
@@ -244,7 +251,11 @@ Indexação (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por 
 4. Gravar trecho, vetor, arquivo, título e página em `livros.sqlite`.
 5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
 
-Acervo atual (27/10/2026): 17 PDFs em `/mnt/dados/Lampião/Base de conhecimento livros/` (primeiros socorros, Onde Não Há Médico, instalações elétricas e hidráulicas, eletrônica, radioamadorismo, fermentação, marcenaria, costura, manutenção de carros e edificações, Arquiteto Descalço, The Knowledge, Encyclopedia of Country Living). Passam para `conhecimento/entrada/` quando a pasta for criada.
+Acervo atual (27/10/2026): 17 PDFs em `/mnt/dados/Lampião/Base de conhecimento livros/` (primeiros socorros, Onde Não Há Médico, instalações elétricas e hidráulicas, eletrônica, radioamadorismo, fermentação, marcenaria, costura, manutenção de carros e edificações, Arquiteto Descalço, The Knowledge, Encyclopedia of Country Living). São **copiados** (não movidos) para `conhecimento/entrada/` como o usuário `lampiao`, para ficarem com dono e grupo certos; a pasta original fica intacta até o dono decidir o que fazer com ela:
+
+```bash
+sudo -u lampiao cp -t /srv/lampiao/conhecimento/entrada/ "/mnt/dados/Lampião/Base de conhecimento livros/"*.pdf
+```
 
 O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo). O modelo de embedding é baixado uma vez antes, junto com o resto do conteúdo, e fica no cache local do fastembed.
 
