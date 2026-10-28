@@ -105,6 +105,13 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
 - Tarefas periódicas usam timers do systemd: backup para o Umbrel e verificação de checksum do conteúdo. Atualização de conteúdo e de pacotes é manual e só com internet.
 - Logs: `journalctl -u <serviço>`.
 
+### Ligar e desligar
+
+- Ligar agora: `sudo systemctl start lampiao-leve.target`. Ligar e subir em todo boot: `sudo systemctl enable --now lampiao-leve.target`.
+- Desligar agora: `sudo systemctl stop lampiao-leve.target caddy`. O kiwix e o mDNS param junto (`PartOf=`); o Caddy é a unidade do pacote e precisa ser citado.
+- Não subir no boot: `sudo systemctl disable lampiao-leve.target`.
+- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns`.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
@@ -114,7 +121,9 @@ No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Ca
   - `default_sni` com o IP do PC, para quem acessa pelo IP (sem nome, o navegador não manda SNI).
   - Custos aceitos: alguns apps Android ignoram autoridades instaladas pelo usuário (o app do Bitwarden ainda não foi testado), e quem copiar a chave da autoridade em `/var/lib/caddy` consegue se passar por qualquer site para os aparelhos da casa. A pasta é do usuário `caddy`, com acesso restrito; se entrar no backup, entra cifrada.
   - Cabeçalhos: `X-Content-Type-Options`, `Referrer-Policy` e, no painel, uma `Content-Security-Policy` que só aceita arquivos da própria origem.
-- Nome na rede: `lampiao.local` via mDNS, publicado por [`lampiao-mdns.service`](../sistema/systemd/lampiao-mdns.service) (`avahi-publish --address`), sem mudar o nome do PC. O IP fixo (`<IP>`; precisa de reserva de DHCP no roteador para não mudar) é a alternativa para aparelhos sem mDNS e está escrito no Caddyfile e na unidade; mudou o IP, muda nos dois.
+- Nome na rede: `lampiao.local` via mDNS, publicado por [`lampiao-mdns.service`](../sistema/systemd/lampiao-mdns.service) (`avahi-publish --address`), sem mudar o nome do PC. O IP fixo (`<IP>`) é a alternativa para aparelhos sem mDNS e está escrito no Caddyfile e na unidade; mudou o IP, muda nos dois. Sem acesso ao roteador, o IP é fixado no próprio PC pelo NetworkManager (decidido em 28/10/2026): `nmcli con mod "Conexão cabeada 1" ipv4.method manual ipv4.addresses <IP>/24 ipv4.gateway <roteador> ipv4.dns <roteador>`. Risco aceito: o roteador pode entregar o mesmo IP a outro aparelho, já que não sabe da fixação.
+- `lampiao.local` no próprio PC: `mdns_minimal [NOTFOUND=return]` antes de `resolve` em `/etc/nsswitch.conf` (pacote `nss-mdns`) e `MulticastDNS=no` em `/etc/systemd/resolved.conf.d/lampiao-sem-mdns.conf`, para o systemd-resolved não disputar a porta 5353 com o Avahi.
+- Certificado raiz por aparelho: no Brave/Chromium do Linux vai no banco do usuário, não no do sistema (`certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Lampião" -i lampiao-ca.crt` e reabrir o navegador). No Android vai como "Certificado CA" em Configurações → Segurança → Criptografia e credenciais; o Brave aceita CAs de usuário.
 - Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local (`ufw allow from <REDE> to any port 80,443 proto tcp`; o ufw é o firewall ativo no CachyOS). Ollama, o painel do Hermes e as portas internas ficam fechados e escutam só em `127.0.0.1`. O Caddy também corta conexões de fora de `<REDE>`, como segunda barreira.
 - Biblioteca: [`lampiao-kiwix.service`](../sistema/systemd/lampiao-kiwix.service) roda `kiwix-serve` como `lampiao` em `127.0.0.1:8081` com `--urlRootLocation=/biblioteca`, lendo `/srv/lampiao/biblioteca/biblioteca.xml` (montado com `kiwix-manage`) e relendo o arquivo quando ele muda (`--monitorLibrary`). Sistema de arquivos só leitura e o restante do endurecimento do systemd. `RestrictAddressFamilies` precisa incluir `AF_NETLINK`: o kiwix-serve usa `getifaddrs` para conferir o `--address` e, sem isso, sai com "IP address is not available".
 - O Caddy injeta a chave da API do Hermes (`header_up Authorization "Bearer {env.HERMES_API_KEY}"`), para a chave não aparecer no navegador. A rota `/assistente/` pede usuário e senha (`basic_auth`).
