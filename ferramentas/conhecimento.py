@@ -1,9 +1,11 @@
 """Base de conhecimento do Lampião: caminhos, banco e modelo de embedding.
 
-Usado por lampiao-indexar (escreve o índice) e lampiao-mcp (só lê).
+Usado por lampiao-indexar (escreve o índice), lampiao-mcp e lampiao-chat (só leem).
 """
 import os
 import sqlite3
+import threading
+from contextlib import closing
 from pathlib import Path
 
 RAIZ = Path(os.environ.get("LAMPIAO_CONHECIMENTO", "/srv/lampiao/conhecimento")).resolve()
@@ -81,28 +83,78 @@ def abrir_banco(escrita=False):
 
 
 _modelo = None
+_carregando = threading.Lock()  # lampiao-chat atende em várias threads
 
 
 def embutir(textos, offline=False):
     """Devolve o vetor de cada texto, já em bytes float32 para o sqlite-vec.
 
-    offline=True nunca tenta baixar o modelo (servidor MCP); o indexador
+    offline=True nunca tenta baixar o modelo (MCP e chat); o indexador
     baixa na primeira vez, se houver internet.
     """
     global _modelo
-    if _modelo is None:
-        if offline:
-            os.environ["HF_HUB_OFFLINE"] = "1"
-        from fastembed import TextEmbedding
-
-        try:
-            _modelo = TextEmbedding(MODELO, cache_dir=str(CACHE_MODELO), local_files_only=offline)
-        except Exception as e:
-            raise Erro(f"Não consegui carregar o modelo de embedding de {CACHE_MODELO}: {e}. "
-                       "Rode lampiao-indexar uma vez com internet para baixá-lo.") from e
+    with _carregando:
+        if _modelo is None:
+            _carregar(offline)
     vetores = []
     for v in _modelo.embed(list(textos)):
         if v.shape != (DIMENSAO,):
             raise Erro(f"O modelo devolveu um vetor de tamanho {v.shape}, esperado ({DIMENSAO},).")
         vetores.append(v.astype("float32").tobytes())
     return vetores
+
+
+def buscar(pergunta, tema=None, limite=5):
+    """Trechos mais próximos da pergunta: (titulo, tema, pagina, texto, distancia, id), do mais próximo ao mais longe."""
+    con = abrir_banco()  # antes do modelo: sem índice, nem carrega o modelo
+    with closing(con):
+        (vetor,) = embutir([pergunta], offline=True)
+        return con.execute(
+            "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d, t.id"
+            " FROM trechos t JOIN livros l ON l.id = t.livro_id"
+            " WHERE :tema IS NULL OR l.tema = :tema"
+            " ORDER BY d LIMIT :limite",
+            {"v": vetor, "tema": tema or None, "limite": limite},
+        ).fetchall()
+
+
+def ampliar(ids, vizinhos=1):
+    """Texto em volta de cada trecho: ele e os vizinhos da mesma página, emendados sem a sobreposição.
+
+    Devolve [(id, texto)] na ordem de ids. Um trecho que já entrou no bloco de outro não ganha bloco próprio.
+    """
+    con = abrir_banco()
+    with closing(con):
+        usados, saida = set(), []
+        for id_ in ids:
+            if id_ in usados:
+                continue
+            janela = [(i, t) for i, t in con.execute(
+                "SELECT v.id, v.texto FROM trechos t JOIN trechos v ON v.livro_id = t.livro_id AND v.pagina = t.pagina"
+                " WHERE t.id = ? AND v.id BETWEEN ? AND ? ORDER BY v.id",
+                (id_, id_ - vizinhos, id_ + vizinhos)) if i not in usados]
+            usados.update(i for i, _ in janela)
+            saida.append((id_, _emendar([t for _, t in janela])))
+        return saida
+
+
+def _emendar(textos):
+    """Junta trechos seguidos, tirando o começo de cada um que repete o fim do anterior."""
+    texto = textos[0]
+    for proximo in textos[1:]:
+        k = next((k for k in range(min(len(texto), len(proximo), 200), 0, -1) if texto.endswith(proximo[:k])), 0)
+        texto += proximo[k:] if k else " " + proximo
+    return texto
+
+
+def _carregar(offline):
+    global _modelo
+    if offline:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+    from fastembed import TextEmbedding
+
+    try:
+        _modelo = TextEmbedding(MODELO, cache_dir=str(CACHE_MODELO), local_files_only=offline)
+    except Exception as e:
+        raise Erro(f"Não consegui carregar o modelo de embedding de {CACHE_MODELO}: {e}. "
+                   "Rode lampiao-indexar uma vez com internet para baixá-lo.") from e

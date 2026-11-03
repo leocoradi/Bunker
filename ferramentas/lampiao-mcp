@@ -68,20 +68,11 @@ def buscar_conhecimento(pergunta=None, tema=None, limite=LIMITE_PADRAO):
     if isinstance(limite, bool) or not isinstance(limite, int) or not 1 <= limite <= LIMITE_MAXIMO:
         raise c.Erro(f"'limite' precisa ser um inteiro de 1 a {LIMITE_MAXIMO}.")
 
-    con = c.abrir_banco()  # antes do modelo: sem índice, nem carrega o modelo
-    with closing(con):
-        (vetor,) = c.embutir([pergunta.strip()], offline=True)
-        linhas = con.execute(
-            "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d"
-            " FROM trechos t JOIN livros l ON l.id = t.livro_id"
-            " WHERE :tema IS NULL OR l.tema = :tema"
-            " ORDER BY d LIMIT :limite",
-            {"v": vetor, "tema": tema or None, "limite": limite},
-        ).fetchall()
+    linhas = c.buscar(pergunta.strip(), tema, limite)
     if not linhas:
         return "Nenhum trecho encontrado" + (f" no tema '{tema}'." if tema else ". O índice está vazio.")
     blocos = []
-    for n, (titulo, tema_livro, pagina, texto, d) in enumerate(linhas, 1):
+    for n, (titulo, tema_livro, pagina, texto, d, _) in enumerate(linhas, 1):
         origem = f"{titulo}, p. {pagina}" + (f" (tema: {tema_livro})" if tema_livro else "")
         blocos.append(f"[{n}] {origem}, semelhança {f'{1 - d:.2f}'.replace('.', ',')}\n{texto}")
     return "\n\n".join(blocos)
