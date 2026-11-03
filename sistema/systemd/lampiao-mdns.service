@@ -8,7 +8,7 @@ PartOf=lampiao-leve.target
 [Service]
 User=lampiao
 Group=lampiao
-# IP fixo do PC (reserva de DHCP no roteador). Mudou o IP, mude aqui e no Caddyfile.
+# IP fixo do PC (fixado no NetworkManager do próprio PC). Mudou o IP, mude aqui e no Caddyfile.
 ExecStart=/usr/bin/avahi-publish --address --no-reverse lampiao.local 192.168.0.11
 Restart=on-failure
 RestartSec=5
