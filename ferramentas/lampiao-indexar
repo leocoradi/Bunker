@@ -72,9 +72,14 @@ def extrair(caminho):
     with tempfile.TemporaryDirectory(prefix=".ocr-", dir=c.BANCO.parent) as tmp:
         saida = Path(tmp) / "ocr.pdf"
         # ocrmypdf vem do pip, no mesmo venv (não está nos repositórios oficiais do Arch).
-        rodar([sys.executable, "-m", "ocrmypdf", "-q", "-l", OCR_IDIOMAS, "--skip-text", "--output-type", "pdf",
+        # --force-ocr: PDFs do Word trazem uma camada de texto vazia sobre a imagem, e o --skip-text pulava tudo.
+        rodar([sys.executable, "-m", "ocrmypdf", "-q", "-l", OCR_IDIOMAS, "--force-ocr", "--output-type", "pdf",
                str(caminho), str(saida)], env={**os.environ, "TMPDIR": tmp})
-        return paginas_do_pdf(saida), True
+        ocr = paginas_do_pdf(saida)
+    if len(ocr) != len(paginas):
+        return ocr, True
+    # Página que já tinha texto bom fica com o original, que é melhor que o OCR.
+    return [o if len(o.strip()) >= TRECHO_MINIMO else n for o, n in zip(paginas, ocr)], True
 
 
 def dividir(texto):
