@@ -4,5 +4,11 @@
     "descricao": "Wikipedia e outros livros de consulta, sem internet.",
     "endereco": "/biblioteca/",
     "checagem": "/biblioteca/catalog/v2/root.xml"
+  },
+  {
+    "nome": "Perguntar aos livros",
+    "descricao": "A IA da casa responde com trechos dos livros e mostra a página de cada um.",
+    "endereco": "/chat/",
+    "checagem": "/chat/api/modelos"
   }
 ]
