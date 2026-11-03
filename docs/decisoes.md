@@ -1,6 +1,6 @@
 # Decisões de projeto
 
-Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md) e na [arquitetura](arquitetura.md), que também lista as decisões em aberto.
+Registro das decisões tomadas em 27 e 28/10/2026. O detalhamento técnico está no [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md) e na [arquitetura](arquitetura.md), que também lista as decisões em aberto.
 
 | Tema | Decisão |
 |---|---|
@@ -13,11 +13,12 @@ Registro das decisões tomadas em 27/10/2026. O detalhamento técnico está no [
 | Base de conhecimento | Componente próprio do Lampião: embeddings `paraphrase-multilingual-MiniLM-L12-v2` com fastembed na CPU e índice em sqlite-vec, sem passar pelo Ollama e sem serviço. O modelo foi testado em português em 27/10/2026. `bge-m3` fica como melhoria futura, com custo de reindexar tudo. |
 | HTTPS na rede local | `tls internal` do Caddy: autoridade certificadora própria, certificado raiz instalado uma vez em cada aparelho, porta 80 só redireciona. Vaultwarden, Meshtastic Web e o painel como app exigem contexto seguro. Detalhes na [arquitetura](arquitetura.md#caddy-como-porta-de-entrada). |
 | IP do PC | Fixo em `192.168.0.11` pelo NetworkManager no próprio PC, porque não há acesso ao roteador para reserva de DHCP. Detalhes na [arquitetura](arquitetura.md#caddy-como-porta-de-entrada). |
+| Modelos de conversa | Com internet, `claude-opus-5` pela API da Anthropic. Sem internet, `qwen3:4b` no Ollama, escolhido por velocidade na GTX 1060 6 GB (12,2 tokens/s com 64k de contexto, contra 5,1 do `qwen3:8b`), decidido em 28/10/2026. O Ollama roda como serviço de usuário, fora dos pacotes do sistema. Detalhes na [arquitetura](arquitetura.md#modelo-de-conversa-nuvem-com-internet-ollama-sem). |
 | Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
 
 ## Pendências
 
-- Levantar no CachyOS: GPU, espaço em disco, versão do Hermes e disponibilidade dos pacotes (`pacman -Si`).
+- Levantar no CachyOS: versão do Hermes e disponibilidade dos pacotes (`pacman -Si`). GPU (GTX 1060 6 GB) e disco (cerca de 73 GB livres no sistema e 700 GB no HD) já levantados em 27 e 28/10/2026.
 - Listar os endereços dos apps do Umbrel para o painel.
 - Montar a lista de conteúdo brasileiro (ZIMs, mapas, PDFs da Embrapa) com tamanhos.
 - Conferir nomes dos ZIMs em português e canais do Kolibri em português.
