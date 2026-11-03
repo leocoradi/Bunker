@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. A base de conhecimento (etapa 4: indexação dos PDFs e servidor MCP de busca) está escrita e testada com PDFs de exemplo, falta testar na máquina. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -77,6 +77,7 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   conhecimento/
     entrada/       PDFs e documentos a indexar
     indice/        livros.sqlite (trechos e vetores, sqlite-vec)
+    modelo/        cache do modelo de embedding (fastembed)
   livros/          biblioteca do Calibre
   apps/            builds estáticos (CyberChef, IT Tools, Excalidraw, Meshtastic, MeshCore)
   escola/          dados do Kolibri
@@ -90,7 +91,7 @@ sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/lampiao/{,painel,biblio
 sudo ln -sfn /mnt/dados/lampiao /srv/lampiao
 ```
 
-No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts em `ferramentas/`, que será criada na etapa da base de conhecimento.
+No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts da base de conhecimento em `ferramentas/`.
 
 ## Organização com systemd
 
@@ -243,17 +244,19 @@ Cuidados:
 
 ### Servidor MCP do Lampião
 
-Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Hermes via stdio, com três ferramentas de leitura:
+Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Hermes via stdio, com três ferramentas de leitura. A primeira está pronta (etapa 4); as duas do Kiwix ficam para depois:
 
 | Ferramenta | O que faz | Fala com |
 |---|---|---|
-| `buscar_conhecimento(pergunta)` | Gera o embedding da pergunta com fastembed, busca os trechos mais próximos e devolve texto, livro e página | `conhecimento/indice/livros.sqlite` |
+| `buscar_conhecimento(pergunta, tema, limite)` | Gera o embedding da pergunta com fastembed, busca os trechos mais próximos e devolve texto, livro, página e semelhança. `tema` (opcional) restringe a uma subpasta; os temas existentes aparecem na descrição da ferramenta. `limite` vai de 1 a 20, padrão 5 | `conhecimento/indice/livros.sqlite` |
 | `buscar_biblioteca(termo, livro)` | Busca de texto completo nos ZIMs e devolve título, trecho e link | `kiwix-serve` (`/biblioteca/search`) |
 | `ler_artigo(link)` | Devolve o texto de um artigo da biblioteca | `kiwix-serve` |
 
 A Wikipedia e os outros ZIMs ficam fora do banco vetorial: o Hermes consulta o Kiwix na hora. Indexar a Wikipedia inteira custaria dezenas de GB e horas de GPU sem ganho claro.
 
-Antes de escrever o servidor MCP, conferir se já existe um servidor MCP pronto para o Kiwix que cubra essas ferramentas.
+Antes de escrever as ferramentas do Kiwix, conferir se já existe um servidor MCP pronto para o Kiwix que as cubra.
+
+O servidor fala o protocolo MCP direto, com a biblioteca padrão do Python (JSON-RPC, uma mensagem por linha), sem o SDK do MCP. Abre o índice só para leitura a cada busca, então enxerga o que o indexador acabou de gravar, e nunca baixa o modelo (`HF_HUB_OFFLINE`).
 
 ## RAG com livros
 
@@ -281,13 +284,23 @@ Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno
 
 O modelo entende paráfrase em português (0,62 a 0,69), separa bem o que não tem relação (0,04 a 0,18) e casa português com inglês (0,985). Isso permite perguntar em português e achar trechos das fontes em inglês que o Lampião mantém como alternativa.
 
-Indexação (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por uma unidade `.path` do systemd que observa `conhecimento/entrada/`):
+Indexação (`ferramentas/lampiao-indexar`, sem argumentos, rodado à mão ou pelas unidades [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path) e [`.timer`](../sistema/systemd/lampiao-indexar.timer)):
 
-1. Extrair o texto com `pdftotext` (poppler), guardando o número da página. PDF sem texto passa antes por `ocrmypdf -l por`.
-2. Dividir em trechos de tamanho fixo com sobreposição, sem cortar no meio de frase quando possível.
-3. Gerar o embedding de cada trecho com fastembed.
-4. Gravar trecho, vetor, arquivo, título e página em `livros.sqlite`.
-5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
+1. Percorrer `conhecimento/entrada/` com as subpastas. A primeira subpasta vira o tema do livro (`entrada/saude/onde-nao-ha-medico.pdf` tem tema `saude`); PDF na raiz fica sem tema. O título é o nome do arquivo sem `.pdf`. Arquivos e pastas começados com ponto são ignorados.
+2. Pular o que não mudou: mesmo tamanho e data, ou mesmo SHA-256. Arquivo movido ou renomeado (mesmo SHA-256 em outro caminho) só muda de caminho e tema, sem reindexar. Arquivo apagado sai do índice.
+3. Extrair o texto com `pdftotext` (poppler), página a página. Se mais da metade das páginas vier sem texto, o PDF é escaneado e passa antes por `ocrmypdf -l por --skip-text` numa cópia temporária dentro de `indice/` (no HD, porque `/tmp` fica na RAM); o original não é alterado.
+4. Dividir cada página em trechos de até 500 caracteres com 100 de sobreposição, cortando em fim de frase quando dá. O modelo só lê cerca de 128 tokens por trecho, e o trecho nunca atravessa páginas, então a página citada é exata.
+5. Gerar o embedding de cada trecho com fastembed e gravar o livro e os trechos numa transação só: se a indexação parar no meio, o livro fica como estava.
+6. Mostrar no log o que fez e terminar com código 1 se algum arquivo falhou (a próxima rodada tenta de novo; o resto do acervo segue indexado).
+
+Os vetores ficam numa coluna comum da tabela `trechos`, e a busca calcula `vec_distance_cosine` do sqlite-vec em todos os trechos. Para dezenas de milhares de trechos isso leva décimos de segundo, e apagar em cascata e filtrar por tema continuam sendo SQL simples, sem tabela virtual `vec0` para manter em sincronia. O banco guarda o nome do modelo; abrir com outro modelo dá erro, em vez de misturar vetores.
+
+Quando roda:
+
+- [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path): dispara quando um arquivo é gravado, apagado ou movido em `entrada/`. O inotify não olha dentro das subpastas.
+- [`lampiao-indexar.timer`](../sistema/systemd/lampiao-indexar.timer): a cada 15 minutos, para as subpastas de tema e o que chegar durante uma indexação. Sem mudança, a rodada só confere tamanho e data dos arquivos e não carrega o modelo.
+- [`lampiao-indexar.service`](../sistema/systemd/lampiao-indexar.service): roda como `lampiao`, com prioridade baixa de CPU e disco, sem rede, escrevendo só em `conhecimento/indice/`.
+- À mão: `lampiao-indexar`, na conta do dono. Uma trava em `indice/.trava` faz uma segunda indexação esperar a primeira. O indexador cria os arquivos com escrita para o grupo `lampiao`, então tanto faz quem rodou por último.
 
 Acervo atual (27/10/2026): 17 PDFs em `/mnt/dados/Lampião/Base de conhecimento livros/` (primeiros socorros, Onde Não Há Médico, instalações elétricas e hidráulicas, eletrônica, radioamadorismo, fermentação, marcenaria, costura, manutenção de carros e edificações, Arquiteto Descalço, The Knowledge, Encyclopedia of Country Living). São **copiados** (não movidos) para `conhecimento/entrada/` como o usuário `lampiao`, para ficarem com dono e grupo certos; a pasta original fica intacta até o dono decidir o que fazer com ela:
 
@@ -295,7 +308,60 @@ Acervo atual (27/10/2026): 17 PDFs em `/mnt/dados/Lampião/Base de conhecimento 
 sudo -u lampiao cp -t /srv/lampiao/conhecimento/entrada/ "/mnt/dados/Lampião/Base de conhecimento livros/"*.pdf
 ```
 
-O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo). O modelo de embedding é baixado uma vez antes, junto com o resto do conteúdo, e fica no cache local do fastembed.
+O teste ([`ferramentas/teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) cria PDFs de exemplo numa pasta temporária, indexa, busca pelo servidor MCP e confere livro e página do trecho certo, o filtro por tema, os erros de argumento, e que arquivo sem mudança é pulado, movido só muda de caminho, alterado é reindexado e apagado sai do índice. O OCR não entra no teste. O modelo de embedding é baixado uma vez, na primeira indexação feita com internet, e fica em `conhecimento/modelo/`.
+
+### Instalar e testar a base de conhecimento
+
+Na conta do dono, a partir da raiz do repositório:
+
+```bash
+# 1. Programas do sistema e pasta do modelo
+sudo pacman -S --needed poppler ocrmypdf tesseract-data-por
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/lampiao/conhecimento/modelo
+
+# 2. Python isolado com fastembed e sqlite-vec
+sudo python -m venv /opt/lampiao/venv
+sudo /opt/lampiao/venv/bin/pip install -r ferramentas/requisitos.txt
+
+# 3. Scripts
+sudo install -Dm644 -t /opt/lampiao/ferramentas/ ferramentas/conhecimento.py
+sudo install -Dm755 -t /opt/lampiao/ferramentas/ ferramentas/lampiao-indexar ferramentas/lampiao-mcp
+sudo ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp} /usr/local/bin/
+
+# 4. Primeira indexação, com internet: baixa o modelo (~220 MB) e indexa os 17 PDFs.
+#    Na conta do dono (precisa estar no grupo lampiao: conferir com `id`).
+lampiao-indexar
+
+# 5. Teste com PDFs de exemplo (não mexe em /srv/lampiao)
+/opt/lampiao/venv/bin/python3 ferramentas/teste_conhecimento.py
+
+# 6. Indexar sozinho quando chegar arquivo
+sudo install -m644 -t /etc/systemd/system/ sistema/systemd/lampiao-indexar.{service,path,timer}
+sudo systemctl daemon-reload
+sudo systemctl enable --now lampiao-indexar.path lampiao-indexar.timer
+```
+
+Se o `pip` não achar versão do `onnxruntime` para o Python do sistema (muito novo), criar o venv com uma versão anterior: `sudo uv venv --python 3.13 /opt/lampiao/venv` e `sudo uv pip install --python /opt/lampiao/venv/bin/python -r ferramentas/requisitos.txt`.
+
+Conferir:
+
+```bash
+# Busca direto no servidor MCP, sem o Hermes
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"buscar_conhecimento","arguments":{"pergunta":"como estancar um sangramento"}}}' | lampiao-mcp
+
+# Indexação automática: copiar um PDF para entrada/ e olhar o log
+journalctl -u lampiao-indexar -f
+```
+
+Ligar no Hermes, em `~/.hermes/config.yaml`, e reiniciar o Hermes (ou `/reload-mcp` no chat):
+
+```yaml
+mcp_servers:
+  lampiao:
+    command: /usr/local/bin/lampiao-mcp
+```
+
+Para atualizar os scripts depois, repetir o passo 3. Para reindexar tudo (por exemplo, ao trocar de modelo), apagar `/srv/lampiao/conhecimento/indice/livros.sqlite` e rodar `lampiao-indexar`.
 
 Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
 
