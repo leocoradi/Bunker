@@ -155,7 +155,7 @@ Como cada parte funciona:
 
 - Status dos apps do Umbrel: outra origem, então o painel usa `fetch(url, {mode: "no-cors"})`. A resposta é opaca, mas distingue "respondeu" de "erro de rede", o que basta para o indicador.
 - Busca na biblioteca: uma caixa de busca que abre `/biblioteca/search?pattern=...` do Kiwix. Sem código de busca próprio.
-- Chat: página do painel que envia a conversa para `/assistente/api/v1/chat/completions` com `stream: true` e mostra as fontes que o Hermes citar. O histórico fica no Hermes (sessões), não no painel.
+- Chat: página do painel que envia a conversa para `/chat/api/perguntar` (serviço `lampiao-chat`, seção [Chat do painel](#chat-do-painel-rag-direto-no-ollama)), lê a resposta em streaming e mostra as fontes. O histórico fica no navegador, só enquanto a página está aberta.
 - Aparência: segue o [taste-skill](https://github.com/Leonxlnx/taste-skill), com as cores e tipos do [manual da marca](marca/manual-da-marca.md) e dos [tokens](marca/tokens.json).
 - Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
 - Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
@@ -362,6 +362,18 @@ Para atualizar os scripts depois, repetir o passo 3. Para reindexar tudo (por ex
 Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
 
 Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda na CPU, e indexar localmente evita mandar os documentos inteiros para fora.
+
+### Chat do painel: RAG direto no Ollama
+
+Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o prompt do Hermes tem cerca de 15 mil tokens e, num modelo local com contexto de 4096, chega truncado e entra em loop de chamadas de ferramenta (43 a 65 s por chamada no `qwen3:8b`). O [`ferramentas/lampiao-chat`](../ferramentas/lampiao-chat) faz o RAG ele mesmo, e o modelo só lê e resume, sem ferramentas:
+
+1. `conhecimento.buscar()` acha os 5 trechos mais próximos da última pergunta (a mesma busca do servidor MCP).
+2. `conhecimento.ampliar()` junta cada trecho aos vizinhos da mesma página, tirando a sobreposição de 100 caracteres. Trecho que já entrou no bloco de outro não ganha bloco próprio, então o modelo não lê o mesmo texto duas vezes. Cada bloco tem cerca de 1.500 caracteres. Um trecho de 500 caracteres sozinho costuma cortar a receita no meio, e o modelo completa o que falta inventando.
+3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com contexto de 8192 tokens e temperatura 0,2. As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
+4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para o Ollama, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
+5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
+
+Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra os trechos: "Como fazer iogurte em casa?" e "Como purificar água para beber?" saíram sem número inventado, com o primeiro texto em cerca de 6 s e a resposta inteira em 35 a 55 s.
 
 ## Umbrel na mesma rede
 
