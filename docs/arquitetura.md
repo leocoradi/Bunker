@@ -316,10 +316,10 @@ Na conta do dono, a partir da raiz do repositório:
 
 ```bash
 # 1. Programas do sistema e pasta do modelo
-sudo pacman -S --needed poppler ocrmypdf tesseract-data-por
+sudo pacman -S --needed poppler tesseract-data-por ghostscript
 sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/lampiao/conhecimento/modelo
 
-# 2. Python isolado com fastembed e sqlite-vec
+# 2. Python isolado com fastembed, sqlite-vec e ocrmypdf (este só existe no AUR, por isso vem do pip)
 sudo python -m venv /opt/lampiao/venv
 sudo /opt/lampiao/venv/bin/pip install -r ferramentas/requisitos.txt
 
