@@ -71,7 +71,8 @@ def extrair(caminho):
     # Temporários do OCR no HD: um livro escaneado gera GB de imagens, e /tmp fica na RAM.
     with tempfile.TemporaryDirectory(prefix=".ocr-", dir=c.BANCO.parent) as tmp:
         saida = Path(tmp) / "ocr.pdf"
-        rodar(["ocrmypdf", "-q", "-l", OCR_IDIOMAS, "--skip-text", "--output-type", "pdf",
+        # ocrmypdf vem do pip, no mesmo venv (não está nos repositórios oficiais do Arch).
+        rodar([sys.executable, "-m", "ocrmypdf", "-q", "-l", OCR_IDIOMAS, "--skip-text", "--output-type", "pdf",
                str(caminho), str(saida)], env={**os.environ, "TMPDIR": tmp})
         return paginas_do_pdf(saida), True
 
