@@ -1,0 +1,47 @@
+[Unit]
+Description=Lampião: chat do painel (RAG nos livros + Ollama)
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+After=network.target
+PartOf=lampiao-leve.target
+# O índice e o modelo de embedding ficam no HD, que monta com nofail.
+RequiresMountsFor=/mnt/hd/lampiao
+
+[Service]
+User=lampiao
+Group=lampiao
+# Escuta em 127.0.0.1:8090; o Caddy publica /chat/api/. O Ollama é unidade de usuário:
+# se estiver desligado, o chat responde "A IA está desligada" em vez de cair.
+ExecStart=/opt/lampiao/ferramentas/lampiao-chat
+Environment=LAMPIAO_CHAT_PORTA=8090
+# Nunca baixa nada: o modelo de embedding já está em conhecimento/modelo.
+Environment=HF_HUB_OFFLINE=1
+Restart=on-failure
+RestartSec=5
+
+# Só leitura: abre o índice com mode=ro e não escreve em lugar nenhum.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Só conversa com a própria máquina: o Caddy chega e o Ollama sai por 127.0.0.1.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
