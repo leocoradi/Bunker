@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Nada aqui foi testado na máquina ainda. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -51,7 +51,7 @@ Regras que valem para todas as peças:
 | Painel | HTML + JS próprios | Arquivos servidos pelo Caddy | — | `/` |
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
-| Modelos de IA | Ollama (`ollama-cuda` ou `ollama-rocm`) | Unidade do pacote | 11434 | não exposto |
+| Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
@@ -90,18 +90,18 @@ sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/lampiao/{,painel,biblio
 sudo ln -sfn /mnt/dados/lampiao /srv/lampiao
 ```
 
-No repositório Bunker, os arquivos de configuração ficarão em `sistema/` (Caddyfile e unidades systemd), o painel em `painel/` e os scripts em `ferramentas/`. Essas pastas serão criadas na fase de montagem, não agora.
+No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts em `ferramentas/`, que será criada na etapa da base de conhecimento.
 
 ## Organização com systemd
 
-- Serviços que têm unidade no pacote (Ollama, Jellyfin, Vaultwarden, Caddy) usam a unidade do pacote, com ajustes em arquivos `override.conf` (`systemctl edit`).
+- Serviços que têm unidade no pacote (Jellyfin, Vaultwarden, Caddy) usam a unidade do pacote, com ajustes em arquivos `override.conf` (`systemctl edit`).
 - Os demais (Kiwix, Kolibri, `calibre-server`, Homebox) ganham uma unidade própria, rodando como o usuário de sistema `lampiao`, sem acesso à pasta pessoal.
 - Usuário `lampiao` (decidido em 27/10/2026): criado por `systemd-sysusers` a partir de [`sistema/sysusers.d/lampiao.conf`](../sistema/sysusers.d/lampiao.conf), sem senha, sem login (`/usr/bin/nologin`) e sem pasta pessoal. É dono de `/srv/lampiao`. O dono da casa (`leocoradi`) entra no grupo `lampiao`, e as pastas de conteúdo ficam com modo `2775` (grupo com escrita e setgid), para pôr PDFs em `conhecimento/entrada/` sem `sudo` e para o servidor MCP, que roda na conta dele junto com o Hermes, ler `livros.sqlite`. Preferido a `DynamicUser=yes` porque o conteúdo é uma pasta só, compartilhada por vários serviços e pelo dono.
-- O Hermes já está instalado na conta do usuário (`~/.hermes`) e continua lá, como unidade de usuário com `loginctl enable-linger` para subir sem login.
+- O Hermes já está instalado na conta do usuário (`~/.hermes`) e continua lá, como unidade de usuário com `loginctl enable-linger` para subir sem login. O Ollama também roda na conta do usuário (`~/.config/systemd/user/ollama.service`), ver a seção do modelo de conversa.
 - Dois alvos agrupam os serviços, pensando na energia off-grid:
   - `lampiao-leve.target`: Caddy, Kiwix, mapas, Kolibri, livros, ferramentas. Roda sem usar a GPU.
-  - `lampiao-ia.target`: o leve mais Ollama e Hermes. A base de conhecimento não tem serviço: o servidor MCP abre o arquivo do índice quando o Hermes o inicia.
-  - Trocar de modo é `systemctl isolate` ou `start`/`stop` do alvo de IA. O painel mostra a IA como "desligada" quando ela não responde.
+  - `lampiao-ia.target`: Ollama e Hermes. Como os dois são unidades de usuário, este alvo também é de usuário (`~/.config/systemd/user/lampiao-ia.target`, ainda não criado): um alvo de sistema não sobe unidades de usuário. Liga com `systemctl --user start lampiao-ia.target`, depois do modo leve. A base de conhecimento não tem serviço: o servidor MCP abre o arquivo do índice quando o Hermes o inicia.
+  - Trocar de modo é `systemctl --user start` ou `stop` do alvo de IA; o modo leve continua ligado. O painel mostra a IA como "desligada" quando ela não responde.
 - Tarefas periódicas usam timers do systemd: backup para o Umbrel e verificação de checksum do conteúdo. Atualização de conteúdo e de pacotes é manual e só com internet.
 - Logs: `journalctl -u <serviço>`.
 
@@ -143,7 +143,7 @@ O painel segue a lógica do [ponytail](https://github.com/DietrichGebert/ponytai
 Como cada parte funciona:
 
 - `servicos.json` lista nome, descrição, endereço e, quando for diferente do endereço, o caminho de checagem de cada serviço, inclusive os do Umbrel. Ícones entram quando a lista crescer. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
-- Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx (o `fetch` segue redirecionamentos) é "Funcionando"; erro ou tempo esgotado (5 s) é "Parado". Os arquivos do painel e da marca (logos, favicons, `site.webmanifest`) são copiados para `/srv/lampiao/painel`. Endereços de checagem:
+- Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx (o `fetch` segue redirecionamentos) é "Funcionando"; erro ou tempo esgotado (5 s) é "Parado". Os arquivos do painel e da marca (logos, favicons, `site.webmanifest`) são copiados para `/srv/lampiao/painel` (comando no fim desta lista). Endereços de checagem:
 
   | Serviço | Checagem |
   |---|---|
@@ -157,6 +157,14 @@ Como cada parte funciona:
 - Chat: página do painel que envia a conversa para `/assistente/api/v1/chat/completions` com `stream: true` e mostra as fontes que o Hermes citar. O histórico fica no Hermes (sessões), não no painel.
 - Aparência: segue o [taste-skill](https://github.com/Leonxlnx/taste-skill), com as cores e tipos do [manual da marca](marca/manual-da-marca.md) e dos [tokens](marca/tokens.json).
 - Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
+- Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
+
+  ```bash
+  install -m 644 -t /srv/lampiao/painel/ \
+    painel/{index.html,painel.css,painel.js,servicos.json} \
+    marca/lampiao/web/{favicon.ico,favicon.svg,apple-touch-icon.png,site.webmanifest,icon-192.png,icon-512.png,maskable-512.png} \
+    marca/lampiao/svg/lampiao-horizontal-cor{,-fundo-escuro}.svg
+  ```
 
 O ponytail também pode ser instalado como skill no próprio Hermes (ele lista o Hermes Agent entre os agentes suportados), para que o Hermes siga a mesma regra quando ajudar a escrever código do Lampião.
 
@@ -164,7 +172,7 @@ O ponytail também pode ser instalado como skill no próprio Hermes (ele lista o
 
 O Hermes Agent (Nous Research) já está instalado na máquina e é a interface de conversa. Fatos da [documentação do Hermes](https://github.com/NousResearch/hermes-agent/tree/main/website/docs), lida em 27/10/2026:
 
-- Aceita provedores de nuvem (OpenRouter, Anthropic, Nous Portal e outros) e o Ollama como provedor `custom` (`base_url: http://localhost:11434/v1`). O modelo local precisa ter chamada de ferramentas.
+- Aceita provedores de nuvem (OpenRouter, Anthropic, Nous Portal e outros) e o Ollama como provedor `ollama` (`providers.ollama.base_url: http://127.0.0.1:11434/v1`). O modelo local precisa ter chamada de ferramentas.
 - Tem troca automática de provedor (`fallback_providers` em `~/.hermes/config.yaml`, ou `hermes fallback`): quando o provedor principal falha por queda de conexão, erro de servidor ou de autenticação, passa para o próximo da lista sem perder a conversa.
 - Carrega ferramentas externas por MCP, configuradas em `mcp_servers` no mesmo arquivo, com filtro de quais ferramentas cada servidor expõe.
 - Expõe uma API compatível com OpenAI (`API_SERVER_ENABLED=true`, porta 8642, chave obrigatória) quando roda `hermes gateway`.
@@ -226,7 +234,7 @@ Como a troca acontece:
 
 Cuidados:
 
-- A troca automática só funciona se o Ollama estiver ligado (`lampiao-ia.target`) e o modelo local já baixado. No modo leve, sem internet, não há IA.
+- A troca automática só funciona se o Ollama estiver ligado (`systemctl --user is-active ollama`) e o `qwen3:4b` já baixado. No modo leve, sem internet, não há IA.
 - Cada mensagem sem internet espera a falha da nuvem antes de cair no Ollama. Se essa espera ficar longa, reduzir o tempo limite de conexão do provedor de nuvem ou usar a troca manual. A medir no teste de aceite.
 - O teste de aceite inclui a IA: desligar o roteador da internet no meio de uma conversa e conferir que a resposta continua pelo Ollama.
 - Os embeddings do RAG são sempre locais (fastembed na CPU, dentro do servidor MCP e do script de indexação), com ou sem internet. Misturar embeddings de modelos diferentes quebra a busca, e assim a base de conhecimento não depende da nuvem nem do Ollama.
@@ -324,12 +332,10 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 
 ## Decisões em aberto
 
-Já respondidas (ver [decisões](decisoes.md)): HTTPS na rede local (`tls internal`), qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, RAG antes de ajuste fino (sim), base de conhecimento própria com embedding multilíngue na CPU e sqlite-vec (o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
+Já respondidas (ver [decisões](decisoes.md)): HTTPS na rede local (`tls internal`), IP fixo do PC, qual Hermes (Hermes Agent da Nous Research), modelo de nuvem com internet e Ollama sem, modelo de nuvem (`claude-opus-5`, Anthropic) e local (`qwen3:4b`), RAG antes de ajuste fino (sim), base de conhecimento própria com embedding multilíngue na CPU e sqlite-vec (o que resolve banco vetorial e modelo de embedding) e Docker no Umbrel (nada é instalado nele).
 
 | Decisão | Opções | Recomendação |
 |---|---|---|
-| Modelo de conversa local | Depende da GPU e da memória; precisa de chamada de ferramentas e bom português | Escolher depois do levantamento da máquina |
-| Provedor e modelo de nuvem | O que o Hermes já usa hoje ou outro | Manter o atual; registrar qual é |
 | Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
 
-Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): GPU, espaço em disco, versão do Hermes, pacotes disponíveis no CachyOS, endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
+Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): versão do Hermes, pacotes disponíveis no CachyOS, endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
