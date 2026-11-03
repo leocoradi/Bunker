@@ -1,0 +1,157 @@
+#!/opt/lampiao/venv/bin/python3
+"""Servidor MCP do Lampião (stdio): busca nos livros indexados por lampiao-indexar.
+
+O Hermes inicia este programa e conversa por JSON-RPC, uma mensagem por linha.
+Só lê o índice e nunca acessa a rede.
+"""
+import json
+import os
+import sqlite3
+import sys
+from contextlib import closing
+
+import conhecimento as c
+
+VERSOES = ("2025-06-18", "2025-03-26", "2024-11-05")
+LIMITE_PADRAO, LIMITE_MAXIMO = 5, 20
+PERGUNTA_MAXIMA = 2000
+
+
+class ErroRPC(Exception):
+    def __init__(self, codigo, mensagem):
+        super().__init__(mensagem)
+        self.codigo = codigo
+
+
+def temas():
+    try:
+        con = c.abrir_banco()
+    except (c.Erro, sqlite3.Error):
+        return []
+    with closing(con):
+        return [t for (t,) in con.execute("SELECT DISTINCT tema FROM livros WHERE tema != '' ORDER BY tema")]
+
+
+def ferramentas():
+    lista = temas()
+    tema = {"type": "string", "description": "Opcional. Busca só nos livros deste tema."}
+    if lista:
+        tema["enum"] = lista
+    return [{
+        "name": "buscar_conhecimento",
+        "description": (
+            "Busca por significado nos livros e PDFs da base de conhecimento do Lampião "
+            "(primeiros socorros, saúde, eletricidade, hidráulica, rádio, agricultura, ofícios e outros). "
+            "Funciona com perguntas em português ou inglês. Devolve os trechos mais próximos com livro e página; "
+            "cite livro e página na resposta e diga quando os trechos não respondem à pergunta."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pergunta": {"type": "string", "description": "O que procurar, em linguagem natural."},
+                "tema": tema,
+                "limite": {"type": "integer", "minimum": 1, "maximum": LIMITE_MAXIMO,
+                           "description": f"Quantos trechos devolver (padrão {LIMITE_PADRAO})."},
+            },
+            "required": ["pergunta"],
+        },
+    }]
+
+
+def buscar_conhecimento(pergunta=None, tema=None, limite=LIMITE_PADRAO):
+    if not isinstance(pergunta, str) or not pergunta.strip():
+        raise c.Erro("'pergunta' precisa ser um texto não vazio.")
+    if len(pergunta) > PERGUNTA_MAXIMA:
+        raise c.Erro(f"'pergunta' passa de {PERGUNTA_MAXIMA} caracteres.")
+    if tema is not None and not isinstance(tema, str):
+        raise c.Erro("'tema' precisa ser texto.")
+    if isinstance(limite, bool) or not isinstance(limite, int) or not 1 <= limite <= LIMITE_MAXIMO:
+        raise c.Erro(f"'limite' precisa ser um inteiro de 1 a {LIMITE_MAXIMO}.")
+
+    con = c.abrir_banco()  # antes do modelo: sem índice, nem carrega o modelo
+    with closing(con):
+        (vetor,) = c.embutir([pergunta.strip()], offline=True)
+        linhas = con.execute(
+            "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d"
+            " FROM trechos t JOIN livros l ON l.id = t.livro_id"
+            " WHERE :tema IS NULL OR l.tema = :tema"
+            " ORDER BY d LIMIT :limite",
+            {"v": vetor, "tema": tema or None, "limite": limite},
+        ).fetchall()
+    if not linhas:
+        return "Nenhum trecho encontrado" + (f" no tema '{tema}'." if tema else ". O índice está vazio.")
+    blocos = []
+    for n, (titulo, tema_livro, pagina, texto, d) in enumerate(linhas, 1):
+        origem = f"{titulo}, p. {pagina}" + (f" (tema: {tema_livro})" if tema_livro else "")
+        blocos.append(f"[{n}] {origem}, semelhança {f'{1 - d:.2f}'.replace('.', ',')}\n{texto}")
+    return "\n\n".join(blocos)
+
+
+def tratar(metodo, params):
+    if metodo == "initialize":
+        pedida = params.get("protocolVersion")
+        return {
+            "protocolVersion": pedida if pedida in VERSOES else VERSOES[0],
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "lampiao", "version": "1.0.0"},
+        }
+    if metodo == "ping":
+        return {}
+    if metodo == "tools/list":
+        return {"tools": ferramentas()}
+    if metodo == "tools/call":
+        if params.get("name") != "buscar_conhecimento":
+            raise ErroRPC(-32602, f"Ferramenta desconhecida: {params.get('name')}")
+        argumentos = params.get("arguments") or {}
+        if not isinstance(argumentos, dict):
+            raise ErroRPC(-32602, "'arguments' precisa ser um objeto.")
+        try:
+            permitidos = {k: v for k, v in argumentos.items() if k in ("pergunta", "tema", "limite")}
+            texto, erro = buscar_conhecimento(**permitidos), False
+        except (c.Erro, sqlite3.Error) as e:
+            texto, erro = str(e), True
+        return {"content": [{"type": "text", "text": texto}], "isError": erro}
+    raise ErroRPC(-32601, f"Método desconhecido: {metodo}")
+
+
+def main():
+    # stdout é só do protocolo: qualquer print de biblioteca (inclusive em C) vai para stderr.
+    saida = os.fdopen(os.dup(1), "w", encoding="utf-8")
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
+
+    def responder(id_, resultado=None, erro=None):
+        msg = {"jsonrpc": "2.0", "id": id_}
+        msg.update({"error": {"code": erro[0], "message": erro[1]}} if erro else {"result": resultado})
+        saida.write(json.dumps(msg, ensure_ascii=False) + "\n")
+        saida.flush()
+
+    for linha in sys.stdin:
+        if not linha.strip():
+            continue
+        try:
+            msg = json.loads(linha)
+        except ValueError:
+            responder(None, erro=(-32700, "JSON inválido"))
+            continue
+        if not isinstance(msg, dict) or not isinstance(msg.get("method"), str):
+            if isinstance(msg, dict) and "method" not in msg:
+                continue  # resposta do cliente; este servidor não faz pedidos
+            responder(msg.get("id") if isinstance(msg, dict) else None, erro=(-32600, "Pedido inválido"))
+            continue
+        if "id" not in msg:
+            continue  # notificação (initialized, cancelled): não tem resposta
+        params = msg.get("params") or {}
+        try:
+            if not isinstance(params, dict):
+                raise ErroRPC(-32602, "'params' precisa ser um objeto.")
+            responder(msg["id"], tratar(msg["method"], params))
+        except ErroRPC as e:
+            responder(msg["id"], erro=(e.codigo, str(e)))
+        except Exception as e:  # noqa: BLE001 - o servidor não pode cair por um pedido
+            print(f"lampiao-mcp: erro interno: {e!r}", file=sys.stderr, flush=True)
+            responder(msg["id"], erro=(-32603, "Erro interno"))
+
+
+if __name__ == "__main__":
+    main()

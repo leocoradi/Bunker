@@ -1,0 +1,3 @@
+# Dependências da base de conhecimento (venv em /opt/lampiao/venv).
+fastembed>=0.5,<1
+sqlite-vec>=0.1.6,<0.2
