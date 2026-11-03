@@ -50,6 +50,7 @@ Regras que valem para todas as peças:
 |---|---|---|---|---|
 | Painel | HTML + JS próprios | Arquivos servidos pelo Caddy | — | `/` |
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
+| Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Ollama, stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
 | Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
@@ -111,7 +112,7 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Ligar agora: `sudo systemctl start lampiao-leve.target`. Ligar e subir em todo boot: `sudo systemctl enable --now lampiao-leve.target`.
 - Desligar agora: `sudo systemctl stop lampiao-leve.target caddy`. O kiwix e o mDNS param junto (`PartOf=`); o Caddy é a unidade do pacote e precisa ser citado.
 - Não subir no boot: `sudo systemctl disable lampiao-leve.target`.
-- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns`.
+- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat`.
 
 ## Caddy como porta de entrada
 
@@ -374,6 +375,14 @@ Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o
 5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
 
 Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra os trechos: "Como fazer iogurte em casa?" e "Como purificar água para beber?" saíram sem número inventado, com o primeiro texto em cerca de 6 s e a resposta inteira em 35 a 55 s.
+
+Integração ao painel (03/11/2026), instalada por `/mnt/dados/Hermes/lampiao/chat.sh`:
+
+- Serviço [`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service): roda como `lampiao` em `127.0.0.1:8090`, sem `[Install]`, puxado pelo `Wants=` do `lampiao-leve.target` (`PartOf=` para parar junto). Sistema de arquivos só leitura, sem capabilities, `HF_HUB_OFFLINE=1` e `IPAddressAllow=localhost`: só recebe do Caddy e só fala com o Ollama. Fica no modo leve porque não usa GPU; com o Ollama desligado, responde "A IA está desligada" em vez de cair.
+- Caddy: `handle /chat/api/*` com `reverse_proxy 127.0.0.1:8090` e `flush_interval -1`, para o texto chegar ao navegador enquanto é gerado, sem buffer.
+- Página [`painel/chat/`](../painel/chat/): HTML e JS próprios, sem biblioteca, dentro da CSP do painel. Lê a resposta em JSON por linha (`fontes`, depois `texto`, por fim `fim`), mostra o texto enquanto chega e as fontes como lista recolhível (`livro, p. página`, numeradas como os `[n]`). Botão Parar cancela a resposta. O histórico fica só na memória da página: recarregar apaga, e nada da conversa é gravado no PC. Vão no máximo 11 mensagens, sempre começando numa pergunta. Troca que deu erro não entra no histórico, e a pergunta volta para o campo.
+- O painel mostra o cartão "Perguntar aos livros" com status pela rota `/chat/api/modelos`.
+- Medido em 03/11/2026 pelo Caddy, no navegador, com `qwen3:8b`: primeiro texto em cerca de 10 s e resposta em 16 s para "Como ferver água para beber?". Na continuação "quanto tempo dura a água fervida guardada?", respondeu que os livros não trazem a informação.
 
 ## Umbrel na mesma rede
 
