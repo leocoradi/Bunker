@@ -184,20 +184,18 @@ Como o Lampião usa isso:
 
 | Peça | Configuração |
 |---|---|
-| Modelo | Com internet, um modelo de nuvem pela API; sem internet, o Ollama local (seção abaixo) |
+| Modelo | Um modelo de nuvem pela API. O Ollama local fica só para conversa, escolhido à mão (seção abaixo) |
 | Identidade | `SOUL.md` em português: responder em português, citar a fonte local (livro e página, artigo da biblioteca), dizer quando não encontrou nada nas fontes, unidades métricas e datas dd/mm/aaaa |
 | Ferramentas | Um servidor MCP do Lampião (abaixo) |
 | Ferramentas desligadas para a API | Terminal, escrita de arquivos, navegador e busca na web, via `hermes tools` para a plataforma `api_server`. Quem conversa pelo painel só consulta. |
 | Painel do Hermes | Continua em `127.0.0.1:9119`, só para o dono, no próprio PC ou por túnel SSH. Não passa pelo Caddy, porque dá acesso a terminal. |
 
-### Modelo de conversa: nuvem com internet, Ollama sem
+### Modelo de conversa: nuvem no Hermes, Ollama só para conversa
 
-Decisão de 27/10/2026: enquanto houver internet, o Hermes usa normalmente os modelos de nuvem pela API. Quando a internet cair, usa o Ollama com os recursos do próprio PC.
-
-A troca usa o recurso nativo do Hermes, sem código próprio:
+Decisão de 27/10/2026, revista em 03/11/2026: o Hermes usa os modelos de nuvem pela API e **não tem fallback** para o Ollama. O `fallback_providers` com `qwen3:4b` ficou em uso de 28/10 a 03/11 e foi retirado, porque o Hermes com ferramentas num modelo local é lento demais nesta GPU (medições abaixo). Sem internet, o Ollama é usado direto, só para conversa simples, escolhido à mão (`ollama run` ou o seletor do chat do painel).
 
 ```yaml
-# ~/.hermes/config.yaml (em uso desde 28/10/2026)
+# ~/.hermes/config.yaml (desde 03/11/2026)
 model:
   provider: anthropic
   default: claude-opus-5
@@ -206,10 +204,6 @@ model:
 providers:
   ollama:
     base_url: http://127.0.0.1:11434/v1
-
-fallback_providers:
-  - provider: ollama
-    model: qwen3:4b
 ```
 
 O Ollama roda como serviço de usuário (`~/.config/systemd/user/ollama.service`, binário em `~/.local/bin`), só em `127.0.0.1`, com `OLLAMA_FLASH_ATTENTION=1` e `OLLAMA_KV_CACHE_TYPE=q8_0`. Não é pacote do sistema.
@@ -220,6 +214,8 @@ Medido na GTX 1060 6 GB com contexto de 64k (28/10/2026):
 |---|---|---|---|
 | `qwen3:4b` (escolhido) | 12,2 tokens/s | 53% GPU | Sim |
 | `qwen3:8b` | 5,1 tokens/s | 43% GPU | Sim |
+
+Medido em 03/11/2026: o prompt do Hermes tem de 15,1 mil a 15,2 mil tokens por requisição (log do Ollama). O `ollama_num_ctx` do config não chegou ao Ollama, que carregava o modelo com o padrão de 4.096 e cortava o prompt; o modelo perdia as instruções e os esquemas das ferramentas e entrava em loop. Com `OLLAMA_CONTEXT_LENGTH=32768` no serviço, o `qwen3:4b` ficou 76% na GPU e levou 250 s para responder; o `qwen3:8b` foi ainda mais lento. Com 16k o prompt mal cabe. Por isso o contexto global do Ollama voltou ao padrão (4.096, modelo inteiro na GPU, rápido para conversa), e quem precisar de mais pede `num_ctx` na própria requisição.
 
 A GTX 1060 (Pascal) roda pela biblioteca CUDA 12 do Ollama; a CUDA 13 não a suporta. O `qwen3:4b` pensa antes de responder, o que gasta parte dos tokens.
 
