@@ -1,6 +1,6 @@
 # Time de bots do Lampião
 
-Catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`). Trabalham pelo Kanban do Hermes, no board `default`, tenant `lampiao`, no repositório `/mnt/hd/Bunker`. As regras comuns estão em [`bots/comum.md`](../bots/comum.md) e a função de cada um em `bots/<nome>.md`.
+Catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`). Trabalham pelo Kanban do Hermes, no board `default`, tenant `lampiao`. Cada card de bot usa `--workspace worktree:/mnt/hd/Bunker`: o Hermes cria uma cópia de trabalho (git worktree) com branch própria por card, para dois bots em paralelo não trocarem a branch um do outro nem mexerem no que está aberto em `/mnt/hd/Bunker`. As regras comuns estão em [`bots/comum.md`](../bots/comum.md) e a função de cada um em `bots/<nome>.md`.
 
 ## Modelos
 
@@ -33,14 +33,14 @@ O Nemotron como segundo fallback dos níveis 2 e 3 foi pedido em 06/11/2026: se 
 - **Modelo padrão:** `model.default` do perfil.
 - **Esforço:** `agent.reasoning_overrides` por modelo, igual em todos os perfis (`haiku: low`, `sonnet: medium`, `opus: high`, `nemotron: low`). Assim o esforço acompanha o modelo que está de fato rodando: um card do Backend escalado para o Opus roda em `high`, e o Opus como fallback do nível 2 também.
 - **Fallback:** `fallback_providers` do perfil. O Hermes troca sozinho quando o modelo padrão falha ou não responde; o bot registra o motivo nos metadados do card.
-- **Escalar um card:** `hermes kanban --board default set-model <id> claude-opus-5-5 --provider anthropic`. Vale só para aquele card.
+- **Escalar um card:** `hermes kanban --board default set-model <id> <modelo do novo nível> --provider anthropic` (`claude-sonnet-5-5` ou `claude-opus-5-5`). Vale só para aquele card.
 - **Caso travado:** o Kanban não guarda esforço por card. A tentativa com `max` é uma execução direta, feita pelo Orquestrador: `hermes -p lampiao-<bot> --reasoning max -m claude-opus-5-5 --provider anthropic -z "<o card>"`, dentro de `/mnt/hd/Bunker`.
 
 ### Regras
 
 - Comece pelo nível mais baixo que resolve. Suba só quando a tarefa se mostrar mais difícil ou a revisão reprovar.
 - **Segurança e dados de produção nunca rodam abaixo do nível 3.** No Lampião, produção é `/opt/lampiao`, `/srv/lampiao`, units `lampiao-*`, Caddy e o índice em uso.
-- Toda entrega técnica passa pelo Revisor; toda entrega visual, também pelo Auditor Visual.
+- Toda entrega que muda código, script, configuração ou regra passa pelo Revisor; toda entrega visual, também pelo Auditor Visual. Texto comum de documentação não passa (regra completa em `bots/comum.md`).
 - Mudanças destrutivas ou irreversíveis, sudo e instalações esperam o seu ok (card bloqueado com `APROVAÇÃO:`).
 - Cada bot registra modelo, nível, esforço, motivo e fallback nos metadados ao concluir.
 
@@ -80,7 +80,7 @@ cd /mnt/hd/Bunker; hermes -p lampiao-seguranca -z "Audite as permissões de /srv
 **Um card na mão**, para um bot específico:
 
 ```fish
-hermes kanban --board default create "Lampião · Revisar a branch bots" --assignee lampiao-revisor --tenant lampiao --workspace dir:/mnt/hd/Bunker --body "Revisar o diff de main..bots."
+hermes kanban --board default create "Lampião · Revisar a branch bots" --assignee lampiao-revisor --tenant lampiao --workspace worktree:/mnt/hd/Bunker --body "Revisar o diff de main..bots."
 ```
 
 **Acompanhar:**
@@ -103,7 +103,7 @@ Cards sem assignee (as etapas do RAG, por exemplo) não disparam bot nenhum: fic
 4. **É texto, resumo, formato, classificação ou checagem** sem decisão → nível 1.
 5. Na dúvida entre dois níveis, começa pelo mais baixo e deixa o bot pedir `ESCALAR:`.
 
-O bot vem da função; o nível vem destas regras. Quando o nível do card é maior que o do perfil, o Orquestrador cria o card já com `--model claude-opus-5-5 --provider anthropic`.
+O bot vem da função; o nível vem destas regras. Quando o nível do card é maior que o do perfil, o Orquestrador cria o card já com `--model <modelo do nível> --provider anthropic`.
 
 ## Instalar e atualizar os perfis
 
@@ -111,7 +111,11 @@ O bot vem da função; o nível vem destas regras. Quando o nível do card é ma
 bash /mnt/hd/Bunker/bots/instalar.sh
 ```
 
-Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, sem canais de mensagem) e reaplica modelo, esforço, fallback e `SOUL.md` (`comum.md` + `<bot>.md`) em todos. Para um só: `bash bots/instalar.sh revisor`. Depois de editar qualquer `bots/*.md`, rode de novo.
+Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, sem canais de mensagem) e reaplica em todos: modelo, esforço, fallback, subagentes no mesmo modelo do bot (o `default` manda os subagentes para o Nemotron), a lista de comandos liberados sem aprovação (sem "reiniciar serviço") e o `SOUL.md` (`comum.md` + `<bot>.md`). O nível de cada bot é lido da linha `- **Nível:**` do seu `.md`. Para um só: `bash bots/instalar.sh revisor`.
+
+Depois que a mudança em `bots/*.md` for revisada e aprovada, rode de novo. Os bots não rodam o instalador sozinhos (pedem `APROVAÇÃO:`).
+
+As chaves (`.env`) são copiadas do `default` só na criação. Trocou a chave da Nvidia ou de outro serviço no `default`? Copie para os perfis (`hermes -p lampiao-<bot> setup`) ou apague e recrie o perfil.
 
 ## Teste do roteamento (06/11/2026)
 
@@ -119,7 +123,7 @@ Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, 
 
 | Pedido | Bot | Nível | Modelo | Esforço | Regra | Revisão |
 |---|---|---|---|---|---|---|
-| Corrigir erros de digitação no README | `lampiao-docs` | 1 | `claude-haiku-5-5` | low | passo 4: texto sem decisão | nenhuma (só texto) |
+| Corrigir erros de digitação no README | `lampiao-docs` | 1 | `claude-haiku-5-5` | low | passo 4: texto sem decisão nenhuma (texto comum de doc) |
 | "Fontes (4)" citando [5] em `ampliar()` | `lampiao-backend` | 2 | `claude-sonnet-5-5` | medium | passo 3: bug localizado em um módulo | `lampiao-revisor` |
 | Trocar o índice de livros em produção | `lampiao-devops` + `lampiao-seguranca` | 3 | `claude-opus-5-5` | high | passo 1: produção é nível 3 | `lampiao-revisor`; card nasce com `APROVAÇÃO:` |
 

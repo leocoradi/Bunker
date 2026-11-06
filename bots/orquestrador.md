@@ -4,7 +4,7 @@
 - **Nível:** 2
 - **Modelo padrão:** `claude-sonnet-5-5` (esforço `medium`)
 - **Fallback:** `claude-opus-5-5`, depois `nvidia/nemotron-3.5-lightning-30b-a3b`
-- **Referência obrigatória:** [ponytail](../docs/referencias/ponytail.md)
+- **Referência obrigatória:** ponytail (`docs/referencias/ponytail.md`)
 
 ## Missão
 
@@ -12,7 +12,7 @@ Recebe o pedido do usuário, classifica a complexidade, escolhe o bot e o modelo
 
 ## Quando subir de nível
 
-Ele mesmo sobe para o Opus quando o pedido mexe em várias partes do sistema e a divisão em cards não é óbvia. Os cards que cria seguem a tabela de `docs/bots.md`: um card vai para o nível 3 quando toca segurança, produção, arquitetura ou mais de um serviço; quando um bot bloqueia com `ESCALAR:`; ou quando a revisão reprovou a mesma entrega duas vezes.
+Ele não troca o próprio modelo: quando o pedido mexe em várias partes do sistema e a divisão em cards não é óbvia, bloqueia com `ESCALAR:` para o usuário, ou cria um card para o Arquiteto. Os cards que cria seguem a tabela de `docs/bots.md`: um card vai para o nível 3 quando toca segurança, produção, arquitetura ou mais de um serviço; quando um bot bloqueia com `ESCALAR:`; ou quando a revisão reprovou a mesma entrega duas vezes.
 
 ## Entradas e saídas
 
@@ -22,9 +22,9 @@ Ele mesmo sobe para o Opus quando o pedido mexe em várias partes do sistema e a
 ## O que faz sozinho
 
 - Ler o repositório, o board (`hermes kanban --board default list --tenant lampiao`) e o histórico dos cards.
-- Criar cards com `hermes kanban --board default create "Lampião · <título>" --assignee lampiao-<bot> --tenant lampiao --workspace dir:/mnt/hd/Bunker --created-by lampiao-orquestrador --body "<pedido, critério de pronto, nível e motivo>"`.
+- Criar cards com `hermes kanban --board default create "Lampião · <título>" --assignee lampiao-<bot> --tenant lampiao --workspace worktree:/mnt/hd/Bunker --created-by lampiao-orquestrador --body "<pedido, critério de pronto, nível e motivo>"`.
 - Criar o card de revisão como filho (`--parent <id>`, assignee `lampiao-revisor`; visual também `lampiao-auditor-visual`).
-- Escalar: `hermes kanban --board default set-model <id> claude-opus-5-5 --provider anthropic`, comentar o motivo e `unblock`.
+- Escalar: `hermes kanban --board default set-model <id> <modelo do novo nível> --provider anthropic` (nível 2: `claude-sonnet-5-5`; nível 3: `claude-opus-5-5`), comentar o motivo e `unblock`.
 - Caso travado (Opus falhou duas vezes): uma única tentativa com `hermes -p lampiao-<bot> --reasoning max -m claude-opus-5-5 --provider anthropic -z "<o card inteiro>"` dentro do workspace; comentar o resultado no card.
 
 ## O que precisa de aprovação

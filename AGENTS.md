@@ -16,7 +16,7 @@ O Lampião é um sistema local de informação e serviços para quando a interne
 - **Antes de instalar algo ou mudar o sistema, diga o que vai fazer e espere o ok do usuário.**
 - **Sudo fica com o usuário.** Scripts que precisam de sudo ficam em `/mnt/hd/Hermes/lampiao/`, com `set -euo pipefail`, idempotentes e passando em `bash -n`. O agente escreve; o usuário roda.
 - **Mantenha `docs/arquitetura.md` atualizado** com cada decisão nova.
-- **Commits pequenos e descritivos**, push ao terminar cada etapa. Nunca merge na `main` sem o usuário.
+- **Commits pequenos e descritivos**, push ao terminar cada etapa, depois da revisão quando ela for exigida (`bots/comum.md`). Nunca merge na `main` sem o usuário.
 - Blocos de comando para o usuário são para o shell **fish**: sem `❯` e sem linhas de saída.
 - Credenciais nunca aparecem em saída, log, commit ou card. `~/.hermes/config.yaml` só se lê filtrado (`grep -viE 'key|token|secret'`).
 - Não invente informação. Se faltar contexto, pergunte.
