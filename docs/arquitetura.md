@@ -53,7 +53,7 @@ Regras que valem para todas as peças:
 | Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Ollama, stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
 | Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
-| Base de conhecimento | Componente próprio: embeddings com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
+| Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
 | Livros | `calibre-server` (pacote `calibre`) | Unidade própria, `--url-prefix /livros` | 8083 | `/livros/` |
@@ -265,11 +265,12 @@ A base de conhecimento é um componente próprio do Lampião, pequeno, com a mes
 
 | Peça | Escolha |
 |---|---|
-| Modelo de embedding | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões, ONNX quantizado (cerca de 220 MB), treinado em mais de 50 idiomas, incluindo português |
+| Modelo de embedding | `google/embeddinggemma-300m`, 768 dimensões, treinado para busca. Desde a troca de 06/11/2026 (ver abaixo). Antes era o MiniLM de 384 dimensões |
+| Prefixos | Pergunta: `task: search result \| query: `. Trecho: `title: none \| text: `. O fastembed não aplica o prefixo sozinho, então `ferramentas/conhecimento.py` põe os dois |
 | Onde roda | fastembed, na CPU, dentro do script de indexação e do servidor MCP |
 | Índice | `conhecimento/indice/livros.sqlite`, com a extensão sqlite-vec |
 
-Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno; quanto maior, mais parecido):
+Teste de similaridade feito pelo usuário em 27/10/2026 com o MiniLM, modelo que saiu em 06/11/2026 (cosseno; quanto maior, mais parecido):
 
 | Par de frases | Cosseno |
 |---|---|
@@ -280,6 +281,26 @@ Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno
 | "o gato está dormindo no sofá" e "the cat is sleeping on the couch" | 0,985 |
 
 O modelo entende paráfrase em português (0,62 a 0,69), separa bem o que não tem relação (0,04 a 0,18) e casa português com inglês (0,985). Isso permite perguntar em português e achar trechos das fontes em inglês que o Lampião mantém como alternativa.
+
+### Troca para o EmbeddingGemma (06/11/2026)
+
+Benchmark com 60 perguntas, medido pelo time (o conjunto de perguntas não está no repositório). Acertos de cada modelo:
+
+| Modelo de embedding | Acertos | Situação |
+|---|---|---|
+| `google/embeddinggemma-300m` | 48/60 | Escolhido |
+| `e5-large` | 44/60 | Não escolhido |
+| `paraphrase-multilingual-MiniLM-L12-v2` | 34/60 | Modelo anterior, a ser substituído |
+| Qwen3 | — | Descartado por lentidão |
+
+Estado em produção: o índice `livros.sqlite` ainda usa o MiniLM até o passo com sudo abaixo ser executado. Confira `meta.modelo` no banco para saber qual modelo está em uso. Os resultados de produção com o EmbeddingGemma ainda não foram medidos.
+
+Passos da troca:
+
+1. Refazer os vetores sem tocar no índice em uso: `lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite` ([`ferramentas/lampiao-reembutir`](../ferramentas/lampiao-reembutir)). Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
+2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/dados/Hermes/lampiao/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
+3. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
+
 
 Indexação (`ferramentas/lampiao-indexar`, sem argumentos, rodado à mão ou pelas unidades [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path) e [`.timer`](../sistema/systemd/lampiao-indexar.timer)):
 
