@@ -50,6 +50,9 @@ for b in "${bots[@]}"; do
   h delegation.provider anthropic
   h delegation.model "${MODELO[$n]}"
   h command_allowlist "$PERMITIDOS"
+  # Quem julga comando perigoso é sempre o Opus: segurança nunca abaixo do nível 3.
+  h auxiliary.approval.provider anthropic
+  h auxiliary.approval.model claude-opus-5-5
 
   { cat comum.md; printf '\n---\n\n'; cat "$b.md"; } > "$dir/SOUL.md.novo"
   mv "$dir/SOUL.md.novo" "$dir/SOUL.md"
