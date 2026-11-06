@@ -10,6 +10,8 @@ const form = document.getElementById("pergunta");
 const campo = document.getElementById("texto");
 const botao = document.getElementById("enviar");
 const estado = document.getElementById("estado");
+const seletor = document.getElementById("modelo");
+const CHAVE = "lampiao.chat.modelo";
 
 const historico = [];  // {papel, texto}, só as trocas que terminaram bem
 let modelo = null;
@@ -24,11 +26,19 @@ async function conferirModelo() {
     const r = await fetch("/chat/api/modelos", { cache: "no-store", signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error(await lerErro(r));
     const dados = await r.json();
-    modelo = typeof dados.padrao === "string" ? dados.padrao : null;
-    if (!modelo) throw new Error("Nenhum modelo disponível.");
-    estado.textContent = `Modelo: ${modelo}`;
+    const lista = Array.isArray(dados.modelos) ? dados.modelos.filter(m => typeof m === "string") : [];
+    if (!lista.length) throw new Error("Nenhum modelo disponível.");
+    let guardado = null;
+    try { guardado = localStorage.getItem(CHAVE); } catch {}
+    modelo = lista.includes(guardado) ? guardado : lista.includes(dados.padrao) ? dados.padrao : lista[0];
+    seletor.replaceChildren(...lista.map(m => new Option(m, m)));
+    seletor.value = modelo;
+    seletor.disabled = false;
+    estado.textContent = "";
   } catch (e) {
     modelo = null;
+    seletor.disabled = true;
+    seletor.replaceChildren(new Option("Indisponível", ""));
     estado.textContent = e.name === "TimeoutError" || e instanceof TypeError
       ? "O chat não respondeu. Confira se o Lampião está ligado." : e.message;
   }
@@ -64,7 +74,13 @@ function mostrarFontes(li, fontes) {
   li.append(det);
 }
 
+seletor.addEventListener("change", () => {
+  modelo = seletor.value;
+  try { localStorage.setItem(CHAVE, modelo); } catch {}
+});
+
 function ocupado(sim) {
+  seletor.disabled = sim || !modelo;
   botao.textContent = sim ? "Parar" : "Perguntar";
   botao.type = sim ? "button" : "submit";
   campo.disabled = sim;

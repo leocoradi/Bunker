@@ -32,7 +32,11 @@
     <textarea id="texto" name="texto" rows="3" maxlength="4000" required
       placeholder="Ex.: como deixar a água segura para beber?"></textarea>
     <div class="acoes">
-      <span id="estado" class="estado-chat">Conferindo a IA.</span>
+      <div class="modelo">
+        <label for="modelo">Modelo</label>
+        <select id="modelo" disabled><option>Conferindo a IA.</option></select>
+      </div>
+      <span id="estado" class="estado-chat" role="status"></span>
       <button type="submit" id="enviar">Perguntar</button>
     </div>
   </form>
