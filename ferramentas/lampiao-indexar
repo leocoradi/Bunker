@@ -21,7 +21,7 @@ from pathlib import Path
 
 import conhecimento as c
 
-TAMANHO_TRECHO = 500   # caracteres; o modelo lê só ~128 tokens por trecho
+TAMANHO_TRECHO = 500   # caracteres; mudar exige indexar tudo de novo
 SOBREPOSICAO = 100
 TRECHO_MINIMO = 20     # descarta números de página e restos soltos
 OCR_IDIOMAS = "por"    # "por+eng" se tesseract-data-eng estiver instalado
@@ -112,7 +112,7 @@ def indexar_livro(con, rel, caminho, st, sha):
     trechos = [(n, t) for n, pagina in enumerate(paginas, 1) for t in dividir(pagina)]
     if not trechos:
         avisar(f"  aviso: nenhum texto aproveitável em {rel}; fica registrado sem trechos")
-    vetores = c.embutir(t for _, t in trechos) if trechos else []
+    vetores = c.embutir([t for _, t in trechos], c.TRECHO) if trechos else []
     tema, titulo = tema_e_titulo(rel)
     with con:  # uma transação por livro: ou entra inteiro, ou nada muda
         con.execute("DELETE FROM livros WHERE caminho = ?", (rel,))

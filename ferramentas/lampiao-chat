@@ -201,7 +201,7 @@ class Chat(BaseHTTPRequestHandler):
 
 def main():
     try:
-        c.embutir(["aquecer"], offline=True)  # carrega o modelo de embedding antes da primeira pergunta
+        c.embutir(["aquecer"], c.PERGUNTA, offline=True)  # carrega o modelo de embedding antes da primeira pergunta
     except c.Erro as e:
         print(f"lampiao-chat: aviso: {e}", file=sys.stderr, flush=True)
     servidor = ThreadingHTTPServer(ENDERECO, Chat)

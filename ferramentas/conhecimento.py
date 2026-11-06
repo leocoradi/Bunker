@@ -13,10 +13,14 @@ ENTRADA = RAIZ / "entrada"
 BANCO = RAIZ / "indice" / "livros.sqlite"
 CACHE_MODELO = Path(os.environ.get("LAMPIAO_MODELO", RAIZ / "modelo")).resolve()
 
-# Trocar de modelo exige apagar livros.sqlite e indexar tudo de novo:
-# vetores de modelos diferentes não se comparam.
-MODELO = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-DIMENSAO = 384
+# Trocar de modelo exige refazer todos os vetores (lampiao-reembutir ou apagar
+# livros.sqlite e indexar de novo): vetores de modelos diferentes não se comparam.
+# O EmbeddingGemma foi treinado para busca e distingue pergunta de trecho pelo prefixo
+# (formato do cartão do modelo); o fastembed não aplica o prefixo sozinho.
+MODELO = "google/embeddinggemma-300m"
+DIMENSAO = 768
+PERGUNTA = "task: search result | query: "
+TRECHO = "title: none | text: "
 
 # Os vetores ficam numa coluna comum e a busca usa vec_distance_cosine do
 # sqlite-vec em todos os trechos. Para dezenas de milhares de trechos isso
@@ -86,8 +90,10 @@ _modelo = None
 _carregando = threading.Lock()  # lampiao-chat atende em várias threads
 
 
-def embutir(textos, offline=False):
+def embutir(textos, prefixo, offline=False):
     """Devolve o vetor de cada texto, já em bytes float32 para o sqlite-vec.
+
+    prefixo: PERGUNTA para o que se busca, TRECHO para o que se indexa.
 
     offline=True nunca tenta baixar o modelo (MCP e chat); o indexador
     baixa na primeira vez, se houver internet.
@@ -97,7 +103,7 @@ def embutir(textos, offline=False):
         if _modelo is None:
             _carregar(offline)
     vetores = []
-    for v in _modelo.embed(list(textos)):
+    for v in _modelo.embed([prefixo + t for t in textos]):
         if v.shape != (DIMENSAO,):
             raise Erro(f"O modelo devolveu um vetor de tamanho {v.shape}, esperado ({DIMENSAO},).")
         vetores.append(v.astype("float32").tobytes())
@@ -108,7 +114,7 @@ def buscar(pergunta, tema=None, limite=5):
     """Trechos mais próximos da pergunta: (titulo, tema, pagina, texto, distancia, id), do mais próximo ao mais longe."""
     con = abrir_banco()  # antes do modelo: sem índice, nem carrega o modelo
     with closing(con):
-        (vetor,) = embutir([pergunta], offline=True)
+        (vetor,) = embutir([pergunta], PERGUNTA, offline=True)
         return con.execute(
             "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d, t.id"
             " FROM trechos t JOIN livros l ON l.id = t.livro_id"
