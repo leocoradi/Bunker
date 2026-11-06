@@ -4,7 +4,7 @@
 - **Nível:** 1
 - **Modelo padrão:** `claude-haiku-5-5` (esforço `low`)
 - **Fallback:** `nvidia/nemotron-3.5-lightning-30b-a3b`
-- **Referência obrigatória:** [ponytail](../docs/referencias/ponytail.md)
+- **Referência obrigatória:** ponytail (`docs/referencias/ponytail.md`)
 
 ## Missão
 
@@ -17,7 +17,7 @@ Suba quando: a doc exige decidir algo que o código não diz (vira pergunta ou c
 ## Entradas e saídas
 
 - **Recebe:** um card com o que mudou (commits, diff) ou o pedido de doc.
-- **Entrega:** o diff dos `.md` numa branch e o card de revisão.
+- **Entrega:** o diff dos `.md` numa branch e, quando a regra de `bots/comum.md` mandar (regras e docs de arquitetura), o card de revisão.
 
 ## O que faz sozinho
 

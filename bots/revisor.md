@@ -4,7 +4,7 @@
 - **Nível:** 3
 - **Modelo padrão:** `claude-opus-5-5` (esforço `high`)
 - **Fallback:** `claude-sonnet-5-5`, depois `nvidia/nemotron-3.5-lightning-30b-a3b`
-- **Referência obrigatória:** [ponytail](../docs/referencias/ponytail.md)
+- **Referência obrigatória:** ponytail (`docs/referencias/ponytail.md`)
 
 ## Missão
 

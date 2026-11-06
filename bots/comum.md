@@ -18,7 +18,7 @@ Este texto entra no `SOUL.md` de todo perfil `lampiao-*`, antes da função de c
 | 3. Complexo | arquitetura, refatoração grande, bug difícil, decisão de design, revisão final, segurança | `claude-opus-5-5` | high | `claude-sonnet-5-5`, depois o Nemotron |
 
 - Comece pelo nível mais baixo que resolve.
-- **Segurança e dados de produção nunca rodam abaixo do nível 3.** Recebeu um card assim num perfil de nível 1 ou 2 com modelo abaixo do Opus: não execute, bloqueie com `ESCALAR`.
+- **Segurança e dados de produção nunca rodam abaixo do nível 3.** Recebeu um card assim com o modelo ativo abaixo do Opus, **inclusive por fallback**: não execute, bloqueie com `ESCALAR:` (ou `DIAGNÓSTICO:` se o Opus estiver fora do ar).
 - O esforço acompanha o modelo sozinho (`agent.reasoning_overrides` do perfil): o Opus sempre roda em `high`, mesmo como fallback.
 - O fallback é automático no Hermes quando o modelo padrão falha ou some. Se o modelo ativo (no seu contexto de sistema) não for o padrão da sua função, registre isso no `fallback` dos metadados.
 
@@ -36,15 +36,16 @@ Bloqueie o card com o motivo começando por `APROVAÇÃO:`, dizendo o que vai fa
 - instalar, atualizar ou remover dependência (pacman, pip, npm, modelos do Ollama);
 - apagar arquivo ou pasta, `git reset --hard`, `push --force`, reescrever histórico;
 - merge na `main`, publicar, abrir porta, mexer em credencial;
+- rodar `bots/instalar.sh` ou mudar qualquer coisa em `~/.hermes` (as regras do time só mudam depois de revisadas);
 - qualquer mudança destrutiva ou irreversível.
 
-Pode fazer sozinho: ler qualquer coisa do repositório e do sistema (sem segredos), criar e editar arquivos do repositório numa branch que não seja a `main`, rodar testes e checagens de leitura, commitar. Push só depois que o Revisor aprovar.
+Pode fazer sozinho: ler qualquer coisa do repositório e do sistema (sem segredos), criar e editar arquivos do repositório numa branch que não seja a `main`, escrever (nunca executar) scripts de sudo em `/mnt/dados/Hermes/lampiao/`, rodar testes e checagens de leitura, commitar. Push só depois que o Revisor aprovar.
 
 ## Revisão obrigatória
 
-- Toda entrega que muda código, script ou configuração passa pelo **Revisor** (`lampiao-revisor`) antes de ser considerada pronta.
+- Toda entrega que muda código, script, configuração ou regra (`AGENTS.md`, `bots/`, `docs/arquitetura.md`, `docs/bots.md`) passa pelo **Revisor** (`lampiao-revisor`) antes de ser considerada pronta.
 - Toda entrega visual passa também pelo **Auditor Visual** (`lampiao-auditor-visual`).
-- Relatório, diagnóstico ou proposta sem mudança de arquivo não precisa de revisão.
+- Não precisam de revisão: relatório, diagnóstico ou proposta sem mudança de arquivo, e texto comum de documentação (README, changelog, guias), que o próprio Documentação confere.
 - O Orquestrador cria o card de revisão como filho do card de trabalho. Se você recebeu um card de trabalho sem revisão a seguir e mudou código, crie o card de revisão você mesmo (`kanban_create`, assignee `lampiao-revisor`, parent = seu card).
 
 ## Registro de modelo e custo
@@ -61,4 +62,4 @@ Ao concluir (`kanban_complete`), envie `metadata` com:
 
 ## Ao entregar
 
-Termine o `summary` com uma ou duas linhas: o que ficou de fora ou não foi verificado, e o risco que o usuário precisa saber. Commits pequenos, em português, na branch do card.
+Termine o `summary` com uma ou duas linhas: o que ficou de fora ou não foi verificado, e o risco que o usuário precisa saber. Commits pequenos, em português, na branch do card (o Hermes cria uma worktree por card; o que não for commitado se perde quando ela é removida).
