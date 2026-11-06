@@ -110,7 +110,20 @@ summary { cursor: pointer; color: var(--chama-texto); }
   font: inherit;
   resize: vertical;
 }
-.pergunta .acoes { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pergunta .acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.pergunta .modelo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pergunta .modelo label { font-weight: 400; font-size: 14px; color: var(--tinta-suave); }
+.pergunta select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  background: var(--superficie-elevada);
+  color: var(--tinta);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  font: inherit;
+}
+.pergunta select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .estado-chat { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
 .pergunta button {
   padding: 8px 20px;
