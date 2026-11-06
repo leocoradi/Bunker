@@ -164,6 +164,23 @@ class TesteConhecimento(unittest.TestCase):
             self.assertIn(b.split()[0] + " " + b.split()[1], a)
         self.assertEqual(list(indexador.dividir("12")), [])
 
+    def test_liberar_arvores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["LAMPIAO_MODELO"] = tmp
+            spec = importlib.util.spec_from_file_location("conhecimento", PASTA / "conhecimento.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            arvores = Path(tmp) / "models--x--y" / "trees"
+            arvores.mkdir(parents=True)
+            a, b, blob = arvores / "a.json", arvores / "b.json", Path(tmp) / "models--x--y" / "blobs" / "c"
+            blob.parent.mkdir()
+            a.write_text("{}"); b.write_text("{}"); blob.write_text("x")
+            a.chmod(0o600); b.chmod(0o660); blob.chmod(0o600)
+            mod._liberar_arvores()
+            self.assertEqual(a.stat().st_mode & 0o777, 0o640)
+            self.assertEqual(b.stat().st_mode & 0o777, 0o660)  # não aperta
+            self.assertEqual(blob.stat().st_mode & 0o777, 0o600)  # blobs intactos
+
 
 if __name__ == "__main__":
     unittest.main()

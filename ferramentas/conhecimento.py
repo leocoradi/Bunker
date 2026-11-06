@@ -153,6 +153,15 @@ def _emendar(textos):
     return texto
 
 
+def _liberar_arvores():
+    """huggingface_hub grava trees/*.json em 0600 (mkstemp); o serviço, em outro usuário do grupo, precisa ler."""
+    for p in CACHE_MODELO.glob("models--*/trees/*.json"):
+        try:
+            p.chmod(p.stat().st_mode | 0o040)
+        except PermissionError:
+            pass
+
+
 def _carregar(offline):
     global _modelo
     if offline:
@@ -164,3 +173,5 @@ def _carregar(offline):
     except Exception as e:
         raise Erro(f"Não consegui carregar o modelo de embedding de {CACHE_MODELO}: {e}. "
                    "Rode lampiao-indexar uma vez com internet para baixá-lo.") from e
+    if not offline:
+        _liberar_arvores()
