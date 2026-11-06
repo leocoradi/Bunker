@@ -34,7 +34,7 @@ O Nemotron como segundo fallback dos níveis 2 e 3 foi pedido em 06/11/2026: se 
 - **Esforço:** `agent.reasoning_overrides` por modelo, igual em todos os perfis (`haiku: low`, `sonnet: medium`, `opus: high`, `nemotron: low`). Assim o esforço acompanha o modelo que está de fato rodando: um card do Backend escalado para o Opus roda em `high`, e o Opus como fallback do nível 2 também.
 - **Fallback:** `fallback_providers` do perfil. O Hermes troca sozinho quando o modelo padrão falha ou não responde; o bot registra o motivo nos metadados do card.
 - **Escalar um card:** `hermes kanban --board default set-model <id> <modelo do novo nível> --provider anthropic` (`claude-sonnet-5-5` ou `claude-opus-5-5`). Vale só para aquele card.
-- **Caso travado:** o Kanban não guarda esforço por card. A tentativa com `max` é uma execução direta, feita pelo Orquestrador: `hermes -p lampiao-<bot> --reasoning max -m claude-opus-5-5 --provider anthropic -z "<o card>"`, dentro de `/mnt/dados/Bunker`.
+- **Caso travado:** o Kanban não guarda esforço por card. A tentativa com `max` é uma execução direta, feita pelo Orquestrador: `hermes -p lampiao-<bot> --reasoning max -m claude-opus-5-5 --provider anthropic -z "<o card>"`, dentro da worktree do card.
 
 ### Regras
 
@@ -111,7 +111,7 @@ O bot vem da função; o nível vem destas regras. Quando o nível do card é ma
 bash /mnt/dados/Bunker/bots/instalar.sh
 ```
 
-Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, sem canais de mensagem) e reaplica em todos: modelo, esforço, fallback, subagentes no mesmo modelo do bot (o `default` manda os subagentes para o Nemotron), a lista de comandos liberados sem aprovação (sem "reiniciar serviço") e o `SOUL.md` (`comum.md` + `<bot>.md`). O nível de cada bot é lido da linha `- **Nível:**` do seu `.md`. Para um só: `bash bots/instalar.sh revisor`.
+Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, sem canais de mensagem) e reaplica em todos: modelo, esforço, fallback, subagentes no mesmo modelo do bot (o `default` manda os subagentes para o Nemotron), a lista de comandos liberados sem aprovação (sem "reiniciar serviço"), o Opus como juiz de comandos perigosos (o `default` usa o Nemotron) e o `SOUL.md` (`comum.md` + `<bot>.md`). O nível de cada bot é lido da linha `- **Nível:**` do seu `.md`. Para um só: `bash bots/instalar.sh revisor`.
 
 Depois que a mudança em `bots/*.md` for revisada e aprovada, rode de novo. Os bots não rodam o instalador sozinhos (pedem `APROVAÇÃO:`).
 
@@ -123,7 +123,7 @@ As chaves (`.env`) são copiadas do `default` só na criação. Trocou a chave d
 
 | Pedido | Bot | Nível | Modelo | Esforço | Regra | Revisão |
 |---|---|---|---|---|---|---|
-| Corrigir erros de digitação no README | `lampiao-docs` | 1 | `claude-haiku-5-5` | low | passo 4: texto sem decisão nenhuma (texto comum de doc) |
+| Corrigir erros de digitação no README | `lampiao-docs` | 1 | `claude-haiku-5-5` | low | passo 4: texto sem decisão | nenhuma (texto comum de doc) |
 | "Fontes (4)" citando [5] em `ampliar()` | `lampiao-backend` | 2 | `claude-sonnet-5-5` | medium | passo 3: bug localizado em um módulo | `lampiao-revisor` |
 | Trocar o índice de livros em produção | `lampiao-devops` + `lampiao-seguranca` | 3 | `claude-opus-5-5` | high | passo 1: produção é nível 3 | `lampiao-revisor`; card nasce com `APROVAÇÃO:` |
 
