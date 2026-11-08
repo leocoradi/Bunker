@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. A base de conhecimento (etapa 4: indexação dos PDFs e servidor MCP de busca) está escrita e testada com PDFs de exemplo, falta testar na máquina. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -50,9 +50,10 @@ Regras que valem para todas as peças:
 |---|---|---|---|---|
 | Painel | HTML + JS próprios | Arquivos servidos pelo Caddy | — | `/` |
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
+| Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Ollama, stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
 | Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
-| Base de conhecimento | Componente próprio: embeddings com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
+| Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
 | Livros | `calibre-server` (pacote `calibre`) | Unidade própria, `--url-prefix /livros` | 8083 | `/livros/` |
@@ -77,6 +78,7 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   conhecimento/
     entrada/       PDFs e documentos a indexar
     indice/        livros.sqlite (trechos e vetores, sqlite-vec)
+    modelo/        cache do modelo de embedding (fastembed)
   livros/          biblioteca do Calibre
   apps/            builds estáticos (CyberChef, IT Tools, Excalidraw, Meshtastic, MeshCore)
   escola/          dados do Kolibri
@@ -90,7 +92,7 @@ sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/{,painel,bibliotec
 sudo ln -sfn /mnt/hd/lampiao /srv/lampiao
 ```
 
-No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts em `ferramentas/`, que será criada na etapa da base de conhecimento.
+No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts da base de conhecimento em `ferramentas/`.
 
 ## Organização com systemd
 
@@ -110,7 +112,7 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Ligar agora: `sudo systemctl start lampiao-leve.target`. Ligar e subir em todo boot: `sudo systemctl enable --now lampiao-leve.target`.
 - Desligar agora: `sudo systemctl stop lampiao-leve.target caddy`. O kiwix e o mDNS param junto (`PartOf=`); o Caddy é a unidade do pacote e precisa ser citado.
 - Não subir no boot: `sudo systemctl disable lampiao-leve.target`.
-- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns`.
+- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat`.
 
 ## Caddy como porta de entrada
 
@@ -154,7 +156,7 @@ Como cada parte funciona:
 
 - Status dos apps do Umbrel: outra origem, então o painel usa `fetch(url, {mode: "no-cors"})`. A resposta é opaca, mas distingue "respondeu" de "erro de rede", o que basta para o indicador.
 - Busca na biblioteca: uma caixa de busca que abre `/biblioteca/search?pattern=...` do Kiwix. Sem código de busca próprio.
-- Chat: página do painel que envia a conversa para `/assistente/api/v1/chat/completions` com `stream: true` e mostra as fontes que o Hermes citar. O histórico fica no Hermes (sessões), não no painel.
+- Chat: página do painel que envia a conversa para `/chat/api/perguntar` (serviço `lampiao-chat`, seção [Chat do painel](#chat-do-painel-rag-direto-no-ollama)), lê a resposta em streaming e mostra as fontes. O histórico fica no navegador, só enquanto a página está aberta.
 - Aparência: segue o [taste-skill](https://github.com/Leonxlnx/taste-skill), com as cores e tipos do [manual da marca](marca/manual-da-marca.md) e dos [tokens](marca/tokens.json).
 - Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
 - Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
@@ -183,20 +185,18 @@ Como o Lampião usa isso:
 
 | Peça | Configuração |
 |---|---|
-| Modelo | Com internet, um modelo de nuvem pela API; sem internet, o Ollama local (seção abaixo) |
+| Modelo | Um modelo de nuvem pela API. O Ollama local fica só para conversa, escolhido à mão (seção abaixo) |
 | Identidade | `SOUL.md` em português: responder em português, citar a fonte local (livro e página, artigo da biblioteca), dizer quando não encontrou nada nas fontes, unidades métricas e datas dd/mm/aaaa |
 | Ferramentas | Um servidor MCP do Lampião (abaixo) |
 | Ferramentas desligadas para a API | Terminal, escrita de arquivos, navegador e busca na web, via `hermes tools` para a plataforma `api_server`. Quem conversa pelo painel só consulta. |
 | Painel do Hermes | Continua em `127.0.0.1:9119`, só para o dono, no próprio PC ou por túnel SSH. Não passa pelo Caddy, porque dá acesso a terminal. |
 
-### Modelo de conversa: nuvem com internet, Ollama sem
+### Modelo de conversa: nuvem no Hermes, Ollama só para conversa
 
-Decisão de 27/10/2026: enquanto houver internet, o Hermes usa normalmente os modelos de nuvem pela API. Quando a internet cair, usa o Ollama com os recursos do próprio PC.
-
-A troca usa o recurso nativo do Hermes, sem código próprio:
+Decisão de 27/10/2026, revista em 03/11/2026: o Hermes usa os modelos de nuvem pela API e **não tem fallback** para o Ollama. O `fallback_providers` com `qwen3:4b` ficou em uso de 28/10 a 03/11 e foi retirado, porque o Hermes com ferramentas num modelo local é lento demais nesta GPU (medições abaixo). Sem internet, o Ollama é usado direto, só para conversa simples, escolhido à mão (`ollama run` ou o seletor do chat do painel).
 
 ```yaml
-# ~/.hermes/config.yaml (em uso desde 28/10/2026)
+# ~/.hermes/config.yaml (desde 03/11/2026)
 model:
   provider: anthropic
   default: claude-opus-5
@@ -205,10 +205,6 @@ model:
 providers:
   ollama:
     base_url: http://127.0.0.1:11434/v1
-
-fallback_providers:
-  - provider: ollama
-    model: qwen3:4b
 ```
 
 O Ollama roda como serviço de usuário (`~/.config/systemd/user/ollama.service`, binário em `~/.local/bin`), só em `127.0.0.1`, com `OLLAMA_FLASH_ATTENTION=1` e `OLLAMA_KV_CACHE_TYPE=q8_0`. Não é pacote do sistema.
@@ -219,6 +215,8 @@ Medido na GTX 1060 6 GB com contexto de 64k (28/10/2026):
 |---|---|---|---|
 | `qwen3:4b` (escolhido) | 12,2 tokens/s | 53% GPU | Sim |
 | `qwen3:8b` | 5,1 tokens/s | 43% GPU | Sim |
+
+Medido em 03/11/2026: o prompt do Hermes tem de 15,1 mil a 15,2 mil tokens por requisição (log do Ollama). O `ollama_num_ctx` do config não chegou ao Ollama, que carregava o modelo com o padrão de 4.096 e cortava o prompt; o modelo perdia as instruções e os esquemas das ferramentas e entrava em loop. Com `OLLAMA_CONTEXT_LENGTH=32768` no serviço, o `qwen3:4b` ficou 76% na GPU e levou 250 s para responder; o `qwen3:8b` foi ainda mais lento. Com 16k o prompt mal cabe. Por isso o contexto global do Ollama voltou ao padrão (4.096, modelo inteiro na GPU, rápido para conversa), e quem precisar de mais pede `num_ctx` na própria requisição.
 
 A GTX 1060 (Pascal) roda pela biblioteca CUDA 12 do Ollama; a CUDA 13 não a suporta. O `qwen3:4b` pensa antes de responder, o que gasta parte dos tokens.
 
@@ -243,17 +241,19 @@ Cuidados:
 
 ### Servidor MCP do Lampião
 
-Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Hermes via stdio, com três ferramentas de leitura:
+Um único programa Python pequeno (`ferramentas/lampiao-mcp`), iniciado pelo Hermes via stdio, com três ferramentas de leitura. A primeira está pronta (etapa 4); as duas do Kiwix ficam para depois:
 
 | Ferramenta | O que faz | Fala com |
 |---|---|---|
-| `buscar_conhecimento(pergunta)` | Gera o embedding da pergunta com fastembed, busca os trechos mais próximos e devolve texto, livro e página | `conhecimento/indice/livros.sqlite` |
+| `buscar_conhecimento(pergunta, tema, limite)` | Gera o embedding da pergunta com fastembed, busca os trechos mais próximos e devolve texto, livro, página e semelhança. `tema` (opcional) restringe a uma subpasta; os temas existentes aparecem na descrição da ferramenta. `limite` vai de 1 a 20, padrão 5 | `conhecimento/indice/livros.sqlite` |
 | `buscar_biblioteca(termo, livro)` | Busca de texto completo nos ZIMs e devolve título, trecho e link | `kiwix-serve` (`/biblioteca/search`) |
 | `ler_artigo(link)` | Devolve o texto de um artigo da biblioteca | `kiwix-serve` |
 
 A Wikipedia e os outros ZIMs ficam fora do banco vetorial: o Hermes consulta o Kiwix na hora. Indexar a Wikipedia inteira custaria dezenas de GB e horas de GPU sem ganho claro.
 
-Antes de escrever o servidor MCP, conferir se já existe um servidor MCP pronto para o Kiwix que cubra essas ferramentas.
+Antes de escrever as ferramentas do Kiwix, conferir se já existe um servidor MCP pronto para o Kiwix que as cubra.
+
+O servidor fala o protocolo MCP direto, com a biblioteca padrão do Python (JSON-RPC, uma mensagem por linha), sem o SDK do MCP. Abre o índice só para leitura a cada busca, então enxerga o que o indexador acabou de gravar, e nunca baixa o modelo (`HF_HUB_OFFLINE`).
 
 ## RAG com livros
 
@@ -265,11 +265,12 @@ A base de conhecimento é um componente próprio do Lampião, pequeno, com a mes
 
 | Peça | Escolha |
 |---|---|
-| Modelo de embedding | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões, ONNX quantizado (cerca de 220 MB), treinado em mais de 50 idiomas, incluindo português |
+| Modelo de embedding | `google/embeddinggemma-300m`, 768 dimensões, treinado para busca. Desde a troca de 06/11/2026 (ver abaixo). Antes era o MiniLM de 384 dimensões |
+| Prefixos | Pergunta: `task: search result \| query: `. Trecho: `title: none \| text: `. O fastembed não aplica o prefixo sozinho, então `ferramentas/conhecimento.py` põe os dois |
 | Onde roda | fastembed, na CPU, dentro do script de indexação e do servidor MCP |
 | Índice | `conhecimento/indice/livros.sqlite`, com a extensão sqlite-vec |
 
-Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno; quanto maior, mais parecido):
+Teste de similaridade feito pelo usuário em 27/10/2026 com o MiniLM, modelo que saiu em 06/11/2026 (cosseno; quanto maior, mais parecido):
 
 | Par de frases | Cosseno |
 |---|---|
@@ -281,13 +282,23 @@ Teste de similaridade feito pelo usuário em 27/10/2026 com esse modelo (cosseno
 
 O modelo entende paráfrase em português (0,62 a 0,69), separa bem o que não tem relação (0,04 a 0,18) e casa português com inglês (0,985). Isso permite perguntar em português e achar trechos das fontes em inglês que o Lampião mantém como alternativa.
 
-Indexação (`ferramentas/lampiao-indexar`, script Python rodado à mão ou por uma unidade `.path` do systemd que observa `conhecimento/entrada/`):
+Indexação (`ferramentas/lampiao-indexar`, sem argumentos, rodado à mão ou pelas unidades [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path) e [`.timer`](../sistema/systemd/lampiao-indexar.timer)):
 
-1. Extrair o texto com `pdftotext` (poppler), guardando o número da página. PDF sem texto passa antes por `ocrmypdf -l por`.
-2. Dividir em trechos de tamanho fixo com sobreposição, sem cortar no meio de frase quando possível.
-3. Gerar o embedding de cada trecho com fastembed.
-4. Gravar trecho, vetor, arquivo, título e página em `livros.sqlite`.
-5. Registrar o checksum do arquivo, para não indexar duas vezes e para reindexar se o arquivo mudar.
+1. Percorrer `conhecimento/entrada/` com as subpastas. A primeira subpasta vira o tema do livro (`entrada/saude/onde-nao-ha-medico.pdf` tem tema `saude`); PDF na raiz fica sem tema. O título é o nome do arquivo sem `.pdf`. Arquivos e pastas começados com ponto são ignorados.
+2. Pular o que não mudou: mesmo tamanho e data, ou mesmo SHA-256. Arquivo movido ou renomeado (mesmo SHA-256 em outro caminho) só muda de caminho e tema, sem reindexar. Arquivo apagado sai do índice.
+3. Extrair o texto com `pdftotext` (poppler), página a página. Se mais da metade das páginas vier sem texto, o PDF é escaneado e passa antes por `ocrmypdf -l por --force-ocr` numa cópia temporária (o `--skip-text` pulava PDFs do Word, que trazem uma camada de texto vazia sobre a imagem; páginas que já tinham texto ficam com o original) dentro de `indice/` (no HD, porque `/tmp` fica na RAM); o original não é alterado.
+4. Dividir cada página em trechos de até 500 caracteres com 100 de sobreposição, cortando em fim de frase quando dá. O modelo lê até 2048 tokens por trecho (o MiniLM lia 128); os trechos continuam curtos para a busca ser precisa, e o trecho nunca atravessa páginas, então a página citada é exata.
+5. Gerar o embedding de cada trecho com fastembed e gravar o livro e os trechos numa transação só: se a indexação parar no meio, o livro fica como estava.
+6. Mostrar no log o que fez e terminar com código 1 se algum arquivo falhou (a próxima rodada tenta de novo; o resto do acervo segue indexado).
+
+Os vetores ficam numa coluna comum da tabela `trechos`, e a busca calcula `vec_distance_cosine` do sqlite-vec em todos os trechos. Para dezenas de milhares de trechos isso leva décimos de segundo, e apagar em cascata e filtrar por tema continuam sendo SQL simples, sem tabela virtual `vec0` para manter em sincronia. O banco guarda o nome do modelo; abrir com outro modelo dá erro, em vez de misturar vetores.
+
+Quando roda:
+
+- [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path): dispara quando um arquivo é gravado, apagado ou movido em `entrada/`. O inotify não olha dentro das subpastas.
+- [`lampiao-indexar.timer`](../sistema/systemd/lampiao-indexar.timer): a cada 15 minutos, para as subpastas de tema e o que chegar durante uma indexação. Sem mudança, a rodada só confere tamanho e data dos arquivos e não carrega o modelo.
+- [`lampiao-indexar.service`](../sistema/systemd/lampiao-indexar.service): roda como `lampiao`, com prioridade baixa de CPU e disco, sem rede, escrevendo só em `conhecimento/indice/`.
+- À mão: `lampiao-indexar`, na conta do dono. Uma trava em `indice/.trava` faz uma segunda indexação esperar a primeira. O indexador cria os arquivos com escrita para o grupo `lampiao`, então tanto faz quem rodou por último.
 
 Acervo atual (27/10/2026): 17 PDFs em `/mnt/hd/Lampião/Base de conhecimento livros/` (primeiros socorros, Onde Não Há Médico, instalações elétricas e hidráulicas, eletrônica, radioamadorismo, fermentação, marcenaria, costura, manutenção de carros e edificações, Arquiteto Descalço, The Knowledge, Encyclopedia of Country Living). São **copiados** (não movidos) para `conhecimento/entrada/` como o usuário `lampiao`, para ficarem com dono e grupo certos; a pasta original fica intacta até o dono decidir o que fazer com ela:
 
@@ -295,11 +306,105 @@ Acervo atual (27/10/2026): 17 PDFs em `/mnt/hd/Lampião/Base de conhecimento liv
 sudo -u lampiao cp -t /srv/lampiao/conhecimento/entrada/ "/mnt/hd/Lampião/Base de conhecimento livros/"*.pdf
 ```
 
-O script precisa de um teste pequeno com um PDF de exemplo (extração, divisão e busca de volta do trecho certo). O modelo de embedding é baixado uma vez antes, junto com o resto do conteúdo, e fica no cache local do fastembed.
+O teste ([`ferramentas/teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) cria PDFs de exemplo numa pasta temporária, indexa, busca pelo servidor MCP e confere livro e página do trecho certo, o filtro por tema, os erros de argumento, e que arquivo sem mudança é pulado, movido só muda de caminho, alterado é reindexado e apagado sai do índice. O OCR não entra no teste. O modelo de embedding é baixado uma vez, na primeira indexação feita com internet, e fica em `conhecimento/modelo/`.
 
-Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
+### Instalar e testar a base de conhecimento
+
+Na conta do dono, a partir da raiz do repositório:
+
+```bash
+# 1. Programas do sistema e pasta do modelo
+sudo pacman -S --needed poppler tesseract-data-por ghostscript
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/conhecimento/modelo
+
+# 2. Python isolado com fastembed, sqlite-vec e ocrmypdf (este só existe no AUR, por isso vem do pip)
+sudo python -m venv /opt/lampiao/venv
+sudo /opt/lampiao/venv/bin/pip install -r ferramentas/requisitos.txt
+
+# 3. Scripts
+sudo install -Dm644 -t /opt/lampiao/ferramentas/ ferramentas/conhecimento.py
+sudo install -Dm755 -t /opt/lampiao/ferramentas/ ferramentas/lampiao-indexar ferramentas/lampiao-mcp
+sudo ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp} /usr/local/bin/
+
+# 4. Primeira indexação, com internet: baixa o modelo (~1,2 GB) e indexa os 17 PDFs.
+#    Na conta do dono (precisa estar no grupo lampiao: conferir com `id`).
+lampiao-indexar
+
+# 5. Teste com PDFs de exemplo (não mexe em /srv/lampiao)
+/opt/lampiao/venv/bin/python3 ferramentas/teste_conhecimento.py
+
+# 6. Indexar sozinho quando chegar arquivo
+sudo install -m644 -t /etc/systemd/system/ sistema/systemd/lampiao-indexar.{service,path,timer}
+sudo systemctl daemon-reload
+sudo systemctl enable --now lampiao-indexar.path lampiao-indexar.timer
+```
+
+Se o `pip` não achar versão do `onnxruntime` para o Python do sistema (muito novo), criar o venv com uma versão anterior: `sudo uv venv --python 3.13 /opt/lampiao/venv` e `sudo uv pip install --python /opt/lampiao/venv/bin/python -r ferramentas/requisitos.txt`.
+
+Conferir:
+
+```bash
+# Busca direto no servidor MCP, sem o Hermes
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"buscar_conhecimento","arguments":{"pergunta":"como estancar um sangramento"}}}' | lampiao-mcp
+
+# Indexação automática: copiar um PDF para entrada/ e olhar o log
+journalctl -u lampiao-indexar -f
+```
+
+Ligar no Hermes, em `~/.hermes/config.yaml`, e reiniciar o Hermes (ou `/reload-mcp` no chat):
+
+```yaml
+mcp_servers:
+  lampiao:
+    command: /usr/local/bin/lampiao-mcp
+```
+
+Para atualizar os scripts depois, repetir o passo 3. Para reindexar tudo (por exemplo, ao trocar de modelo), apagar `/srv/lampiao/conhecimento/indice/livros.sqlite` e rodar `lampiao-indexar`.
+
+Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 1,2 GB (EmbeddingGemma) para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
 
 Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda na CPU, e indexar localmente evita mandar os documentos inteiros para fora.
+
+### Troca para o EmbeddingGemma (06/11/2026)
+
+Benchmark com 60 perguntas, medido pelo time (o conjunto de perguntas não está no repositório). Acertos de cada modelo:
+
+| Modelo de embedding | Acertos | Situação |
+|---|---|---|
+| `google/embeddinggemma-300m` | 48/60 | Escolhido |
+| `e5-large` | 44/60 | Não escolhido |
+| `paraphrase-multilingual-MiniLM-L12-v2` | 34/60 | Modelo anterior, a ser substituído |
+| Qwen3 | — | Descartado por lentidão |
+
+Estado em produção: o índice `livros.sqlite` ainda usa o MiniLM até o passo com sudo abaixo ser executado. Confira `meta.modelo` no banco para saber qual modelo está em uso. Os resultados de produção com o EmbeddingGemma ainda não foram medidos.
+
+Passos da troca:
+
+1. Refazer os vetores sem tocar no índice em uso. Rodar de `ferramentas/` do repositório com o Python do venv: `/opt/lampiao/venv/bin/python3 lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite`. O `lampiao-reembutir` não está no PATH. Para rodar de outro lugar, copiar o script junto com o `conhecimento.py` do Gemma, por exemplo para `/mnt/hd/Hermes/lampiao/reembutir-bin/`; nunca de `/opt`. O modelo já precisa estar em `conhecimento/modelo/`, porque o script roda offline. Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
+2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/hd/Hermes/lampiao/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
+3. Reiniciar o Hermes (`systemctl --user restart hermes-gateway`) ou dar `/reload-mcp` no chat. Os `lampiao-mcp` que já estavam abertos continuam com o MiniLM carregado, e sem isso a busca quebra com erro de modelo diferente.
+4. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
+
+### Chat do painel: RAG direto no Ollama
+
+Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o prompt do Hermes tem cerca de 15 mil tokens e, num modelo local com contexto de 4096, chega truncado e entra em loop de chamadas de ferramenta (43 a 65 s por chamada no `qwen3:8b`). O [`ferramentas/lampiao-chat`](../ferramentas/lampiao-chat) faz o RAG ele mesmo, e o modelo só lê e resume, sem ferramentas:
+
+1. `conhecimento.buscar()` acha os 5 trechos mais próximos da última pergunta (a mesma busca do servidor MCP). A pergunta anterior entra somando o vetor dela com peso 0,6 (`Q2 + 0,6·Q1`): "e quanto tempo leva?" ainda acha o assunto e, na troca de assunto, a anterior não toma a busca (na amostra, 47% das vagas do top-5 vinham do assunto antigo juntando o texto das duas perguntas, 9% somando os vetores).
+2. `conhecimento.ampliar()` junta cada trecho aos vizinhos da mesma página, tirando a sobreposição de 100 caracteres. Trecho que já entrou no bloco de outro não ganha bloco próprio, então o modelo não lê o mesmo texto duas vezes. Cada bloco tem cerca de 1.500 caracteres. Um trecho de 500 caracteres sozinho costuma cortar a receita no meio, e o modelo completa o que falta inventando.
+3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com contexto de 8192 tokens e temperatura 0,2. As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
+4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para o Ollama, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
+5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
+
+Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra os trechos: "Como fazer iogurte em casa?" e "Como purificar água para beber?" saíram sem número inventado, com o primeiro texto em cerca de 6 s e a resposta inteira em 35 a 55 s.
+
+Integração ao painel (03/11/2026), instalada por `/mnt/hd/Hermes/lampiao/chat.sh`:
+
+- Serviço [`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service): roda como `lampiao` em `127.0.0.1:8090`, sem `[Install]`, puxado pelo `Wants=` do `lampiao-leve.target` (`PartOf=` para parar junto). Sistema de arquivos só leitura, sem capabilities, `HF_HUB_OFFLINE=1` e `IPAddressAllow=localhost`: só recebe do Caddy e só fala com o Ollama. Fica no modo leve porque não usa GPU; com o Ollama desligado, responde "A IA está desligada" em vez de cair.
+- Caddy: `handle /chat/api/*` com `reverse_proxy 127.0.0.1:8090` e `flush_interval -1`, para o texto chegar ao navegador enquanto é gerado, sem buffer.
+- Página [`painel/chat/`](../painel/chat/): HTML e JS próprios, sem biblioteca, dentro da CSP do painel. Lê a resposta em JSON por linha (`fontes`, depois `texto`, por fim `fim`), mostra o texto enquanto chega e as fontes como lista recolhível (`livro, p. página`, numeradas como os `[n]`). Botão Parar cancela a resposta. O histórico fica só na memória da página: recarregar apaga, e nada da conversa é gravado no PC. Vão no máximo 11 mensagens, sempre começando numa pergunta. Troca que deu erro não entra no histórico, e a pergunta volta para o campo.
+- Seletor de modelo: a lista vem de `/chat/api/modelos`; a escolha fica no `localStorage` do navegador (chave `lampiao.chat.modelo`, só o nome do modelo, nada da conversa) e volta ao padrão quando o modelo some do Ollama.
+- O painel mostra o cartão "Perguntar aos livros" com status pela rota `/chat/api/modelos`.
+- Medido em 03/11/2026 pelo Caddy, no navegador, com `qwen3:8b`: primeiro texto em cerca de 10 s e resposta em 16 s para "Como ferver água para beber?". Na continuação "quanto tempo dura a água fervida guardada?", respondeu que os livros não trazem a informação.
 
 ## Umbrel na mesma rede
 

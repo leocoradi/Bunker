@@ -16,6 +16,14 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 | [docs/marca/manual-da-marca.md](docs/marca/manual-da-marca.md) | Manual da marca: voz, logo, cores, tipografia e iconografia |
 | [docs/marca/tokens.json](docs/marca/tokens.json) | Tokens de design (cores nos temas claro e escuro, tipos, espaçamentos, raios) |
 
+## Programas e configuração
+
+| Pasta | Conteúdo |
+|---|---|
+| [sistema/](sistema/) | Caddyfile, unidades systemd e `sysusers.d` |
+| [painel/](painel/) | Página inicial do Lampião |
+| [ferramentas/](ferramentas/) | Base de conhecimento: indexador dos PDFs (`lampiao-indexar`), servidor MCP de busca (`lampiao-mcp`) e teste. Instalação em [docs/arquitetura.md](docs/arquitetura.md#instalar-e-testar-a-base-de-conhecimento) |
+
 ## Arquivos da marca
 
 | Pasta | Conteúdo |
@@ -26,6 +34,9 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 ## Estrutura
 
 ```
+ferramentas/   indexador, servidor MCP e teste da base de conhecimento
+painel/        página inicial
+sistema/       Caddyfile, unidades systemd, sysusers.d
 docs/
   arquitetura.md
   decisoes.md

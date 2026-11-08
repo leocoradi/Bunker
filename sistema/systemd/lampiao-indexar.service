@@ -1,0 +1,43 @@
+[Unit]
+Description=Lampião: indexar os PDFs da base de conhecimento
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+# Os PDFs e o índice ficam no HD, que monta com nofail.
+RequiresMountsFor=/mnt/hd/lampiao
+
+[Service]
+Type=oneshot
+User=lampiao
+Group=lampiao
+ExecStart=/usr/local/bin/lampiao-indexar
+# Nunca baixa nada: o modelo de embedding já está em conhecimento/modelo.
+Environment=HF_HUB_OFFLINE=1
+# OCR e embeddings usam toda a CPU; ficam atrás do resto da máquina.
+Nice=15
+IOSchedulingClass=idle
+UMask=0007
+
+# Escreve só no índice (inclui os temporários do OCR); lê o resto.
+ProtectSystem=strict
+ReadWritePaths=/mnt/hd/lampiao/conhecimento/indice
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
