@@ -143,9 +143,9 @@ class Chat(BaseHTTPRequestHandler):
             return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "Pedido grande demais."})
         try:
             modelo, mensagens = ler_pedido(self.rfile.read(tamanho))
-            # Busca pelas duas últimas perguntas, para "e quanto tempo?" ainda achar o assunto.
+            # A anterior entra na busca com peso menor, para "e quanto tempo?" ainda achar o assunto.
             perguntas = [m["content"] for m in mensagens if m["role"] == "user"][-2:]
-            linhas = c.buscar("\n".join(perguntas), limite=TRECHOS)
+            linhas = c.buscar(perguntas[-1], limite=TRECHOS, anterior=perguntas[-2] if len(perguntas) > 1 else None)
             # A busca acha o ponto; o modelo lê também o texto em volta, na mesma página.
             blocos = c.ampliar([l[5] for l in linhas])
         except ErroPedido as e:

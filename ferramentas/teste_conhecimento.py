@@ -16,6 +16,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 import importlib.util
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -166,7 +167,7 @@ class TesteConhecimento(unittest.TestCase):
 
     def test_liberar_arvores(self):
         with tempfile.TemporaryDirectory() as tmp:
-            os.environ["LAMPIAO_MODELO"] = tmp
+            self.enterContext(mock.patch.dict(os.environ, LAMPIAO_MODELO=tmp))  # não vaza para os outros testes
             spec = importlib.util.spec_from_file_location("conhecimento", PASTA / "conhecimento.py")
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
@@ -180,6 +181,20 @@ class TesteConhecimento(unittest.TestCase):
             self.assertEqual(a.stat().st_mode & 0o777, 0o640)
             self.assertEqual(b.stat().st_mode & 0o777, 0o660)  # não aperta
             self.assertEqual(blob.stat().st_mode & 0o777, 0o600)  # blobs intactos
+
+    def test_buscar_com_anterior(self):
+        self.indexar()
+        self.enterContext(mock.patch.dict(os.environ, LAMPIAO_CONHECIMENTO=str(self.raiz), LAMPIAO_MODELO=self.env["LAMPIAO_MODELO"], HF_HUB_OFFLINE="1"))
+        spec = importlib.util.spec_from_file_location("conhecimento_anterior", PASTA / "conhecimento.py")
+        c = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(c)
+        # troca de assunto: a pergunta atual vence a anterior
+        self.assertEqual(c.buscar("bateria do painel solar", limite=1, anterior="receita de pão")[0][0], "solar")
+        # continuação: sem assunto próprio, a anterior decide
+        self.assertEqual(c.buscar("e quanto tempo leva?", limite=1, anterior="como estancar um sangramento")[0][0],
+                         "primeiros-socorros")
+        # sem anterior, a busca é a de sempre
+        self.assertEqual(c.buscar("sangramento", limite=2), c.buscar("sangramento", limite=2, anterior=None))
 
 
 if __name__ == "__main__":
