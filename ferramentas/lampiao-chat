@@ -23,7 +23,7 @@ import conhecimento as c
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
 OLLAMA = os.environ.get("LAMPIAO_OLLAMA", "http://127.0.0.1:11434")
-MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen3:8b")
+MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen3:4b-instruct-2507-q4_K_M")
 CONTEXTO = 8192        # tokens; cabe na GPU de 6 GB e sobra para trechos, histórico e resposta
 TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
