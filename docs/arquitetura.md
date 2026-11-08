@@ -282,32 +282,12 @@ Teste de similaridade feito pelo usuário em 27/10/2026 com o MiniLM, modelo que
 
 O modelo entende paráfrase em português (0,62 a 0,69), separa bem o que não tem relação (0,04 a 0,18) e casa português com inglês (0,985). Isso permite perguntar em português e achar trechos das fontes em inglês que o Lampião mantém como alternativa.
 
-### Troca para o EmbeddingGemma (06/11/2026)
-
-Benchmark com 60 perguntas, medido pelo time (o conjunto de perguntas não está no repositório). Acertos de cada modelo:
-
-| Modelo de embedding | Acertos | Situação |
-|---|---|---|
-| `google/embeddinggemma-300m` | 48/60 | Escolhido |
-| `e5-large` | 44/60 | Não escolhido |
-| `paraphrase-multilingual-MiniLM-L12-v2` | 34/60 | Modelo anterior, a ser substituído |
-| Qwen3 | — | Descartado por lentidão |
-
-Estado em produção: o índice `livros.sqlite` ainda usa o MiniLM até o passo com sudo abaixo ser executado. Confira `meta.modelo` no banco para saber qual modelo está em uso. Os resultados de produção com o EmbeddingGemma ainda não foram medidos.
-
-Passos da troca:
-
-1. Refazer os vetores sem tocar no índice em uso: `lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite` ([`ferramentas/lampiao-reembutir`](../ferramentas/lampiao-reembutir)). Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
-2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/dados/Hermes/lampiao/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
-3. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
-
-
 Indexação (`ferramentas/lampiao-indexar`, sem argumentos, rodado à mão ou pelas unidades [`lampiao-indexar.path`](../sistema/systemd/lampiao-indexar.path) e [`.timer`](../sistema/systemd/lampiao-indexar.timer)):
 
 1. Percorrer `conhecimento/entrada/` com as subpastas. A primeira subpasta vira o tema do livro (`entrada/saude/onde-nao-ha-medico.pdf` tem tema `saude`); PDF na raiz fica sem tema. O título é o nome do arquivo sem `.pdf`. Arquivos e pastas começados com ponto são ignorados.
 2. Pular o que não mudou: mesmo tamanho e data, ou mesmo SHA-256. Arquivo movido ou renomeado (mesmo SHA-256 em outro caminho) só muda de caminho e tema, sem reindexar. Arquivo apagado sai do índice.
 3. Extrair o texto com `pdftotext` (poppler), página a página. Se mais da metade das páginas vier sem texto, o PDF é escaneado e passa antes por `ocrmypdf -l por --force-ocr` numa cópia temporária (o `--skip-text` pulava PDFs do Word, que trazem uma camada de texto vazia sobre a imagem; páginas que já tinham texto ficam com o original) dentro de `indice/` (no HD, porque `/tmp` fica na RAM); o original não é alterado.
-4. Dividir cada página em trechos de até 500 caracteres com 100 de sobreposição, cortando em fim de frase quando dá. O modelo só lê cerca de 128 tokens por trecho, e o trecho nunca atravessa páginas, então a página citada é exata.
+4. Dividir cada página em trechos de até 500 caracteres com 100 de sobreposição, cortando em fim de frase quando dá. O modelo lê até 2048 tokens por trecho (o MiniLM lia 128); os trechos continuam curtos para a busca ser precisa, e o trecho nunca atravessa páginas, então a página citada é exata.
 5. Gerar o embedding de cada trecho com fastembed e gravar o livro e os trechos numa transação só: se a indexação parar no meio, o livro fica como estava.
 6. Mostrar no log o que fez e terminar com código 1 se algum arquivo falhou (a próxima rodada tenta de novo; o resto do acervo segue indexado).
 
@@ -346,7 +326,7 @@ sudo install -Dm644 -t /opt/lampiao/ferramentas/ ferramentas/conhecimento.py
 sudo install -Dm755 -t /opt/lampiao/ferramentas/ ferramentas/lampiao-indexar ferramentas/lampiao-mcp
 sudo ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp} /usr/local/bin/
 
-# 4. Primeira indexação, com internet: baixa o modelo (~220 MB) e indexa os 17 PDFs.
+# 4. Primeira indexação, com internet: baixa o modelo (~1,2 GB) e indexa os 17 PDFs.
 #    Na conta do dono (precisa estar no grupo lampiao: conferir com `id`).
 lampiao-indexar
 
@@ -381,9 +361,29 @@ mcp_servers:
 
 Para atualizar os scripts depois, repetir o passo 3. Para reindexar tudo (por exemplo, ao trocar de modelo), apagar `/srv/lampiao/conhecimento/indice/livros.sqlite` e rodar `lampiao-indexar`.
 
-Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 220 MB para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
+Melhoria futura, sem data: trocar para o `bge-m3` (1024 dimensões, bem melhor em português). O custo é mudar a dimensão da tabela sqlite-vec, reindexar todos os livros e passar de cerca de 1,2 GB (EmbeddingGemma) para cerca de 2,2 GB de modelo. Só vale se o modelo atual começar a errar a busca com perguntas reais sobre os livros.
 
 Por que o embedding é sempre local, mesmo com internet: o RAG tem duas etapas. Na busca, a pergunta vira um vetor e é comparada com os vetores dos trechos; isso exige o mesmo modelo de embedding na indexação e em toda pergunta, porque vetores de modelos diferentes não se comparam. Na resposta, o modelo de conversa lê os trechos encontrados; essa etapa segue a regra do Hermes (nuvem com internet, Ollama sem). Se o embedding fosse feito na nuvem, a busca pararia sem internet, ou seria preciso manter dois índices e indexar cada livro duas vezes. O modelo de embedding é pequeno e roda na CPU, e indexar localmente evita mandar os documentos inteiros para fora.
+
+### Troca para o EmbeddingGemma (06/11/2026)
+
+Benchmark com 60 perguntas, medido pelo time (o conjunto de perguntas não está no repositório). Acertos de cada modelo:
+
+| Modelo de embedding | Acertos | Situação |
+|---|---|---|
+| `google/embeddinggemma-300m` | 48/60 | Escolhido |
+| `e5-large` | 44/60 | Não escolhido |
+| `paraphrase-multilingual-MiniLM-L12-v2` | 34/60 | Modelo anterior, a ser substituído |
+| Qwen3 | — | Descartado por lentidão |
+
+Estado em produção: o índice `livros.sqlite` ainda usa o MiniLM até o passo com sudo abaixo ser executado. Confira `meta.modelo` no banco para saber qual modelo está em uso. Os resultados de produção com o EmbeddingGemma ainda não foram medidos.
+
+Passos da troca:
+
+1. Refazer os vetores sem tocar no índice em uso. Rodar de `ferramentas/` do repositório com o Python do venv: `/opt/lampiao/venv/bin/python3 lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite`. O `lampiao-reembutir` não está no PATH. Para rodar de outro lugar, copiar o script junto com o `conhecimento.py` do Gemma, por exemplo para `/mnt/dados/Hermes/lampiao/reembutir-bin/`; nunca de `/opt`. O modelo já precisa estar em `conhecimento/modelo/`, porque o script roda offline. Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
+2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/dados/Hermes/lampiao/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
+3. Reiniciar o Hermes (`systemctl --user restart hermes-gateway`) ou dar `/reload-mcp` no chat. Os `lampiao-mcp` que já estavam abertos continuam com o MiniLM carregado, e sem isso a busca quebra com erro de modelo diferente.
+4. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
 
 ### Chat do painel: RAG direto no Ollama
 
