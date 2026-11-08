@@ -406,6 +406,17 @@ Integração ao painel (03/11/2026), instalada por `/mnt/hd/Hermes/lampiao/chat.
 - O painel mostra o cartão "Perguntar aos livros" com status pela rota `/chat/api/modelos`.
 - Medido em 03/11/2026 pelo Caddy, no navegador, com `qwen3:8b`: primeiro texto em cerca de 10 s e resposta em 16 s para "Como ferver água para beber?". Na continuação "quanto tempo dura a água fervida guardada?", respondeu que os livros não trazem a informação.
 
+## Time de bots
+
+O desenvolvimento do Lampião usa catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`), descritos em [`docs/bots.md`](bots.md). Decisões de 06/11/2026:
+
+- **Um perfil por bot**, criado e atualizado por `bots/instalar.sh` (sem sudo, idempotente). O repositório é a fonte: o `SOUL.md` de cada perfil é `bots/comum.md` + `bots/<nome>.md`.
+- **Só Claude e Nvidia.** Haiku no nível 1, Sonnet no 2, Opus no 3; esforço `low`, `medium` e `high` presos ao modelo (`agent.reasoning_overrides`), para o fallback e a escalada rodarem com o esforço certo. O `nvidia/nemotron-3.5-lightning-30b-a3b` é o fallback do nível 1 e o segundo fallback dos níveis 2 e 3.
+- **Trabalho pelo Kanban** do Hermes (board `default`, tenant `lampiao`): card com assignee dispara o bot pelo gateway; card sem assignee fica com a conversa.
+- **Aprovação por bloqueio:** sudo, produção, dependências e mudanças destrutivas viram card bloqueado com `APROVAÇÃO:` até o usuário desbloquear.
+- **Referências resumidas** em `docs/referencias/` (ponytail para a lógica, taste-skill para o visual); a marca vence o taste-skill quando divergem.
+- **Regras do projeto** num `AGENTS.md` na raiz, que o Hermes carrega em qualquer sessão no repositório.
+
 ## Umbrel na mesma rede
 
 Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um sistema independente. O fato de o Umbrel usar Docker internamente não muda nada no Lampião.
