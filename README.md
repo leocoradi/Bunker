@@ -12,6 +12,8 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 |---|---|
 | [docs/arquitetura.md](docs/arquitetura.md) | Arquitetura nativa: serviços, systemd, Caddy, painel, Hermes, RAG, Umbrel e decisões em aberto |
 | [docs/decisoes.md](docs/decisoes.md) | Decisões de projeto tomadas até agora |
+| [docs/bots.md](docs/bots.md) | Time de bots do Hermes: funções, roteamento por complexidade e como acionar |
+| [docs/referencias/](docs/referencias/) | Resumos do ponytail (lógica) e do taste-skill (visual) usados pelos bots |
 | [docs/nomad/mapa-do-nomad.md](docs/nomad/mapa-do-nomad.md) | As 27 funções do N.O.M.A.D., o que é código próprio e o que é de terceiros, o equivalente nativo no CachyOS, o papel do Hermes e do Umbrel, e as fontes brasileiras |
 | [docs/marca/manual-da-marca.md](docs/marca/manual-da-marca.md) | Manual da marca: voz, logo, cores, tipografia e iconografia |
 | [docs/marca/tokens.json](docs/marca/tokens.json) | Tokens de design (cores nos temas claro e escuro, tipos, espaçamentos, raios) |
@@ -34,12 +36,16 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 ## Estrutura
 
 ```
+AGENTS.md      regras do projeto para qualquer agente
+bots/          um arquivo por bot, regras comuns e instalar.sh
 ferramentas/   indexador, servidor MCP e teste da base de conhecimento
 painel/        página inicial
 sistema/       Caddyfile, unidades systemd, sysusers.d
 docs/
   arquitetura.md
+  bots.md
   decisoes.md
+  referencias/ resumos do ponytail e do taste-skill
   marca/       manual da marca e tokens
   nomad/       mapeamento do Project N.O.M.A.D.
 marca/
