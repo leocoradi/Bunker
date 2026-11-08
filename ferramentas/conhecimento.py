@@ -8,6 +8,8 @@ import threading
 from contextlib import closing
 from pathlib import Path
 
+import numpy as np
+
 RAIZ = Path(os.environ.get("LAMPIAO_CONHECIMENTO", "/srv/lampiao/conhecimento")).resolve()
 ENTRADA = RAIZ / "entrada"
 BANCO = RAIZ / "indice" / "livros.sqlite"
@@ -110,11 +112,19 @@ def embutir(textos, prefixo, offline=False):
     return vetores
 
 
-def buscar(pergunta, tema=None, limite=5):
-    """Trechos mais próximos da pergunta: (titulo, tema, pagina, texto, distancia, id), do mais próximo ao mais longe."""
+def buscar(pergunta, tema=None, limite=5, anterior=None):
+    """Trechos mais próximos da pergunta: (titulo, tema, pagina, texto, distancia, id), do mais próximo ao mais longe.
+
+    anterior: pergunta anterior da conversa; entra na busca com peso 0,6, para "e quanto tempo leva?" achar o assunto.
+    """
     con = abrir_banco()  # antes do modelo: sem índice, nem carrega o modelo
     with closing(con):
-        (vetor,) = embutir([pergunta], PERGUNTA, offline=True)
+        if anterior:
+            a, b = (np.frombuffer(v, dtype=np.float32) for v in embutir([pergunta, anterior], PERGUNTA, offline=True))
+            # Peso menor para a anterior: ela ajuda a continuação, mas não toma a busca quando o assunto muda.
+            vetor = (a + 0.6 * b).astype("float32").tobytes()
+        else:
+            (vetor,) = embutir([pergunta], PERGUNTA, offline=True)
         return con.execute(
             "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d, t.id"
             " FROM trechos t JOIN livros l ON l.id = t.livro_id"
