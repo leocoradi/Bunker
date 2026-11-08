@@ -1,0 +1,220 @@
+#!/opt/lampiao/venv/bin/python3
+"""Indexa os PDFs de conhecimento/entrada/ em conhecimento/indice/livros.sqlite.
+
+- A primeira subpasta de entrada/ vira o tema do livro (PDF na raiz: sem tema).
+- Arquivo sem mudança (mesmo tamanho e data, ou mesmo SHA-256) é pulado.
+- Arquivo movido ou renomeado só muda de caminho, sem reindexar.
+- Arquivo apagado sai do índice.
+- PDF escaneado (maioria das páginas sem texto) passa antes por ocrmypdf.
+
+Uso: lampiao-indexar   (sem argumentos)
+"""
+import fcntl
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+import conhecimento as c
+
+TAMANHO_TRECHO = 500   # caracteres; mudar exige indexar tudo de novo
+SOBREPOSICAO = 100
+TRECHO_MINIMO = 20     # descarta números de página e restos soltos
+OCR_IDIOMAS = "por"    # "por+eng" se tesseract-data-eng estiver instalado
+FIM_DE_FRASE = re.compile(r"[.!?;:]\s")
+
+
+def avisar(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+def sha256(caminho):
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        while bloco := f.read(1 << 20):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def tema_e_titulo(rel):
+    partes = Path(rel).parts
+    return (partes[0] if len(partes) > 1 else ""), Path(rel).stem
+
+
+def rodar(cmd, env=None):
+    try:
+        return subprocess.run(cmd, capture_output=True, check=True, env=env).stdout
+    except FileNotFoundError:
+        raise c.Erro(f"Programa não instalado: {cmd[0]}") from None
+    except subprocess.CalledProcessError as e:
+        detalhe = e.stderr.decode("utf-8", "replace").strip()[-500:]
+        raise c.Erro(f"{cmd[0]} falhou (código {e.returncode}): {detalhe}") from None
+
+
+def paginas_do_pdf(caminho):
+    texto = rodar(["pdftotext", "-enc", "UTF-8", str(caminho), "-"]).decode("utf-8", "replace")
+    # pdftotext separa as páginas com \f e termina com um \f.
+    return texto.removesuffix("\f").split("\f") if texto else []
+
+
+def extrair(caminho):
+    """Devolve (páginas, usou_ocr)."""
+    paginas = paginas_do_pdf(caminho)
+    vazias = sum(len(p.strip()) < TRECHO_MINIMO for p in paginas)
+    if paginas and vazias <= len(paginas) / 2:
+        return paginas, False
+    avisar(f"  sem texto em {vazias} de {len(paginas)} páginas, rodando OCR ({OCR_IDIOMAS})")
+    # Temporários do OCR no HD: um livro escaneado gera GB de imagens, e /tmp fica na RAM.
+    with tempfile.TemporaryDirectory(prefix=".ocr-", dir=c.BANCO.parent) as tmp:
+        saida = Path(tmp) / "ocr.pdf"
+        # ocrmypdf vem do pip, no mesmo venv (não está nos repositórios oficiais do Arch).
+        # --force-ocr: PDFs do Word trazem uma camada de texto vazia sobre a imagem, e o --skip-text pulava tudo.
+        rodar([sys.executable, "-m", "ocrmypdf", "-q", "-l", OCR_IDIOMAS, "--force-ocr", "--output-type", "pdf",
+               str(caminho), str(saida)], env={**os.environ, "TMPDIR": tmp})
+        ocr = paginas_do_pdf(saida)
+    if len(ocr) != len(paginas):
+        return ocr, True
+    # Página que já tinha texto bom fica com o original, que é melhor que o OCR.
+    return [o if len(o.strip()) >= TRECHO_MINIMO else n for o, n in zip(paginas, ocr)], True
+
+
+def dividir(texto):
+    """Trechos de ~TAMANHO_TRECHO caracteres, com sobreposição, cortando em fim de frase quando dá."""
+    texto = re.sub(r"(\w)-\n(\w)", r"\1\2", texto)  # palavra hifenizada no fim da linha
+    texto = " ".join(texto.split())
+    i = 0
+    while i < len(texto):
+        fim = min(i + TAMANHO_TRECHO, len(texto))
+        if fim < len(texto):
+            meio = i + TAMANHO_TRECHO // 2
+            cortes = [m.end() for m in FIM_DE_FRASE.finditer(texto, meio, fim)]
+            if cortes:
+                fim = cortes[-1]
+            else:
+                espaco = texto.rfind(" ", meio, fim)
+                fim = espaco if espaco != -1 else fim
+        trecho = texto[i:fim].strip()
+        if len(trecho) >= TRECHO_MINIMO:
+            yield trecho
+        if fim >= len(texto):
+            break
+        # Próximo trecho começa SOBREPOSICAO caracteres antes, no início de uma palavra.
+        espaco = texto.find(" ", fim - SOBREPOSICAO, fim)
+        i = espaco + 1 if espaco != -1 else fim
+
+
+def indexar_livro(con, rel, caminho, st, sha):
+    paginas, ocr = extrair(caminho)
+    trechos = [(n, t) for n, pagina in enumerate(paginas, 1) for t in dividir(pagina)]
+    if not trechos:
+        avisar(f"  aviso: nenhum texto aproveitável em {rel}; fica registrado sem trechos")
+    vetores = c.embutir([t for _, t in trechos], c.TRECHO) if trechos else []
+    tema, titulo = tema_e_titulo(rel)
+    with con:  # uma transação por livro: ou entra inteiro, ou nada muda
+        con.execute("DELETE FROM livros WHERE caminho = ?", (rel,))
+        livro_id = con.execute(
+            "INSERT INTO livros (caminho, tema, titulo, sha256, tamanho, mtime_ns, paginas, ocr, indexado_em)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (rel, tema, titulo, sha, st.st_size, st.st_mtime_ns, len(paginas), int(ocr),
+             datetime.now().isoformat(timespec="seconds")),
+        ).lastrowid
+        con.executemany(
+            "INSERT INTO trechos (livro_id, pagina, texto, vetor) VALUES (?, ?, ?, ?)",
+            [(livro_id, n, t, v) for (n, t), v in zip(trechos, vetores, strict=True)],
+        )
+    print(f"  {len(paginas)} páginas, {len(trechos)} trechos{' (OCR)' if ocr else ''}", flush=True)
+
+
+def indexar(con):
+    """Sincroniza o índice com entrada/. Devolve o número de falhas."""
+    if not c.ENTRADA.is_dir():
+        raise c.Erro(f"Pasta não encontrada: {c.ENTRADA}")
+    encontrados = {
+        p.relative_to(c.ENTRADA).as_posix(): p
+        for p in sorted(c.ENTRADA.rglob("*"))
+        if p.suffix.lower() == ".pdf" and p.is_file()
+        and not any(parte.startswith(".") for parte in p.relative_to(c.ENTRADA).parts)
+    }
+    registrados = {rel: (i, sha, tam, mt) for i, rel, sha, tam, mt in
+                   con.execute("SELECT id, caminho, sha256, tamanho, mtime_ns FROM livros")}
+
+    pendentes, falhas = [], 0
+    for rel, p in encontrados.items():
+        try:
+            st = p.stat()
+            reg = registrados.get(rel)
+            if reg and (reg[2], reg[3]) == (st.st_size, st.st_mtime_ns):
+                continue
+            sha = sha256(p)
+        except OSError as e:
+            falhas += 1
+            avisar(f"erro ao ler {rel}: {e.strerror}")
+            continue
+        if reg and reg[1] == sha:  # só a data mudou
+            with con:
+                con.execute("UPDATE livros SET tamanho = ?, mtime_ns = ? WHERE id = ?",
+                            (st.st_size, st.st_mtime_ns, reg[0]))
+            continue
+        pendentes.append((rel, p, st, sha))
+
+    sumidos = {rel: reg for rel, reg in registrados.items() if rel not in encontrados}
+    por_sha = {reg[1]: rel for rel, reg in sumidos.items()}
+    for item in list(pendentes):
+        rel, p, st, sha = item
+        antigo = None if rel in registrados else por_sha.pop(sha, None)
+        if antigo is None:
+            continue
+        tema, titulo = tema_e_titulo(rel)
+        with con:
+            con.execute("UPDATE livros SET caminho = ?, tema = ?, titulo = ?, tamanho = ?, mtime_ns = ?"
+                        " WHERE id = ?", (rel, tema, titulo, st.st_size, st.st_mtime_ns, sumidos[antigo][0]))
+        print(f"movido: {antigo} -> {rel}", flush=True)
+        del sumidos[antigo]
+        pendentes.remove(item)
+
+    for rel, reg in sumidos.items():
+        with con:
+            con.execute("DELETE FROM livros WHERE id = ?", (reg[0],))
+        print(f"removido do índice: {rel}", flush=True)
+
+    for n, (rel, p, st, sha) in enumerate(pendentes, 1):
+        print(f"[{n}/{len(pendentes)}] {rel}", flush=True)
+        try:
+            indexar_livro(con, rel, p, st, sha)
+        except c.Erro as e:
+            falhas += 1
+            avisar(f"  erro: {e}")
+    total = con.execute("SELECT count(*), (SELECT count(*) FROM trechos) FROM livros").fetchone()
+    print(f"Índice: {total[0]} livros, {total[1]} trechos. Falhas nesta rodada: {falhas}.", flush=True)
+    return falhas
+
+
+def main():
+    if len(sys.argv) > 1:
+        print(__doc__.strip())
+        return 0 if sys.argv[1] in ("-h", "--help") else 2
+    # Arquivos novos ficam com escrita para o grupo lampiao, quem quer que rode o comando.
+    os.umask(0o007)
+    try:
+        with open(c.BANCO.parent / ".trava", "a") as trava:
+            # Uma indexação por vez; a segunda espera e depois confere o que mudou.
+            fcntl.flock(trava, fcntl.LOCK_EX)
+            con = c.abrir_banco(escrita=True)
+            try:
+                return 1 if indexar(con) else 0
+            finally:
+                con.close()
+    except c.Erro as e:
+        avisar(f"erro: {e}")
+        return 1
+    except FileNotFoundError as e:
+        avisar(f"erro: {e.strerror}: {e.filename}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

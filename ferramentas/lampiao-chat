@@ -1,0 +1,214 @@
+#!/opt/lampiao/venv/bin/python3
+"""Chat do Lampião: pergunta aos livros, resposta do Ollama local.
+
+O próprio serviço busca os trechos na base de conhecimento e entrega ao modelo;
+o modelo só lê e resume, sem chamar ferramentas. Funciona sem internet.
+
+  GET  /chat/api/modelos    -> {"modelos": [...], "padrao": "..."}
+  POST /chat/api/perguntar  {"modelo": "...", "mensagens": [{"papel": "usuario"|"assistente", "texto": "..."}]}
+       -> NDJSON: {"fontes": [...]}, depois {"texto": "..."} em pedaços, por fim {"fim": true} ou {"erro": "..."}
+
+Escuta só em 127.0.0.1; o Caddy publica /chat/api/ na rede da casa.
+"""
+import json
+import os
+import sqlite3
+import sys
+import urllib.error
+import urllib.request
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import conhecimento as c
+
+ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
+OLLAMA = os.environ.get("LAMPIAO_OLLAMA", "http://127.0.0.1:11434")
+MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen3:8b")
+CONTEXTO = 8192        # tokens; cabe na GPU de 6 GB e sobra para trechos, histórico e resposta
+TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
+MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
+TEXTO_MAX = 4000       # caracteres por mensagem
+CORPO_MAX = 64 * 1024  # bytes do pedido
+
+SISTEMA = """Você é o assistente do Lampião, um acervo offline para tempos sem internet.
+Responda em português do Brasil, de forma direta e prática, em passos quando for um procedimento.
+Use só o que está escrito nos trechos de livros abaixo, mesmo que estejam em inglês.
+Depois de cada informação, cite o trecho de onde ela saiu no formato [n]. Só cite [n] se a informação estiver escrita naquele trecho.
+Nunca invente números, temperaturas, doses, medidas ou tempos. Se o trecho não tiver o número, diga que os livros não dizem.
+Se os trechos não responderem à pergunta, diga que não encontrou isso nos livros do Lampião.
+Se um trecho estiver cortado ou com tabela embaralhada, não monte a quantidade: diga que está incompleto e indique o livro e a página.
+Não confunda o preparo de uma solução concentrada com a dose de uso.
+Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar atendimento quando for possível.
+
+Trechos:
+{trechos}"""
+# Modelos pequenos seguem melhor a última instrução; vai só para o Ollama, não para o histórico.
+LEMBRETE = "\n\n(Responda só com o que está escrito nos trechos. Se faltar um passo ou número, diga que os livros não trazem.)"
+
+
+class ErroPedido(Exception):
+    def __init__(self, status, mensagem):
+        super().__init__(mensagem)
+        self.status = status
+
+
+def ollama(caminho, corpo=None, tempo=10):
+    pedido = urllib.request.Request(
+        OLLAMA + caminho,
+        data=None if corpo is None else json.dumps(corpo).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        return urllib.request.urlopen(pedido, timeout=tempo)
+    except (urllib.error.URLError, OSError) as e:
+        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada. Ligue o Ollama e tente de novo.") from e
+
+
+def modelos():
+    """Modelos de conversa instalados que respondem sem pensar antes (os que só pensam demoram demais nesta GPU)."""
+    with ollama("/api/tags") as r:
+        nomes = sorted(m["name"] for m in json.load(r).get("models", []))
+    aptos = []
+    for nome in nomes:
+        with ollama("/api/show", {"model": nome}) as r:
+            info = json.load(r)
+        so_pensa = info.get("thinking", {}).get("values") == [True]
+        if "completion" in info.get("capabilities", []) and not so_pensa:
+            aptos.append(nome)
+    return aptos
+
+
+def ler_pedido(corpo):
+    try:
+        pedido = json.loads(corpo)
+    except ValueError:
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, "JSON inválido.") from None
+    if not isinstance(pedido, dict):
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, "O pedido precisa ser um objeto.")
+    modelo, mensagens = pedido.get("modelo"), pedido.get("mensagens")
+    if not isinstance(modelo, str) or not isinstance(mensagens, list) or not 1 <= len(mensagens) <= MENSAGENS_MAX:
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Mande 'modelo' e de 1 a {MENSAGENS_MAX} 'mensagens'.")
+    papeis = {"usuario": "user", "assistente": "assistant"}
+    convertidas = []
+    for m in mensagens:
+        if (not isinstance(m, dict) or m.get("papel") not in papeis or not isinstance(m.get("texto"), str)
+                or not m["texto"].strip() or len(m["texto"]) > TEXTO_MAX):
+            raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Cada mensagem precisa de 'papel' e de um 'texto' de até {TEXTO_MAX} caracteres.")
+        convertidas.append({"role": papeis[m["papel"]], "content": m["texto"].strip()})
+    if convertidas[-1]["role"] != "user":
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, "A última mensagem precisa ser do usuário.")
+    if modelo not in modelos():
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Modelo não disponível: {modelo}")
+    return modelo, convertidas
+
+
+class Chat(BaseHTTPRequestHandler):
+    server_version = "lampiao-chat"
+    sys_version = ""
+
+    def log_message(self, formato, *args):
+        print(f"{self.address_string()} {formato % args}", file=sys.stderr, flush=True)
+
+    def json(self, status, dados):
+        corpo = json.dumps(dados, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        if self.path != "/chat/api/modelos":
+            return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
+        try:
+            lista = modelos()
+        except ErroPedido as e:
+            return self.json(e.status, {"erro": str(e)})
+        if not lista:
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": "Nenhum modelo de conversa instalado no Ollama."})
+        self.json(HTTPStatus.OK, {"modelos": lista, "padrao": MODELO_PADRAO if MODELO_PADRAO in lista else lista[0]})
+
+    def do_POST(self):
+        if self.path != "/chat/api/perguntar":
+            return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
+        # Só JSON: um formulário de outro site não passa daqui sem a permissão de CORS, que este serviço não dá.
+        if self.headers.get_content_type() != "application/json":
+            return self.json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"erro": "Mande JSON."})
+        try:
+            tamanho = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.json(HTTPStatus.LENGTH_REQUIRED, {"erro": "Falta o tamanho do pedido."})
+        if not 0 < tamanho <= CORPO_MAX:
+            return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "Pedido grande demais."})
+        try:
+            modelo, mensagens = ler_pedido(self.rfile.read(tamanho))
+            # A anterior entra na busca com peso menor, para "e quanto tempo?" ainda achar o assunto.
+            perguntas = [m["content"] for m in mensagens if m["role"] == "user"][-2:]
+            linhas = c.buscar(perguntas[-1], limite=TRECHOS, anterior=perguntas[-2] if len(perguntas) > 1 else None)
+            # A busca acha o ponto; o modelo lê também o texto em volta, na mesma página.
+            blocos = c.ampliar([l[5] for l in linhas])
+        except ErroPedido as e:
+            return self.json(e.status, {"erro": str(e)})
+        except (c.Erro, sqlite3.Error) as e:
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": f"Base de conhecimento indisponível: {e}"})
+
+        fontes, partes = [], []
+        dados = {id_: (t, tema, p) for t, tema, p, _, _, id_ in linhas}
+        for n, (id_, texto) in enumerate(blocos, 1):
+            titulo, tema, pagina = dados[id_]
+            fontes.append({"n": n, "livro": titulo, "tema": tema, "pagina": pagina})
+            partes.append(f"[{n}] {titulo}, p. {pagina}\n{texto}")
+        conversa = [{"role": "system", "content": SISTEMA.format(trechos="\n\n".join(partes) or "(nenhum trecho encontrado)")}]
+        conversa += mensagens[:-1] + [{**mensagens[-1], "content": mensagens[-1]["content"] + LEMBRETE}]
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+
+        def enviar(dados):
+            self.wfile.write(json.dumps(dados, ensure_ascii=False).encode() + b"\n")
+            self.wfile.flush()
+
+        try:
+            enviar({"fontes": fontes})
+            corpo = {"model": modelo, "messages": conversa, "stream": True, "think": False,
+                     "options": {"num_ctx": CONTEXTO, "temperature": 0.2}}
+            with ollama("/api/chat", corpo, tempo=300) as r:
+                for linha in r:
+                    pedaco = json.loads(linha)
+                    if "error" in pedaco:
+                        return enviar({"erro": f"O modelo falhou: {pedaco['error']}"})
+                    texto = pedaco.get("message", {}).get("content", "")
+                    if texto:
+                        enviar({"texto": texto})
+                    if pedaco.get("done"):
+                        return enviar({"fim": True})
+            enviar({"erro": "A resposta do modelo parou no meio."})
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # o navegador cancelou; fechar a conexão com o Ollama interrompe a geração
+        except ErroPedido as e:
+            enviar({"erro": str(e)})
+        except (OSError, ValueError) as e:
+            print(f"lampiao-chat: falha falando com o Ollama: {e!r}", file=sys.stderr, flush=True)
+            try:
+                enviar({"erro": "A conversa com o modelo caiu. Tente de novo."})
+            except OSError:
+                pass
+
+
+def main():
+    try:
+        c.embutir(["aquecer"], c.PERGUNTA, offline=True)  # carrega o modelo de embedding antes da primeira pergunta
+    except c.Erro as e:
+        print(f"lampiao-chat: aviso: {e}", file=sys.stderr, flush=True)
+    servidor = ThreadingHTTPServer(ENDERECO, Chat)
+    servidor.daemon_threads = True
+    print(f"lampiao-chat: ouvindo em http://{ENDERECO[0]}:{ENDERECO[1]}", file=sys.stderr, flush=True)
+    servidor.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

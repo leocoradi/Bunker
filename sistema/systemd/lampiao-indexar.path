@@ -1,0 +1,13 @@
+[Unit]
+Description=Lampião: indexar quando chegar ou sair um PDF em conhecimento/entrada
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+RequiresMountsFor=/mnt/hd/lampiao
+
+[Path]
+# O inotify não olha subpastas: arquivo novo dentro de um tema já existente
+# é pego pelo lampiao-indexar.timer.
+PathChanged=/mnt/hd/lampiao/conhecimento/entrada
+Unit=lampiao-indexar.service
+
+[Install]
+WantedBy=paths.target

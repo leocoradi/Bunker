@@ -1,0 +1,13 @@
+[Unit]
+Description=Lampião: conferir conhecimento/entrada a cada 15 minutos
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+
+[Timer]
+# Cobre as subpastas de tema e o que chegar durante uma indexação.
+# Sem mudança, a rodada só confere tamanho e data dos arquivos.
+OnBootSec=5min
+OnUnitInactiveSec=15min
+Unit=lampiao-indexar.service
+
+[Install]
+WantedBy=timers.target
