@@ -46,6 +46,13 @@ lampiao.local, <IP> {
 		reverse_proxy 127.0.0.1:8081
 	}
 
+	# Chat: lampiao-chat responde em streaming; flush_interval -1 entrega cada pedaço na hora.
+	handle /chat/api/* {
+		reverse_proxy 127.0.0.1:8090 {
+			flush_interval -1
+		}
+	}
+
 	# O certificado também por HTTPS, para quem já confia nele.
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local
