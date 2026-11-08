@@ -88,6 +88,57 @@ a:focus-visible, summary:focus-visible {
 .primeira-vez li + li { margin-top: 8px; }
 summary { cursor: pointer; color: var(--chama-texto); }
 
+/* Chat (/chat/) */
+.marca { display: inline-block; border-radius: 4px; }
+.conversa { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.mensagem { padding: 12px 16px; border: 1px solid var(--linha); border-radius: 8px; }
+.mensagem.usuario { background: var(--superficie-elevada); margin-left: 48px; }
+.mensagem .texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mensagem[data-estado="esperando"] .texto { color: var(--tinta-suave); }
+.mensagem .erro { margin: 8px 0 0; color: var(--chama-texto); font-size: 14px; line-height: 20px; }
+.fontes { margin-top: 8px; font-size: 14px; line-height: 20px; }
+.fontes ol { margin: 4px 0 0; padding-left: 28px; color: var(--tinta-suave); }
+.pergunta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pergunta label { font-weight: 600; }
+.pergunta textarea {
+  width: 100%;
+  padding: 12px;
+  background: var(--superficie-elevada);
+  color: var(--tinta);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.pergunta .acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.pergunta .modelo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pergunta .modelo label { font-weight: 400; font-size: 14px; color: var(--tinta-suave); }
+.pergunta select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  background: var(--superficie-elevada);
+  color: var(--tinta);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  font: inherit;
+}
+.pergunta select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.estado-chat { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+.pergunta button {
+  padding: 8px 20px;
+  background: var(--chama);
+  color: #1B2230;
+  border: 0;
+  border-radius: 8px;
+  font: 600 16px/24px var(--sans);
+  cursor: pointer;
+}
+.pergunta textarea:focus-visible, .pergunta button:focus-visible, .marca:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .servico a { transition: border-color 120ms ease-out; }
 }
