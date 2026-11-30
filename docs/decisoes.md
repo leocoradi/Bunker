@@ -14,6 +14,7 @@ Registro das decisões tomadas em 27 e 28/10/2026. O detalhamento técnico está
 | HTTPS na rede local | `tls internal` do Caddy: autoridade certificadora própria, certificado raiz instalado uma vez em cada aparelho, porta 80 só redireciona. Vaultwarden, Meshtastic Web e o painel como app exigem contexto seguro. Detalhes na [arquitetura](arquitetura.md#caddy-como-porta-de-entrada). |
 | IP do PC | Fixo em `192.168.0.11` pelo NetworkManager no próprio PC, porque não há acesso ao roteador para reserva de DHCP. Detalhes na [arquitetura](arquitetura.md#caddy-como-porta-de-entrada). |
 | Modelos de conversa | Com internet, `claude-opus-5` pela API da Anthropic. Sem internet, `qwen3:4b` no Ollama, escolhido por velocidade na GTX 1060 6 GB (12,2 tokens/s com 64k de contexto, contra 5,1 do `qwen3:8b`), decidido em 28/10/2026. O Ollama roda como serviço de usuário, fora dos pacotes do sistema. Detalhes na [arquitetura](arquitetura.md#modelo-de-conversa-nuvem-com-internet-ollama-sem). |
+| Mapas | Três recortes da build do Protomaps: Brasil até o zoom 10, estado de São Paulo até o 13 e a capital até o 15, com seletor de área na página `/mapas/`. Bibliotecas, fontes e ícones servidos pelo próprio Lampião, em versões fixas. Decidido em 30/11/2026. Detalhes na [arquitetura](arquitetura.md#mapas). |
 | Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
 
 ## Pendências

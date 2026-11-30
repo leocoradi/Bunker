@@ -6,6 +6,12 @@
     "checagem": "/biblioteca/catalog/v2/root.xml"
   },
   {
+    "nome": "Mapas",
+    "descricao": "Brasil, estado e cidade de São Paulo, com ruas e estradas, sem internet.",
+    "endereco": "/mapas/",
+    "checagem": "/mapas/arquivos/areas.json"
+  },
+  {
     "nome": "Perguntar aos livros",
     "descricao": "A IA da casa responde com trechos dos livros e mostra a página de cada um.",
     "endereco": "/chat/",

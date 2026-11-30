@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. A base de conhecimento (etapa 4: indexação dos PDFs e servidor MCP de busca) está escrita e testada com PDFs de exemplo, falta testar na máquina. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. A base de conhecimento (etapa 4: indexação dos PDFs e servidor MCP de busca) está escrita e testada com PDFs de exemplo, falta testar na máquina. Os mapas (etapa 2) estão escritos e testados com arquivo de exemplo, falta baixar e testar na máquina. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -54,7 +54,7 @@ Regras que valem para todas as peças:
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
 | Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
-| Mapas | Arquivo `.pmtiles` + página MapLibre | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` |
+| Mapas | Arquivos `.pmtiles` + página MapLibre ([seção Mapas](#mapas)) | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` (página) e `/mapas/arquivos/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
 | Livros | `calibre-server` (pacote `calibre`) | Unidade própria, `--url-prefix /livros` | 8083 | `/livros/` |
 | Ferramentas | CyberChef, IT Tools, Excalidraw | Builds estáticos | — | `/ferramentas/...` |
@@ -74,7 +74,7 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
 /srv/lampiao/
   painel/          página inicial e servicos.json
   biblioteca/      arquivos .zim
-  mapas/           brasil.pmtiles, recortes do estado e da cidade, fontes e ícones
+  mapas/           brasil.pmtiles, sp-estado.pmtiles, sp-cidade.pmtiles, areas.json, lib/, fontes/, sprites/
   conhecimento/
     entrada/       PDFs e documentos a indexar
     indice/        livros.sqlite (trechos e vetores, sqlite-vec)
@@ -152,7 +152,8 @@ Como cada parte funciona:
   | Biblioteca | `/biblioteca/catalog/v2/root.xml` (a conferir na versão instalada) |
   | Assistente | `/assistente/api/v1/models` (a conferir) |
   | Escola, livros, mídia, senhas | página inicial do caminho |
-  | Mapas, ferramentas, rádio | presença do arquivo principal |
+  | Mapas | `/mapas/arquivos/areas.json` (o `.pmtiles` não: a checagem baixaria o arquivo inteiro) |
+  | Ferramentas, rádio | presença do arquivo principal |
 
 - Status dos apps do Umbrel: outra origem, então o painel usa `fetch(url, {mode: "no-cors"})`. A resposta é opaca, mas distingue "respondeu" de "erro de rede", o que basta para o indicador.
 - Busca na biblioteca: uma caixa de busca que abre `/biblioteca/search?pattern=...` do Kiwix. Sem código de busca próprio.
@@ -162,6 +163,9 @@ Como cada parte funciona:
 - Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
 
   ```bash
+  install -d -m 2775 /srv/lampiao/painel/{chat,mapas}
+  install -m 644 -t /srv/lampiao/painel/chat/ painel/chat/{index.html,chat.js}
+  install -m 644 -t /srv/lampiao/painel/mapas/ painel/mapas/{index.html,mapas.js}
   install -m 644 -t /srv/lampiao/painel/ \
     painel/{index.html,painel.css,painel.js,servicos.json} \
     marca/lampiao/web/{favicon.ico,favicon.svg,apple-touch-icon.png,site.webmanifest,icon-192.png,icon-512.png,maskable-512.png} \
@@ -407,6 +411,53 @@ Integração ao painel (03/11/2026), instalada por `/mnt/hd/Hermes/lampiao/chat.
 - Seletor de modelo: a lista vem de `/chat/api/modelos`; a escolha fica no `localStorage` do navegador (chave `lampiao.chat.modelo`, só o nome do modelo, nada da conversa) e volta ao padrão quando o modelo some do Ollama.
 - O painel mostra o cartão "Perguntar aos livros" com status pela rota `/chat/api/modelos`.
 - Medido em 03/11/2026 pelo Caddy, no navegador, com `qwen3:8b`: primeiro texto em cerca de 10 s e resposta em 16 s para "Como ferver água para beber?". Na continuação "quanto tempo dura a água fervida guardada?", respondeu que os livros não trazem a informação.
+
+## Mapas
+
+Decisão de 30/11/2026, etapa 2 da ordem de montagem. Três recortes da build mundial do Protomaps, feitos com `pmtiles extract`, conforme a lista de conteúdo de 10/11/2026:
+
+| Arquivo | Área | Zoom máximo | Estimativa |
+|---|---|---|---|
+| `brasil.pmtiles` | Brasil (`-74.0,-33.8,-34.8,5.3`) | 10 (rodovias, cidades, rios) | 0,3 a 0,6 GB |
+| `sp-estado.pmtiles` | Estado de São Paulo (`-53.2,-25.4,-44.1,-19.7`) | 13 (estradas vicinais, bairros) | 0,3 a 0,8 GB |
+| `sp-cidade.pmtiles` | Cidade de São Paulo (`-46.83,-24.01,-46.36,-23.36`) | 15 (ruas) | 0,1 a 0,4 GB |
+
+As estimativas não foram medidas: `lampiao-mapas --simular` mostra o tamanho real antes de baixar.
+
+Como funciona:
+
+- Sem serviço. O Caddy serve `/srv/lampiao/mapas` em `/mapas/arquivos/` (`handle_path` + `file_server`, que aceita Range); o navegador lê do `.pmtiles` só os pedaços da tela, com a biblioteca `pmtiles`.
+- Página [`painel/mapas/`](../painel/mapas/), dentro da CSP do painel: MapLibre GL 6.18.0 (módulo ES; o worker é um arquivo da mesma origem, então a CSP não precisa de `blob:`), estilo `@protomaps/basemaps` 5.7.2 com nomes em português (`lang: "pt"`), tema claro ou escuro conforme o aparelho, fontes Noto Sans e ícones (sprites v4) do `basemaps-assets`. Botões de zoom, escala métrica e "minha localização" (o GPS do celular funciona sem internet; o navegador só permite em HTTPS, que o Lampião já tem).
+- Um seletor troca a área e enquadra o mapa nos limites gravados no arquivo. Passando do zoom máximo do recorte, o mapa amplia o último nível (até 18), sem detalhe novo. A troca automática de arquivo conforme o zoom ficou de fora: exigiria juntar os recortes num arquivo só ou montar o estilo com três fontes.
+- `areas.json`, gravado pelo script no fim, lista só os recortes que existem. A página e o cartão do painel leem esse arquivo; sem ele, a página avisa que não há mapa baixado e o cartão mostra "Parado".
+- Atribuição "© OpenStreetMap, Protomaps" no canto do mapa, exigida pela licença ODbL dos dados.
+
+O [`ferramentas/lampiao-mapas`](../ferramentas/lampiao-mapas) baixa tudo, na conta do dono e sem sudo, com versões fixas: o programa `pmtiles` 1.31.2 (só para recortar) e os pacotes npm conferidos por SHA-256, e o `basemaps-assets` num commit fixo, conferido pelo git. Os recortes são gravados como `.parcial`, passam por `pmtiles verify` e só então substituem o arquivo em uso. Sem `--build AAAAMMDD`, usa a build mais recente dos últimos 10 dias. Rodar de novo atualiza os recortes e pula o que já está baixado.
+
+### Instalar os mapas
+
+Na conta do dono, a partir da raiz do repositório, com internet:
+
+```bash
+# 1. Pasta dos mapas e Caddy com a rota /mapas/arquivos/
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/mapas
+sudo install -m644 sistema/caddy/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+
+# 2. Script e tamanho real de cada recorte, sem baixar
+sudo install -Dm755 -t /opt/lampiao/ferramentas/ ferramentas/lampiao-mapas
+sudo ln -sf /opt/lampiao/ferramentas/lampiao-mapas /usr/local/bin/
+lampiao-mapas --simular
+
+# 3. Baixar (bibliotecas, fontes e os três recortes)
+lampiao-mapas
+
+# 4. Página do mapa e cartão no painel (o comando de instalar o painel, acima, já inclui)
+```
+
+Conferir: abrir `https://lampiao.local/mapas/`, trocar entre as três áreas e ampliar a cidade até ver nomes de rua. Sem internet, a página tem que abrir igual.
+
+Testado em 30/11/2026 fora da máquina: Caddy 2.10 com este Caddyfile (rota, Range com resposta 206 e tipo `text/javascript` no `.mjs`), Chromium nos temas claro e escuro e em 390 px de largura, sem erro de CSP, com um `.pmtiles` sintético no esquema do Protomaps. O script rodou inteiro com um `pmtiles` de mentira; o download do `pmtiles` real e o recorte da build não foram testados, porque a rede da sessão bloqueia o GitHub Releases e o `build.protomaps.com`.
 
 ## Time de bots
 
