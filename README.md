@@ -25,6 +25,7 @@ O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Soluti
 | [sistema/](sistema/) | Caddyfile, unidades systemd e `sysusers.d` |
 | [painel/](painel/) | Página inicial do Lampião |
 | [ferramentas/](ferramentas/) | Base de conhecimento: indexador dos PDFs (`lampiao-indexar`), servidor MCP de busca (`lampiao-mcp`) e teste. Instalação em [docs/arquitetura.md](docs/arquitetura.md#instalar-e-testar-a-base-de-conhecimento) |
+| [ferramentas/lampiao-mapas](ferramentas/lampiao-mapas) | Baixa a página de mapas e os recortes do Brasil e de São Paulo. Instalação em [docs/arquitetura.md](docs/arquitetura.md#instalar-os-mapas) |
 
 ## Arquivos da marca
 

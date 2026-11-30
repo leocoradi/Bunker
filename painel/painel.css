@@ -113,7 +113,7 @@ summary { cursor: pointer; color: var(--chama-texto); }
 .pergunta .acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .pergunta .modelo { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pergunta .modelo label { font-weight: 400; font-size: 14px; color: var(--tinta-suave); }
-.pergunta select {
+.pergunta select, .barra-mapa select {
   min-width: 0;
   max-width: 100%;
   padding: 8px;
@@ -123,7 +123,7 @@ summary { cursor: pointer; color: var(--chama-texto); }
   border-radius: 8px;
   font: inherit;
 }
-.pergunta select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.pergunta select:focus-visible, .barra-mapa select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .estado-chat { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
 .pergunta button {
   padding: 8px 20px;
@@ -137,6 +137,21 @@ summary { cursor: pointer; color: var(--chama-texto); }
 .pergunta textarea:focus-visible, .pergunta button:focus-visible, .marca:focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
+}
+
+/* Mapas (/mapas/) */
+.pagina-mapa header, .pagina-mapa main { max-width: 1200px; }
+.barra-mapa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 24px 0 8px; }
+.barra-mapa h1 { margin: 0 auto 0 0; }
+.barra-mapa label { font-size: 14px; color: var(--tinta-suave); }
+.barra-mapa select { max-width: 100%; }
+.pagina-mapa .estado-chat { min-height: 20px; margin: 0 0 8px; }
+.mapa {
+  height: calc(100dvh - 220px);
+  min-height: 320px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
