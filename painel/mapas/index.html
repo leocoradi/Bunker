@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapas · Lampião</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#1B2230">
+<link rel="stylesheet" href="/mapas/arquivos/lib/maplibre-gl.css">
+<link rel="stylesheet" href="/painel.css">
+<script src="/mapas/arquivos/lib/pmtiles.js" defer></script>
+<script src="/mapas/arquivos/lib/basemaps.js" defer></script>
+<script src="/mapas/mapas.js" type="module"></script>
+</head>
+<body class="pagina-mapa">
+<header>
+  <a href="/" class="marca">
+    <picture>
+      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
+    </picture>
+  </a>
+</header>
+
+<main>
+  <div class="barra-mapa">
+    <h1>Mapas</h1>
+    <label for="area">Área</label>
+    <select id="area" disabled><option>Carregando.</option></select>
+  </div>
+  <p id="estado" class="estado-chat" role="status"></p>
+  <div id="mapa" class="mapa" role="region" aria-label="Mapa"></div>
+</main>
+</body>
+</html>

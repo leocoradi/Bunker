@@ -53,6 +53,13 @@ lampiao.local, <IP> {
 		}
 	}
 
+	# Mapas: a página fica no painel (/mapas/); bibliotecas, fontes e recortes .pmtiles
+	# vêm de /srv/lampiao/mapas. O file_server aceita Range, que o pmtiles usa para ler aos pedaços.
+	handle_path /mapas/arquivos/* {
+		root * /srv/lampiao/mapas
+		file_server
+	}
+
 	# O certificado também por HTTPS, para quem já confia nele.
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local
