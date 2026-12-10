@@ -75,3 +75,32 @@ lampiao.local, 192.168.0.11 {
 		file_server
 	}
 }
+
+# Apps com nome próprio (publicado por lampiao-nome@<nome>.service).
+# Nome em vez de caminho: cada app guarda dados no navegador por origem e espera estar na raiz.
+(app) {
+	tls internal
+	import so_lan
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
+# 5eTools: uma origem por versão, para configurações, homebrew e DM Screen não se misturarem.
+5etools.local {
+	import app
+	reverse_proxy 127.0.0.1:8091
+}
+
+5etools-2014.local {
+	import app
+	reverse_proxy 127.0.0.1:8092
+}
+
+# Mango: login próprio; MANGO_PROXIED=on conta senha errada por visitante (X-Forwarded-For).
+mango.local {
+	import app
+	reverse_proxy 127.0.0.1:8787
+}
