@@ -115,7 +115,8 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Apps que guardam dados no navegador por origem ou esperam estar na raiz (5eTools, Mango) ganham um nome `.local` próprio em vez de um caminho no Caddy. Cada nome é publicado por uma instância de [`lampiao-nome@.service`](../sistema/systemd/lampiao-nome@.service) (`avahi-publish` com o mesmo IP fixo) e tem um bloco no Caddyfile com `tls internal` e `so_lan`.
 - 5eTools: as versões 2024 e 2014 ficam em origens separadas para configurações, homebrew e DM Screen não se misturarem. Substitui o Caddy avulso do atalho `5etools.sh` (porta 8080, `*.localhost`); os dados salvos no navegador nessa origem antiga não passam sozinhos para a nova.
 - Mango: roda como `leocoradi`, dono da biblioteca em `data/`; `HOME` aponta para `data/` porque o serviço não vê a pasta pessoal. Sem tela, as fontes que abrem web view usam `xvfb-run` (pacote `xorg-server-xvfb`). O app de desktop (`mango-desktop`) não deve rodar junto com o serviço: os dois abririam o mesmo banco.
-- Atalho na área de trabalho: `~/.local/share/applications/lampiao.desktop` (cópia em `~/Área de trabalho`) abre `brave --app=https://lampiao.local/` com o símbolo da marca.
+- Atalho na área de trabalho: `~/.local/share/applications/lampiao.desktop` (cópia em `~/Área de trabalho`) abre `brave --app=https://lampiao.local/` com o ícone de app da marca (`web/lampiao-app-icon.svg`).
+- Interruptores no painel (10/12/2026): cartões com o campo `servico` em `servicos.json` ganham um interruptor. O clique faz `POST /controle/ligar|desligar?servico=<unidade>`; o Caddy só repassa pedidos do próprio PC (`127.0.0.1`, `::1`, `<IP>`) com `Sec-Fetch-Site: same-origin` (barra outra página que tente postar) e responde `/controle/pode` com 204 para o painel saber se mostra o interruptor ativo. Por trás, [`webhook`](../sistema/controle/hooks.json) (pacote `webhook`, [`lampiao-controle.service`](../sistema/systemd/lampiao-controle.service), usuário `lampiao`, porta 8093) roda `systemctl --no-ask-password start|stop` só se a unidade casar com a lista; a [regra do polkit](../sistema/polkit/50-lampiao-controle.rules) libera ao `lampiao` só `start`/`stop` dessas mesmas unidades (5etools, mango, kiwix, chat). Caddy e Mapas ficam sem interruptor. Nos outros aparelhos o interruptor aparece desativado.
 - Ligar/desligar cada serviço: Cockpit em `http://127.0.0.1:9090` (só no próprio PC; o Cockpit aceita HTTP sem redirecionar quando a conexão vem de localhost), tela Serviços, filtro `lampiao`. Login com a conta do Linux e "acesso administrativo" para mexer em serviços do sistema.
 - Instalação: `servicos-a.sh` (fora do repo, em `/mnt/dados/Hermes/lampiao/`), com os passos copiados de `sistema/`.
 
@@ -124,7 +125,7 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Ligar agora: `sudo systemctl start lampiao-leve.target`. Ligar e subir em todo boot: `sudo systemctl enable --now lampiao-leve.target`.
 - Desligar agora: `sudo systemctl stop lampiao-leve.target caddy`. O kiwix e o mDNS param junto (`PartOf=`); o Caddy é a unidade do pacote e precisa ser citado.
 - Não subir no boot: `sudo systemctl disable lampiao-leve.target`.
-- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango`.
+- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango lampiao-controle`.
 
 ## Caddy como porta de entrada
 

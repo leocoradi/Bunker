@@ -3,7 +3,8 @@
     "nome": "Biblioteca",
     "descricao": "Wikipedia e outros livros de consulta, sem internet.",
     "endereco": "/biblioteca/",
-    "checagem": "/biblioteca/catalog/v2/root.xml"
+    "checagem": "/biblioteca/catalog/v2/root.xml",
+    "servico": "lampiao-kiwix.service"
   },
   {
     "nome": "Mapas",
@@ -15,24 +16,28 @@
     "nome": "Perguntar aos livros",
     "descricao": "A IA da casa responde com trechos dos livros e mostra a página de cada um.",
     "endereco": "/chat/",
-    "checagem": "/chat/api/modelos"
+    "checagem": "/chat/api/modelos",
+    "servico": "lampiao-chat.service"
   },
   {
     "nome": "5eTools",
     "descricao": "Regras, magias, monstros e ferramentas de D&D 5e (2024).",
     "endereco": "https://5etools.local/",
-    "checagem": "/estado/5etools"
+    "checagem": "/estado/5etools",
+    "servico": "lampiao-5etools.service"
   },
   {
     "nome": "5eTools 2014",
     "descricao": "A versão 2014 das regras de D&D 5e.",
     "endereco": "https://5etools-2014.local/",
-    "checagem": "/estado/5etools-2014"
+    "checagem": "/estado/5etools-2014",
+    "servico": "lampiao-5etools.service"
   },
   {
     "nome": "Mangá",
     "descricao": "Biblioteca de mangás e manhwas (Mango).",
     "endereco": "https://mango.local/",
-    "checagem": "/estado/mango"
+    "checagem": "/estado/mango",
+    "servico": "lampiao-mango.service"
   }
 ]

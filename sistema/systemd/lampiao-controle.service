@@ -1,0 +1,39 @@
+[Unit]
+Description=Lampião: ligar e desligar serviços pelo painel (webhook)
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+After=network.target
+PartOf=lampiao-leve.target
+
+[Service]
+User=lampiao
+Group=lampiao
+# Só dois ganchos (ligar/desligar) e só os serviços da lista; o polkit autoriza a mesma lista.
+# O Caddy só repassa pedidos do próprio PC, vindos da página do painel.
+ExecStart=/usr/bin/webhook -hooks /etc/lampiao/controle-hooks.json -ip 127.0.0.1 -port 8093 -urlprefix controle -nopanic
+Restart=on-failure
+RestartSec=5
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0027

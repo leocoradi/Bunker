@@ -1,7 +1,9 @@
 // Monta a lista a partir de servicos.json e confere se cada serviço responde.
+// Cartões com "servico" ganham um interruptor; ele só funciona no PC do Lampião (/controle/pode).
 "use strict";
 
 const lista = document.getElementById("servicos");
+const unidade = /^lampiao-[a-z0-9-]+\.service$/;
 
 function aviso(texto) {
   const li = document.createElement("li");
@@ -27,17 +29,59 @@ function cartao(s) {
   descricao.textContent = s.descricao;
   a.append(nome, estado, descricao);
   li.append(a);
-  return { li, estado };
+  let chave = null;
+  if (s.servico) {
+    li.classList.add("com-chave");
+    chave = document.createElement("button");
+    chave.type = "button";
+    chave.className = "chave";
+    chave.setAttribute("role", "switch");
+    chave.setAttribute("aria-checked", "false");
+    chave.setAttribute("aria-label", "Ligar e desligar " + s.nome);
+    chave.disabled = true;
+    li.append(chave);
+  }
+  return { s, li, estado, chave };
 }
 
-async function conferir(s, { li, estado }) {
-  let noAr = false;
+async function responde(s) {
   try {
     const r = await fetch(s.checagem ?? s.endereco, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    noAr = r.ok;
-  } catch { /* fora do ar ou sem resposta */ }
-  li.dataset.estado = noAr ? "funcionando" : "parado";
-  estado.textContent = noAr ? "Funcionando" : "Parado";
+    return r.ok;
+  } catch { return false; /* fora do ar ou sem resposta */ }
+}
+
+function mostrar(c, noAr) {
+  c.li.dataset.estado = noAr ? "funcionando" : "parado";
+  c.estado.textContent = noAr ? "Funcionando" : "Parado";
+  if (c.chave) c.chave.setAttribute("aria-checked", String(noAr));
+}
+
+async function conferir(c) {
+  mostrar(c, await responde(c.s));
+}
+
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+
+async function alternar(c, cartoes) {
+  const ligar = c.chave.getAttribute("aria-checked") !== "true";
+  const juntos = cartoes.filter(o => o.s.servico === c.s.servico);
+  for (const o of juntos) {
+    o.chave.disabled = true;
+    o.li.dataset.estado = "conferindo";
+    o.estado.textContent = ligar ? "Ligando" : "Desligando";
+  }
+  let feito = false;
+  try {
+    const r = await fetch("/controle/" + (ligar ? "ligar" : "desligar") + "?servico=" + encodeURIComponent(c.s.servico),
+      { method: "POST", cache: "no-store", signal: AbortSignal.timeout(30000) });
+    feito = r.ok;
+  } catch { /* sem resposta */ }
+  // O serviço leva alguns segundos para abrir a porta: confere até 20 s.
+  for (let i = 0; feito && i < 20 && (await responde(c.s)) !== ligar; i++) await espera(1000);
+  await Promise.all(juntos.map(conferir));
+  if (!feito) for (const o of juntos) o.estado.textContent += ". Não deu para " + (ligar ? "ligar" : "desligar");
+  for (const o of juntos) o.chave.disabled = false;
 }
 
 async function montar() {
@@ -54,6 +98,7 @@ async function montar() {
   const validos = servicos.filter(s =>
     s && typeof s.nome === "string" && typeof s.descricao === "string" &&
     typeof s.endereco === "string" &&
+    (s.servico === undefined || typeof s.servico === "string" && unidade.test(s.servico)) &&
     // Endereço de outra origem (app com nome próprio) exige checagem na mesma origem: a CSP só deixa conferir aqui.
     (s.endereco.startsWith("/") ? s.checagem === undefined || typeof s.checagem === "string" && s.checagem.startsWith("/")
       : s.endereco.startsWith("https://") && typeof s.checagem === "string" && s.checagem.startsWith("/")));
@@ -63,7 +108,19 @@ async function montar() {
   }
   const cartoes = validos.map(cartao);
   lista.replaceChildren(...cartoes.map(c => c.li));
-  validos.forEach((s, i) => conferir(s, cartoes[i]));
+  await Promise.all(cartoes.map(conferir));
+  const comChave = cartoes.filter(c => c.chave);
+  if (comChave.length === 0) return;
+  let pode = false;
+  try { pode = (await fetch("/controle/pode", { cache: "no-store" })).ok; } catch { /* sem controle */ }
+  for (const c of comChave) {
+    if (pode) {
+      c.chave.disabled = false;
+      c.chave.addEventListener("click", () => alternar(c, comChave));
+    } else {
+      c.chave.title = "Liga e desliga só no PC do Lampião.";
+    }
+  }
 }
 
 montar();

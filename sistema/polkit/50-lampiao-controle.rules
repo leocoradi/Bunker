@@ -1,0 +1,8 @@
+// Lampião: o painel (lampiao-controle.service, usuário lampiao) liga e desliga só estes serviços.
+// Instalar em /etc/polkit-1/rules.d/. A mesma lista está em sistema/controle/hooks.json.
+polkit.addRule(function (action, subject) {
+  if (action.id !== "org.freedesktop.systemd1.manage-units" || subject.user !== "lampiao") return;
+  var unidades = ["lampiao-5etools.service", "lampiao-mango.service", "lampiao-kiwix.service", "lampiao-chat.service"];
+  var verbo = action.lookup("verb");
+  if (unidades.indexOf(action.lookup("unit")) >= 0 && (verbo === "start" || verbo === "stop")) return polkit.Result.YES;
+});
