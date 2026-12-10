@@ -63,6 +63,9 @@ Regras que valem para todas as peças:
 | Senhas | Vaultwarden | Unidade do pacote, `DOMAIN` com caminho `/senhas` | 8084 | `/senhas/` |
 | Inventário | Homebox | Binário único, unidade própria | 8085 | porta própria se não aceitar prefixo (a conferir) |
 | Notas | Pasta de Markdown versionada com git | Sem serviço | — | — |
+| 5eTools (RPG) | Build estático do 5eTools, versões 2024 e 2014, em `/mnt/dados/RPG/5eTools` | Caddy só de arquivos ([`lampiao-5etools.service`](../sistema/systemd/lampiao-5etools.service), [`5etools.Caddyfile`](../sistema/caddy/5etools.Caddyfile)) | 8091 e 8092 | nomes próprios `5etools.local` e `5etools-2014.local` |
+| Mangá | Mango (binário nativo em `/mnt/dados/Mango - Mangá/app`) | Unidade própria na conta do dono ([`lampiao-mango.service`](../sistema/systemd/lampiao-mango.service)), `MANGO_PROXIED=on` | 8787 | nome próprio `mango.local` |
+| Painel de serviços | Cockpit (pacote `cockpit`) | `cockpit.socket` do pacote, só em `127.0.0.1` ([drop-in](../sistema/systemd/cockpit.socket.d/so-local.conf)) | 9090 | não exposto |
 | PDF e OCR | `ocrmypdf`, `qpdf`, `pdfarranger`, `tesseract-data-por` | Programas de linha de comando e desktop | — | — |
 | Tradução | Tradução offline do Firefox | No navegador de cada aparelho | — | — |
 
@@ -107,12 +110,20 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Tarefas periódicas usam timers do systemd: backup para o Umbrel e verificação de checksum do conteúdo. Atualização de conteúdo e de pacotes é manual e só com internet.
 - Logs: `journalctl -u <serviço>`.
 
+### Apps com nome próprio e painel de serviços (10/12/2026)
+
+- Apps que guardam dados no navegador por origem ou esperam estar na raiz (5eTools, Mango) ganham um nome `.local` próprio em vez de um caminho no Caddy. Cada nome é publicado por uma instância de [`lampiao-nome@.service`](../sistema/systemd/lampiao-nome@.service) (`avahi-publish` com o mesmo IP fixo) e tem um bloco no Caddyfile com `tls internal` e `so_lan`.
+- 5eTools: as versões 2024 e 2014 ficam em origens separadas para configurações, homebrew e DM Screen não se misturarem. Substitui o Caddy avulso do atalho `5etools.sh` (porta 8080, `*.localhost`); os dados salvos no navegador nessa origem antiga não passam sozinhos para a nova.
+- Mango: roda como `leocoradi`, dono da biblioteca em `data/`; `HOME` aponta para `data/` porque o serviço não vê a pasta pessoal. Sem tela, as fontes que abrem web view usam `xvfb-run` (pacote `xorg-server-xvfb`). O app de desktop (`mango-desktop`) não deve rodar junto com o serviço: os dois abririam o mesmo banco.
+- Ligar/desligar cada serviço: Cockpit em `http://127.0.0.1:9090` (só no próprio PC; o Cockpit aceita HTTP sem redirecionar quando a conexão vem de localhost), tela Serviços, filtro `lampiao`. Login com a conta do Linux e "acesso administrativo" para mexer em serviços do sistema.
+- Instalação: `servicos-a.sh` (fora do repo, em `/mnt/dados/Hermes/lampiao/`), com os passos copiados de `sistema/`.
+
 ### Ligar e desligar
 
 - Ligar agora: `sudo systemctl start lampiao-leve.target`. Ligar e subir em todo boot: `sudo systemctl enable --now lampiao-leve.target`.
 - Desligar agora: `sudo systemctl stop lampiao-leve.target caddy`. O kiwix e o mDNS param junto (`PartOf=`); o Caddy é a unidade do pacote e precisa ser citado.
 - Não subir no boot: `sudo systemctl disable lampiao-leve.target`.
-- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat`.
+- Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango`.
 
 ## Caddy como porta de entrada
 
