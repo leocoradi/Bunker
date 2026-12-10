@@ -60,6 +60,22 @@ lampiao.local, 192.168.0.11 {
 		file_server
 	}
 
+	# Estado dos apps com nome próprio: o painel confere na mesma origem (CSP connect-src 'self').
+	handle /estado/5etools {
+		rewrite * /
+		reverse_proxy 127.0.0.1:8091
+	}
+	handle /estado/5etools-2014 {
+		rewrite * /
+		reverse_proxy 127.0.0.1:8092
+	}
+	handle /estado/mango {
+		rewrite * /
+		reverse_proxy 127.0.0.1:8787 {
+			header_up Host mango.local
+		}
+	}
+
 	# O certificado também por HTTPS, para quem já confia nele.
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local

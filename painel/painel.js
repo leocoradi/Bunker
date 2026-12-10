@@ -53,8 +53,10 @@ async function montar() {
   }
   const validos = servicos.filter(s =>
     s && typeof s.nome === "string" && typeof s.descricao === "string" &&
-    typeof s.endereco === "string" && s.endereco.startsWith("/") &&
-    (s.checagem === undefined || (typeof s.checagem === "string" && s.checagem.startsWith("/"))));
+    typeof s.endereco === "string" &&
+    // Endereço de outra origem (app com nome próprio) exige checagem na mesma origem: a CSP só deixa conferir aqui.
+    (s.endereco.startsWith("/") ? s.checagem === undefined || typeof s.checagem === "string" && s.checagem.startsWith("/")
+      : s.endereco.startsWith("https://") && typeof s.checagem === "string" && s.checagem.startsWith("/")));
   if (validos.length === 0) {
     aviso("Nenhum serviço cadastrado ainda.");
     return;
