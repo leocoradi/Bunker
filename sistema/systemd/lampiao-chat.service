@@ -1,5 +1,5 @@
 [Unit]
-Description=Lampião: chat do painel (RAG nos livros + Ollama)
+Description=Lampião: chat do painel (RAG nos livros + Qwen4)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 After=network.target
 PartOf=lampiao-leve.target
@@ -9,8 +9,8 @@ RequiresMountsFor=/mnt/hd/lampiao
 [Service]
 User=lampiao
 Group=lampiao
-# Escuta em 127.0.0.1:8090; o Caddy publica /chat/api/. O Ollama é unidade de usuário:
-# se estiver desligado, o chat responde "A IA está desligada" em vez de cair.
+# Escuta em 127.0.0.1:8090; o Caddy publica /chat/api/. A IA é o lampiao-qwen4 (127.0.0.1:8094):
+# se estiver desligada, o chat responde "A IA está desligada" em vez de cair.
 ExecStart=/opt/lampiao/ferramentas/lampiao-chat
 Environment=LAMPIAO_CHAT_PORTA=8090
 # Nunca baixa nada: o modelo de embedding já está em conhecimento/modelo.
@@ -26,7 +26,7 @@ PrivateDevices=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-# Só conversa com a própria máquina: o Caddy chega e o Ollama sai por 127.0.0.1.
+# Só conversa com a própria máquina: o Caddy chega e a IA sai por 127.0.0.1.
 IPAddressDeny=any
 IPAddressAllow=localhost
 RestrictNamespaces=yes

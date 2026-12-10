@@ -1,0 +1,52 @@
+[Unit]
+Description=Lampião: IA local Qwen4-35B-A3B (llama-server, GPU)
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+After=network-online.target
+Wants=network-online.target
+# Modelo e programa em /mnt/hd/Hermes/qwen4; a tabela de n-gramas no SSD (~/.cache/qwen4).
+RequiresMountsFor=/mnt/hd /home/leocoradi/.cache/qwen4
+# Cada tentativa leva ~2 min; se a GPU estiver cheia (jogo aberto), desiste depois de 3 em vez de insistir para sempre.
+StartLimitIntervalSec=30min
+StartLimitBurst=3
+
+[Service]
+# Conta do dono: os arquivos do modelo são dele (ProtectHome=read-only deixa ler ~/.cache/qwen4).
+User=leocoradi
+Group=leocoradi
+WorkingDirectory=/mnt/hd/Hermes/qwen4
+# qwen4.sh lê o modelo inteiro para o cache (5–7 min no 1º início após o boot) e faz exec do llama-server.
+# Enquanto carrega, /health responde 503 e o chat avisa "carregando".
+# CACHE=1024 (não 1536): com navegadores abertos o desktop chega a 1,4 GB de VRAM e 1536 estoura (~1 t/s a menos).
+Environment=PORT=8094 CACHE=1024
+ExecStart=/mnt/hd/Hermes/qwen4/qwen4.sh server --alias qwen4
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+# GPU: precisa de /dev/nvidia*; CUDA gera código em tempo de execução (sem MemoryDenyWriteExecute).
+PrivateDevices=no
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Só conversa com a própria máquina: o Caddy e o lampiao-chat chegam por 127.0.0.1.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+# Substitui o Ollama, que subia no boot. Desligar pelo painel (interruptor) ou com systemctl disable.
+WantedBy=multi-user.target
