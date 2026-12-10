@@ -115,6 +115,7 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Apps que guardam dados no navegador por origem ou esperam estar na raiz (5eTools, Mango) ganham um nome `.local` próprio em vez de um caminho no Caddy. Cada nome é publicado por uma instância de [`lampiao-nome@.service`](../sistema/systemd/lampiao-nome@.service) (`avahi-publish` com o mesmo IP fixo) e tem um bloco no Caddyfile com `tls internal` e `so_lan`.
 - 5eTools: as versões 2024 e 2014 ficam em origens separadas para configurações, homebrew e DM Screen não se misturarem. Substitui o Caddy avulso do atalho `5etools.sh` (porta 8080, `*.localhost`); os dados salvos no navegador nessa origem antiga não passam sozinhos para a nova.
 - Mango: roda como `leocoradi`, dono da biblioteca em `data/`; `HOME` aponta para `data/` porque o serviço não vê a pasta pessoal. Sem tela, as fontes que abrem web view usam `xvfb-run` (pacote `xorg-server-xvfb`). O app de desktop (`mango-desktop`) não deve rodar junto com o serviço: os dois abririam o mesmo banco.
+- Atalho na área de trabalho: `~/.local/share/applications/lampiao.desktop` (cópia em `~/Área de trabalho`) abre `brave --app=https://lampiao.local/` com o símbolo da marca.
 - Ligar/desligar cada serviço: Cockpit em `http://127.0.0.1:9090` (só no próprio PC; o Cockpit aceita HTTP sem redirecionar quando a conexão vem de localhost), tela Serviços, filtro `lampiao`. Login com a conta do Linux e "acesso administrativo" para mexer em serviços do sistema.
 - Instalação: `servicos-a.sh` (fora do repo, em `/mnt/dados/Hermes/lampiao/`), com os passos copiados de `sistema/`.
 
@@ -155,7 +156,7 @@ O painel segue a lógica do [ponytail](https://github.com/DietrichGebert/ponytai
 
 Como cada parte funciona:
 
-- `servicos.json` lista nome, descrição, endereço e, quando for diferente do endereço, o caminho de checagem de cada serviço, inclusive os do Umbrel. Ícones entram quando a lista crescer. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
+- `servicos.json` lista nome, descrição, endereço e, quando for diferente do endereço, o caminho de checagem de cada serviço, inclusive os do Umbrel. Apps com nome próprio (`https://5etools.local/`, `https://mango.local/`) entram com endereço absoluto e checagem obrigatória num caminho da mesma origem (`/estado/<nome>`, que o Caddy repassa à porta interna), porque a CSP do painel só deixa conferir em `self`. Ícones entram quando a lista crescer. Acrescentar um serviço é editar esse arquivo, sem mexer no código.
 - Status dos serviços do Lampião: `fetch` no próprio caminho do Caddy (mesma origem) com tempo limite curto. Resposta 2xx (o `fetch` segue redirecionamentos) é "Funcionando"; erro ou tempo esgotado (5 s) é "Parado". Os arquivos do painel e da marca (logos, favicons, `site.webmanifest`) são copiados para `/srv/lampiao/painel` (comando no fim desta lista). Endereços de checagem:
 
   | Serviço | Checagem |

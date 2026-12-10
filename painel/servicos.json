@@ -16,5 +16,23 @@
     "descricao": "A IA da casa responde com trechos dos livros e mostra a página de cada um.",
     "endereco": "/chat/",
     "checagem": "/chat/api/modelos"
+  },
+  {
+    "nome": "5eTools",
+    "descricao": "Regras, magias, monstros e ferramentas de D&D 5e (2024).",
+    "endereco": "https://5etools.local/",
+    "checagem": "/estado/5etools"
+  },
+  {
+    "nome": "5eTools 2014",
+    "descricao": "A versão 2014 das regras de D&D 5e.",
+    "endereco": "https://5etools-2014.local/",
+    "checagem": "/estado/5etools-2014"
+  },
+  {
+    "nome": "Mangá",
+    "descricao": "Biblioteca de mangás e manhwas (Mango).",
+    "endereco": "https://mango.local/",
+    "checagem": "/estado/mango"
   }
 ]
