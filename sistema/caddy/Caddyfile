@@ -76,6 +76,18 @@ lampiao.local, 192.168.0.11 {
 		}
 	}
 
+	# Ligar e desligar serviços (lampiao-controle, webhook): só no próprio PC e só pela página do painel.
+	handle /controle/* {
+		route {
+			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 192.168.0.11
+			respond @fora_do_pc "Liga e desliga só no PC do Lampião." 403
+			@outra_pagina not header Sec-Fetch-Site same-origin
+			respond @outra_pagina 403
+			respond /controle/pode 204
+			reverse_proxy 127.0.0.1:8093
+		}
+	}
+
 	# O certificado também por HTTPS, para quem já confia nele.
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local

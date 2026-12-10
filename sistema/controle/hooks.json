@@ -1,0 +1,70 @@
+[
+  {
+    "id": "ligar",
+    "execute-command": "/usr/bin/systemctl",
+    "http-methods": [
+      "POST"
+    ],
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": true,
+    "pass-arguments-to-command": [
+      {
+        "source": "string",
+        "name": "--no-ask-password"
+      },
+      {
+        "source": "string",
+        "name": "start"
+      },
+      {
+        "source": "url",
+        "name": "servico"
+      }
+    ],
+    "trigger-rule": {
+      "match": {
+        "type": "regex",
+        "regex": "^lampiao-(5etools|mango|kiwix|chat)\\.service$",
+        "parameter": {
+          "source": "url",
+          "name": "servico"
+        }
+      }
+    },
+    "trigger-rule-mismatch-http-response-code": 400
+  },
+  {
+    "id": "desligar",
+    "execute-command": "/usr/bin/systemctl",
+    "http-methods": [
+      "POST"
+    ],
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": true,
+    "pass-arguments-to-command": [
+      {
+        "source": "string",
+        "name": "--no-ask-password"
+      },
+      {
+        "source": "string",
+        "name": "stop"
+      },
+      {
+        "source": "url",
+        "name": "servico"
+      }
+    ],
+    "trigger-rule": {
+      "match": {
+        "type": "regex",
+        "regex": "^lampiao-(5etools|mango|kiwix|chat)\\.service$",
+        "parameter": {
+          "source": "url",
+          "name": "servico"
+        }
+      }
+    },
+    "trigger-rule-mismatch-http-response-code": 400
+  }
+]
