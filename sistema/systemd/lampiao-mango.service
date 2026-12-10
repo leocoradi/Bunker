@@ -23,7 +23,8 @@ ProtectSystem=strict
 ReadWritePaths="/mnt/dados/Mango - Mangá/data"
 ProtectHome=yes
 PrivateTmp=yes
-PrivateDevices=yes
+# Sem PrivateDevices: o Xvfb (xvfb-run, fontes com web view) aborta sem os dispositivos reais.
+PrivateDevices=no
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
