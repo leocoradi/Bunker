@@ -20,6 +20,13 @@
     "servico": "lampiao-chat.service"
   },
   {
+    "nome": "Qwen4",
+    "descricao": "A IA da casa (Qwen4 35B) para conversar direto, sem os livros. Responde o chat acima também. Leva uns minutos para ligar.",
+    "endereco": "https://qwen4.local/",
+    "checagem": "/estado/qwen4",
+    "servico": "lampiao-qwen4.service"
+  },
+  {
     "nome": "5eTools",
     "descricao": "Regras, magias, monstros e ferramentas de D&D 5e (2024).",
     "endereco": "https://5etools.local/",
