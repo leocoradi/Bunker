@@ -24,7 +24,7 @@
     "trigger-rule": {
       "match": {
         "type": "regex",
-        "regex": "^lampiao-(5etools|mango|kiwix|chat)\\.service$",
+        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
         "parameter": {
           "source": "url",
           "name": "servico"
@@ -58,7 +58,7 @@
     "trigger-rule": {
       "match": {
         "type": "regex",
-        "regex": "^lampiao-(5etools|mango|kiwix|chat)\\.service$",
+        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
         "parameter": {
           "source": "url",
           "name": "servico"

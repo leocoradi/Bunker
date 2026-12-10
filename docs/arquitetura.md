@@ -50,9 +50,10 @@ Regras que valem para todas as peças:
 |---|---|---|---|---|
 | Painel | HTML + JS próprios | Arquivos servidos pelo Caddy | — | `/` |
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
-| Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Ollama, stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
+| Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Qwen4 (llama-server), stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
-| Modelos de IA | Ollama (binário oficial em `~/.local/bin`, não é pacote do sistema) | Unidade de usuário (`ollama.service`) | 11434 | não exposto |
+| Qwen4 (IA local) | `llama-server` (llama.cpp b13146, CUDA 12.8) com Qwen4-35B-A3B UD-IQ3_XXS, em `/mnt/dados/Hermes/qwen4` ([seção](#ia-local-qwen4-no-lugar-do-ollama)) | Unidade própria ([`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service)), sobe no boot | 8094 | `https://qwen4.local/` |
+| Modelos de IA (antigo) | Ollama em `~/.local/bin`, unidade de usuário `ollama.service`, **desligado e fora do boot desde 10/12/2026** (modelos ainda no disco) | — | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivos `.pmtiles` + página MapLibre ([seção Mapas](#mapas)) | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` (página) e `/mapas/arquivos/` |
 | Escola | Kolibri (`pipx install kolibri`) | Unidade própria, prefixo de URL a conferir | 8082 | `/escola/` |
@@ -403,14 +404,24 @@ Passos da troca:
 3. Reiniciar o Hermes (`systemctl --user restart hermes-gateway`) ou dar `/reload-mcp` no chat. Os `lampiao-mcp` que já estavam abertos continuam com o MiniLM carregado, e sem isso a busca quebra com erro de modelo diferente.
 4. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
 
-### Chat do painel: RAG direto no Ollama
+### IA local: Qwen4 no lugar do Ollama
+
+Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `/mnt/dados/Hermes/qwen4/README.md`; instalado por `/mnt/dados/Hermes/lampiao/qwen4.sh`.
+
+- [`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service): conta `leocoradi` (dona dos arquivos do modelo), `127.0.0.1:8094`, `--alias qwen4`, `ProtectHome=read-only` (a tabela de n-gramas fica no SSD, em `~/.cache/qwen4`), `IPAddressAllow=localhost`. Sobe no boot (`WantedBy=multi-user.target`), como o Ollama subia. Carregar leva 2 a 7 min (lê 17 GB do HD); enquanto isso `/health` responde 503 e o chat avisa "carregando".
+- VRAM: `CACHE=1024` na unidade, não 1536. Com navegadores abertos o desktop chega a 1,4 GB e 1536 estoura (medido: `cudaMalloc failed: out of memory`). O Qwen4 fica com ~4 GB da GPU enquanto ligado: para jogar, desligue pelo interruptor do painel. `StartLimitBurst=3` em 30 min impede tentar para sempre com a GPU cheia.
+- Velocidade (GTX 1060, CACHE=1024): ~17 tokens/s de geração, ~185 tokens/s de leitura de prompt. No chat dos livros (prompt de 5 a 7 mil tokens): primeiro texto em ~45 s, resposta inteira em ~90 s. O `qwen3:4b-instruct` respondia em 15 s, mas o Qwen4 segue melhor as regras de citação.
+- Caddy: site `qwen4.local` com `flush_interval -1` e `/estado/qwen4` → `/health` para o cartão do painel. Nome por `lampiao-nome@qwen4`, interruptor no webhook e no polkit como os outros.
+- Ollama: `systemctl --user disable --now ollama`; os modelos continuam em `~/.ollama`. Os apelidos `local`/`local-fast` do Hermes apontam para ele e ficam sem resposta.
+
+### Chat do painel: RAG direto na IA local
 
 Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o prompt do Hermes tem cerca de 15 mil tokens e, num modelo local com contexto de 4096, chega truncado e entra em loop de chamadas de ferramenta (43 a 65 s por chamada no `qwen3:8b`). O [`ferramentas/lampiao-chat`](../ferramentas/lampiao-chat) faz o RAG ele mesmo, e o modelo só lê e resume, sem ferramentas:
 
 1. `conhecimento.buscar()` acha os 5 trechos mais próximos da última pergunta (a mesma busca do servidor MCP). A pergunta anterior entra somando o vetor dela com peso 0,6 (`Q2 + 0,6·Q1`): "e quanto tempo leva?" ainda acha o assunto e, na troca de assunto, a anterior não toma a busca (na amostra, 47% das vagas do top-5 vinham do assunto antigo juntando o texto das duas perguntas, 9% somando os vetores).
 2. `conhecimento.ampliar()` junta cada trecho aos vizinhos da mesma página, tirando a sobreposição de 100 caracteres. Trecho que já entrou no bloco de outro não ganha bloco próprio, então o modelo não lê o mesmo texto duas vezes. Cada bloco tem cerca de 1.500 caracteres. Um trecho de 500 caracteres sozinho costuma cortar a receita no meio, e o modelo completa o que falta inventando.
-3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com contexto de 8192 tokens e temperatura 0,2. As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
-4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para o Ollama, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
+3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com temperatura 0,2 e `reasoning_effort: off` (sem a fase de pensar); o contexto de 16k é o do `lampiao-qwen4` (era 8192 no Ollama). As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
+4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para a IA, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
 5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
 
 Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra os trechos: "Como fazer iogurte em casa?" e "Como purificar água para beber?" saíram sem número inventado, com o primeiro texto em cerca de 6 s e a resposta inteira em 35 a 55 s.
@@ -419,10 +430,10 @@ Modelo padrão trocado em 07/11/2026: o `qwen3:8b` não cabe na GPU (23 de 37 ca
 
 Integração ao painel (03/11/2026), instalada por `/mnt/dados/Hermes/lampiao/chat.sh`:
 
-- Serviço [`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service): roda como `lampiao` em `127.0.0.1:8090`, sem `[Install]`, puxado pelo `Wants=` do `lampiao-leve.target` (`PartOf=` para parar junto). Sistema de arquivos só leitura, sem capabilities, `HF_HUB_OFFLINE=1` e `IPAddressAllow=localhost`: só recebe do Caddy e só fala com o Ollama. Fica no modo leve porque não usa GPU; com o Ollama desligado, responde "A IA está desligada" em vez de cair.
+- Serviço [`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service): roda como `lampiao` em `127.0.0.1:8090`, sem `[Install]`, puxado pelo `Wants=` do `lampiao-leve.target` (`PartOf=` para parar junto). Sistema de arquivos só leitura, sem capabilities, `HF_HUB_OFFLINE=1` e `IPAddressAllow=localhost`: só recebe do Caddy e só fala com a IA local (`LAMPIAO_IA`, padrão `127.0.0.1:8094`, API OpenAI do llama-server desde 10/12/2026). Fica no modo leve porque não usa GPU; com a IA desligada, responde "A IA está desligada" em vez de cair, e "carregando" enquanto ela sobe.
 - Caddy: `handle /chat/api/*` com `reverse_proxy 127.0.0.1:8090` e `flush_interval -1`, para o texto chegar ao navegador enquanto é gerado, sem buffer.
 - Página [`painel/chat/`](../painel/chat/): HTML e JS próprios, sem biblioteca, dentro da CSP do painel. Lê a resposta em JSON por linha (`fontes`, depois `texto`, por fim `fim`), mostra o texto enquanto chega e as fontes como lista recolhível (`livro, p. página`, numeradas como os `[n]`). Botão Parar cancela a resposta. O histórico fica só na memória da página: recarregar apaga, e nada da conversa é gravado no PC. Vão no máximo 11 mensagens, sempre começando numa pergunta. Troca que deu erro não entra no histórico, e a pergunta volta para o campo.
-- Seletor de modelo: a lista vem de `/chat/api/modelos`; a escolha fica no `localStorage` do navegador (chave `lampiao.chat.modelo`, só o nome do modelo, nada da conversa) e volta ao padrão quando o modelo some do Ollama.
+- Seletor de modelo: a lista vem de `/chat/api/modelos`; a escolha fica no `localStorage` do navegador (chave `lampiao.chat.modelo`, só o nome do modelo, nada da conversa) e volta ao padrão quando o modelo some da IA.
 - O painel mostra o cartão "Perguntar aos livros" com status pela rota `/chat/api/modelos`.
 - Medido em 03/11/2026 pelo Caddy, no navegador, com `qwen3:8b`: primeiro texto em cerca de 10 s e resposta em 16 s para "Como ferver água para beber?". Na continuação "quanto tempo dura a água fervida guardada?", respondeu que os livros não trazem a informação.
 
