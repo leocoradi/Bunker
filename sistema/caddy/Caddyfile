@@ -69,6 +69,10 @@ lampiao.local, <IP> {
 		rewrite * /
 		reverse_proxy 127.0.0.1:8092
 	}
+	handle /estado/qwen4 {
+		rewrite * /health
+		reverse_proxy 127.0.0.1:8094
+	}
 	handle /estado/mango {
 		rewrite * /
 		reverse_proxy 127.0.0.1:8787 {
@@ -131,4 +135,12 @@ lampiao.local, <IP> {
 mango.local {
 	import app
 	reverse_proxy 127.0.0.1:8787
+}
+
+# Qwen4: chat próprio do llama-server e API OpenAI na rede da casa. Respostas em streaming.
+qwen4.local {
+	import app
+	reverse_proxy 127.0.0.1:8094 {
+		flush_interval -1
+	}
 }

@@ -1,5 +1,5 @@
 #!/opt/lampiao/venv/bin/python3
-"""Chat do Lampião: pergunta aos livros, resposta do Ollama local.
+"""Chat do Lampião: pergunta aos livros, resposta da IA local (llama-server do Qwen4, API OpenAI).
 
 O próprio serviço busca os trechos na base de conhecimento e entrega ao modelo;
 o modelo só lê e resume, sem chamar ferramentas. Funciona sem internet.
@@ -22,9 +22,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import conhecimento as c
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
-OLLAMA = os.environ.get("LAMPIAO_OLLAMA", "http://127.0.0.1:11434")
-MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen3:4b-instruct-2507-q4_K_M")
-CONTEXTO = 8192        # tokens; cabe na GPU de 6 GB e sobra para trechos, histórico e resposta
+IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto de 16k definido lá
+MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
 TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
 TEXTO_MAX = 4000       # caracteres por mensagem
@@ -42,7 +41,7 @@ Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar 
 
 Trechos:
 {trechos}"""
-# Modelos pequenos seguem melhor a última instrução; vai só para o Ollama, não para o histórico.
+# Modelos seguem melhor a última instrução; vai só para a IA, não para o histórico.
 LEMBRETE = "\n\n(Responda só com o que está escrito nos trechos. Se faltar um passo ou número, diga que os livros não trazem.)"
 
 
@@ -52,30 +51,26 @@ class ErroPedido(Exception):
         self.status = status
 
 
-def ollama(caminho, corpo=None, tempo=10):
+def ia(caminho, corpo=None, tempo=10):
     pedido = urllib.request.Request(
-        OLLAMA + caminho,
+        IA + caminho,
         data=None if corpo is None else json.dumps(corpo).encode(),
         headers={"Content-Type": "application/json"},
     )
     try:
         return urllib.request.urlopen(pedido, timeout=tempo)
+    except urllib.error.HTTPError as e:
+        if e.code == HTTPStatus.SERVICE_UNAVAILABLE:  # llama-server responde 503 enquanto carrega o modelo
+            raise ErroPedido(e.code, "A IA está carregando (leva uns minutos depois de ligar). Tente de novo já já.") from e
+        raise ErroPedido(HTTPStatus.BAD_GATEWAY, f"A IA recusou o pedido ({e.code}).") from e
     except (urllib.error.URLError, OSError) as e:
-        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada. Ligue o Ollama e tente de novo.") from e
+        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada. Ligue o Qwen4 no painel e tente de novo.") from e
 
 
 def modelos():
-    """Modelos de conversa instalados que respondem sem pensar antes (os que só pensam demoram demais nesta GPU)."""
-    with ollama("/api/tags") as r:
-        nomes = sorted(m["name"] for m in json.load(r).get("models", []))
-    aptos = []
-    for nome in nomes:
-        with ollama("/api/show", {"model": nome}) as r:
-            info = json.load(r)
-        so_pensa = info.get("thinking", {}).get("values") == [True]
-        if "completion" in info.get("capabilities", []) and not so_pensa:
-            aptos.append(nome)
-    return aptos
+    """Modelos que o servidor da IA carregou (o llama-server serve um só, pelo --alias)."""
+    with ia("/v1/models") as r:
+        return sorted(m["id"] for m in json.load(r).get("data", []))
 
 
 def ler_pedido(corpo):
@@ -126,7 +121,7 @@ class Chat(BaseHTTPRequestHandler):
         except ErroPedido as e:
             return self.json(e.status, {"erro": str(e)})
         if not lista:
-            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": "Nenhum modelo de conversa instalado no Ollama."})
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": "Nenhum modelo de conversa carregado na IA."})
         self.json(HTTPStatus.OK, {"modelos": lista, "padrao": MODELO_PADRAO if MODELO_PADRAO in lista else lista[0]})
 
     def do_POST(self):
@@ -174,25 +169,29 @@ class Chat(BaseHTTPRequestHandler):
 
         try:
             enviar({"fontes": fontes})
-            corpo = {"model": modelo, "messages": conversa, "stream": True, "think": False,
-                     "options": {"num_ctx": CONTEXTO, "temperature": 0.2}}
-            with ollama("/api/chat", corpo, tempo=300) as r:
-                for linha in r:
-                    pedaco = json.loads(linha)
+            # reasoning_effort off: responde direto, sem a fase de pensar (que gastaria minutos nesta GPU).
+            corpo = {"model": modelo, "messages": conversa, "stream": True, "reasoning_effort": "off",
+                     "temperature": 0.2}
+            with ia("/v1/chat/completions", corpo, tempo=300) as r:
+                for linha in r:  # SSE: "data: {...}", por fim "data: [DONE]"
+                    if not linha.startswith(b"data: "):
+                        continue
+                    if linha.strip() == b"data: [DONE]":
+                        return enviar({"fim": True})
+                    pedaco = json.loads(linha[6:])
                     if "error" in pedaco:
-                        return enviar({"erro": f"O modelo falhou: {pedaco['error']}"})
-                    texto = pedaco.get("message", {}).get("content", "")
+                        erro = pedaco["error"]
+                        return enviar({"erro": f"O modelo falhou: {erro.get('message', erro) if isinstance(erro, dict) else erro}"})
+                    texto = (pedaco.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
                     if texto:
                         enviar({"texto": texto})
-                    if pedaco.get("done"):
-                        return enviar({"fim": True})
             enviar({"erro": "A resposta do modelo parou no meio."})
         except (BrokenPipeError, ConnectionResetError):
-            pass  # o navegador cancelou; fechar a conexão com o Ollama interrompe a geração
+            pass  # o navegador cancelou; fechar a conexão com a IA interrompe a geração
         except ErroPedido as e:
             enviar({"erro": str(e)})
         except (OSError, ValueError) as e:
-            print(f"lampiao-chat: falha falando com o Ollama: {e!r}", file=sys.stderr, flush=True)
+            print(f"lampiao-chat: falha falando com a IA: {e!r}", file=sys.stderr, flush=True)
             try:
                 enviar({"erro": "A conversa com o modelo caiu. Tente de novo."})
             except OSError:
