@@ -84,7 +84,8 @@ def abrir_banco(escrita=False):
     if modelo != MODELO:
         con.close()
         raise Erro(f"O índice foi feito com o modelo '{modelo}', não com '{MODELO}'. "
-                   f"Apague {BANCO} e rode lampiao-indexar de novo.")
+                   "O índice está sendo convertido para o modelo novo (lampiao-reembutir); "
+                   "veja docs/arquitetura.md. Não apague o índice.")
     return con
 
 
