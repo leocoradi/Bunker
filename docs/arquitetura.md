@@ -145,6 +145,28 @@ Desde 11/12/2026 nada do Lampião sobe no boot: liga quando o ícone é clicado 
   - Cabeçalhos: `X-Content-Type-Options`, `Referrer-Policy` e, no painel, uma `Content-Security-Policy` que só aceita arquivos da própria origem.
 - Nome na rede: `lampiao.local` via mDNS, publicado por [`lampiao-mdns.service`](../sistema/systemd/lampiao-mdns.service) (`avahi-publish --address`), sem mudar o nome do PC. O IP fixo (`192.168.0.11`) é a alternativa para aparelhos sem mDNS e está escrito no Caddyfile e na unidade; mudou o IP, muda nos dois. Sem acesso ao roteador, o IP é fixado no próprio PC pelo NetworkManager (decidido em 28/10/2026): `nmcli con mod "Conexão cabeada 1" ipv4.method manual ipv4.addresses 192.168.0.11/24 ipv4.gateway 192.168.0.1 ipv4.dns 192.168.0.1`. Risco aceito: o roteador pode entregar o mesmo IP a outro aparelho, já que não sabe da fixação.
 - `lampiao.local` no próprio PC: `mdns_minimal [NOTFOUND=return]` antes de `resolve` em `/etc/nsswitch.conf` (pacote `nss-mdns`) e `MulticastDNS=no` em `/etc/systemd/resolved.conf.d/lampiao-sem-mdns.conf`, para o systemd-resolved não disputar a porta 5353 com o Avahi.
+
+### Funcionar sem rede nenhuma (offline)
+
+Requisito: o PC abre o Lampião com roteador, cabo e wifi desligados. Medido em 11/12/2026 com `unshare -rnm` (namespace só com `lo`, `/etc/hosts` e `nsswitch.conf` trocados por cópias, sem resolved nem avahi, Caddy com o `Caddyfile` do repositório, Brave headless):
+
+| | Antes | Depois |
+|---|---|---|
+| `getent hosts lampiao.local` | falha | `127.0.0.1` |
+| `https://lampiao.local/` no Caddy | sem resposta (nome não resolve) | 200 |
+| `/controle/pode` | sem resposta | 204 (cliente é `127.0.0.1`) |
+| Certificado `tls internal` | — | válido para `lampiao.local` (CA do Caddy, `ssl_verify_result=0`) |
+| Brave abre `https://lampiao.local/` | falha | abre |
+
+Causa: o nome só existia por mDNS (`avahi-publish` ligado ao IP `192.168.0.11`); sem rede o PC perde o IP e o Avahi não tem interface. O Caddy não estava amarrado ao IP: escuta em todas as interfaces, e `default_sni`/blocos com `192.168.0.11` são só texto para o certificado (emitido sem rede). Ele sobe e responde em `127.0.0.1` sem mudança.
+
+Correção (script `/mnt/hd/Hermes/lampiao/offline.sh`, fora do repositório, com backup `*.lampiao-antes` e `desfazer`):
+
+- `/etc/hosts`: `127.0.0.1 lampiao.local qwen4.local 5etools.local 5etools-2014.local mango.local`, num bloco marcado `lampiao-offline`. App novo com nome próprio: acrescentar o nome aí.
+- `/etc/nsswitch.conf`: `files` passa para logo depois de `mymachines`, antes de `mdns_minimal`: `hosts: mymachines files mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] myhostname dns`. Sem isso o `hosts` nunca é consultado para `.local`.
+- Os celulares não mudam: perguntam por mDNS ao Avahi, que publica `lampiao.local` → `192.168.0.11` (`lampiao-mdns` e `lampiao-nome@`) e não lê `/etc/hosts`. O `/controle` continua só no PC.
+- `lampiao-abrir` só teve o comentário ajustado: o `curl` já resolve na hora pelo `hosts`.
+- Não medido: o `avahi-publish` com o PC sem interface (o `lampiao-mdns` entra por `Wants=` do alvo, então falhar não derruba o resto; `Restart=on-failure` tenta de novo). Não afeta o uso no PC. `caddy`, `lampiao-mango` e `lampiao-qwen4` têm `After/Wants=network-online.target`: no boot sem rede, isso pode atrasar a subida até o tempo-limite do `NetworkManager-wait-online` (cerca de 1 min), sem impedir.
 - Certificado raiz por aparelho: no Brave/Chromium do Linux vai no banco do usuário, não no do sistema (`certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Lampião" -i lampiao-ca.crt` e reabrir o navegador). No Android vai como "Certificado CA" em Configurações → Segurança → Criptografia e credenciais; o Brave aceita CAs de usuário.
 - Firewall: só as portas 80 e 443 abertas, e só para a faixa da rede local (`ufw allow from 192.168.0.0/24 to any port 80,443 proto tcp`; o ufw é o firewall ativo no CachyOS). Ollama, o painel do Hermes e as portas internas ficam fechados e escutam só em `127.0.0.1`. O Caddy também corta conexões de fora de `192.168.0.0/24`, como segunda barreira.
 - Biblioteca: [`lampiao-kiwix.service`](../sistema/systemd/lampiao-kiwix.service) roda `kiwix-serve` como `lampiao` em `127.0.0.1:8081` com `--urlRootLocation=/biblioteca`, lendo `/srv/lampiao/biblioteca/biblioteca.xml` (montado com `kiwix-manage`) e relendo o arquivo quando ele muda (`--monitorLibrary`). Sistema de arquivos só leitura e o restante do endurecimento do systemd. `RestrictAddressFamilies` precisa incluir `AF_NETLINK`: o kiwix-serve usa `getifaddrs` para conferir o `--address` e, sem isso, sai com "IP address is not available".

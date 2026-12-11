@@ -22,7 +22,7 @@ fi
 # Caddy, biblioteca, chat e apps sobem em 1 a 2 s; a IA lê 17 GB do disco e fica em segundo plano.
 systemctl --no-ask-password start lampiao-leve.target || falhou "Não deu para ligar o Lampião. Veja: systemctl status lampiao-leve.target"
 systemctl --no-ask-password start --no-block lampiao-qwen4.service || falhou "Não deu para ligar a IA."
-# O nome lampiao.local leva cerca de 1 s para ser anunciado na rede (mDNS): espera até 5 s antes de abrir.
+# No PC o nome vem do /etc/hosts (127.0.0.1), então funciona sem rede; o Caddy leva 1 a 2 s para responder: espera até 5 s antes de abrir.
 for _ in $(seq 20); do
 	curl -fsk -o /dev/null --max-time 1 https://lampiao.local/ && break
 	sleep 0.25
