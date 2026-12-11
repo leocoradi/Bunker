@@ -1,17 +1,17 @@
 """Gera respostas com variações de prompt/trechos/raciocínio e guarda tudo para julgar.
 
 uso: python3 gerar.py <config> <ids separados por vírgula>
-config: atual5 | enxuto5 | enxuto8 | atual8 | enxuto8_pensa
+config: atual5 | atual8 | atual8_pensa | enxuto5 | enxuto8 | enxuto8_pensa
+atual* usa o SISTEMA, o LEMBRETE e a montagem (montar_conversa) do lampiao-chat deste repositório.
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rag import AQUI, S, SISTEMA_ATUAL, LEMBRETE_ATUAL, SISTEMA_ENXUTO, recuperar, montar
+from rag import AQUI, S, SISTEMA_ATUAL, LEMBRETE_ATUAL, SISTEMA_ENXUTO, chat_atual, recuperar, montar
 from ia import chat, resumo
 
 CONFIGS = {
     "atual5": (SISTEMA_ATUAL, LEMBRETE_ATUAL, 5, "off"),
     "atual8": (SISTEMA_ATUAL, LEMBRETE_ATUAL, 8, "off"),
-    "atual8_semlembrete": (SISTEMA_ATUAL, "", 8, "off"),
     "atual8_pensa": (SISTEMA_ATUAL, LEMBRETE_ATUAL, 8, "low"),
     "enxuto5": (SISTEMA_ENXUTO, "", 5, "off"),
     "enxuto8": (SISTEMA_ENXUTO, "", 8, "off"),
@@ -32,7 +32,10 @@ for id_ in ids:
         anteriores = [m["content"] for m in historico if m["role"] == "user"]
         linhas = recuperar([q], n=n, anterior=anteriores[-1] if anteriores else None)
         fontes, partes, sis = montar(linhas, sistema)
-        msgs = [{"role": "system", "content": sis}] + historico + [{"role": "user", "content": q + lembrete}]
+        if sistema is SISTEMA_ATUAL:  # formato do chat: trechos na última mensagem do usuário
+            msgs = chat_atual.montar_conversa(historico + [{"role": "user", "content": q}], partes)
+        else:
+            msgs = [{"role": "system", "content": sis}] + historico + [{"role": "user", "content": q + lembrete}]
         r = chat(msgs, raciocinio=pensa, max_tokens=4000 if pensa != "off" else 1500)
         m = r["choices"][0]["message"]
         texto = m.get("content") or ""

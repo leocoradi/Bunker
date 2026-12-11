@@ -24,25 +24,32 @@ import conhecimento as c
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
 IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto de 16k definido lá
 MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
-TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
+TRECHOS = 8            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
 TEXTO_MAX = 4000       # caracteres por mensagem
 CORPO_MAX = 64 * 1024  # bytes do pedido
 
 SISTEMA = """Você é o assistente do Lampião, um acervo offline para tempos sem internet.
 Responda em português do Brasil, de forma direta e prática, em passos quando for um procedimento.
-Use só o que está escrito nos trechos de livros abaixo, mesmo que estejam em inglês.
+Use só o que está escrito nos trechos de livros que vêm na última mensagem do usuário, mesmo que estejam em inglês.
 Depois de cada informação, cite o trecho de onde ela saiu no formato [n]. Só cite [n] se a informação estiver escrita naquele trecho.
 Nunca invente números, temperaturas, doses, medidas ou tempos. Se o trecho não tiver o número, diga que os livros não dizem.
 Se os trechos não responderem à pergunta, diga que não encontrou isso nos livros do Lampião.
-Se um trecho estiver cortado ou com tabela embaralhada, não monte a quantidade: diga que está incompleto e indique o livro e a página.
+Tabelas aparecem achatadas em linha: só use um valor se der para ligar cada quantidade à sua linha sem dúvida; se não der, diga que a tabela está confusa e indique o livro e a página.
+Use os termos do Brasil (água sanitária, curativo), mesmo que o trecho use termos de Portugal.
 Não confunda o preparo de uma solução concentrada com a dose de uso.
-Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar atendimento quando for possível.
-
-Trechos:
-{trechos}"""
-# Modelos seguem melhor a última instrução; vai só para a IA, não para o histórico.
+Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar atendimento quando for possível."""
+# Os trechos mudam a cada pergunta e vão na última mensagem do usuário, não no SISTEMA: assim o SISTEMA e o
+# histórico formam um prefixo igual de uma volta para outra e o llama-server reaproveita o cache de prompt.
+# Modelos seguem melhor a última instrução; o LEMBRETE vai só para a IA, não para o histórico.
 LEMBRETE = "\n\n(Responda só com o que está escrito nos trechos. Se faltar um passo ou número, diga que os livros não trazem.)"
+
+
+def montar_conversa(mensagens, partes):
+    """SISTEMA fixo + histórico + última pergunta com os trechos antes dela e o LEMBRETE depois."""
+    trechos = "\n\n".join(partes) or "(nenhum trecho encontrado)"
+    ultima = f"Trechos:\n{trechos}\n\nPergunta: {mensagens[-1]['content']}{LEMBRETE}"
+    return [{"role": "system", "content": SISTEMA}] + mensagens[:-1] + [{**mensagens[-1], "content": ultima}]
 
 
 class ErroPedido(Exception):
@@ -154,8 +161,7 @@ class Chat(BaseHTTPRequestHandler):
             titulo, tema, pagina = dados[id_]
             fontes.append({"n": n, "livro": titulo, "tema": tema, "pagina": pagina})
             partes.append(f"[{n}] {titulo}, p. {pagina}\n{texto}")
-        conversa = [{"role": "system", "content": SISTEMA.format(trechos="\n\n".join(partes) or "(nenhum trecho encontrado)")}]
-        conversa += mensagens[:-1] + [{**mensagens[-1], "content": mensagens[-1]["content"] + LEMBRETE}]
+        conversa = montar_conversa(mensagens, partes)
 
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")

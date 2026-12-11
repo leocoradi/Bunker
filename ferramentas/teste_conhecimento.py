@@ -197,5 +197,22 @@ class TesteConhecimento(unittest.TestCase):
         self.assertEqual(c.buscar("sangramento", limite=2), c.buscar("sangramento", limite=2, anterior=None))
 
 
+class ConversaDoChat(unittest.TestCase):
+    def test_trechos_na_ultima_mensagem_e_prefixo_estavel(self):
+        sys.path.insert(0, str(PASTA))
+        spec = importlib.util.spec_from_loader("chat_teste", SourceFileLoader("chat_teste", str(PASTA / "lampiao-chat")))
+        chat = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(chat)
+        hist = [{"role": "user", "content": "P1"}, {"role": "assistant", "content": "R1"}]
+        a = chat.montar_conversa(hist + [{"role": "user", "content": "P2"}], ["[1] Livro, p. 3\nA"])
+        b = chat.montar_conversa(hist + [{"role": "user", "content": "P2"}], ["[1] Outro, p. 9\nB"])
+        self.assertEqual(a[:-1], b[:-1])  # SISTEMA e histórico não dependem dos trechos
+        self.assertNotIn("[1]", a[0]["content"])
+        ultima = a[-1]["content"]
+        self.assertTrue(ultima.index("[1] Livro") < ultima.index("Pergunta: P2") < ultima.index(chat.LEMBRETE.strip()))
+        self.assertEqual(chat.montar_conversa([{"role": "user", "content": "P"}], [])[-1]["content"].count("(nenhum trecho encontrado)"), 1)
+        self.assertEqual(chat.TRECHOS, 8)
+
+
 if __name__ == "__main__":
     unittest.main()
