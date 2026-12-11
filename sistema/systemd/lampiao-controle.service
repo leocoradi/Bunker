@@ -7,7 +7,7 @@ PartOf=lampiao-leve.target
 [Service]
 User=lampiao
 Group=lampiao
-# Só dois ganchos (ligar/desligar) e só os serviços da lista; o polkit autoriza a mesma lista.
+# Só quatro ganchos (ligar, desligar, estado, desligar-tudo) e só os serviços da lista; o polkit autoriza a mesma lista.
 # O Caddy só repassa pedidos do próprio PC, vindos da página do painel.
 ExecStart=/usr/bin/webhook -hooks /etc/lampiao/controle-hooks.json -ip 127.0.0.1 -port 8093 -urlprefix controle -nopanic
 Restart=on-failure
