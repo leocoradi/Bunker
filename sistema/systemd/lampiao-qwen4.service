@@ -14,8 +14,9 @@ StartLimitBurst=3
 User=leocoradi
 Group=leocoradi
 WorkingDirectory=/mnt/hd/Hermes/qwen4
+# Sem [Install]: não sobe no boot. Liga pelo ícone do Lampião (lampiao-abrir) ou pelo interruptor do painel.
 # qwen4.sh lê o modelo inteiro para o cache (5–7 min no 1º início após o boot) e faz exec do llama-server.
-# Enquanto carrega, /health responde 503 e o chat avisa "carregando".
+# Enquanto lê, a porta 8094 fica fechada (painel: Parado); depois o llama-server sobe em ~4 s (/health 503, chat "carregando").
 # CACHE=1024 (não 1536): com navegadores abertos o desktop chega a 1,4 GB de VRAM e 1536 estoura (~1 t/s a menos).
 Environment=PORT=8094 CACHE=1024
 ExecStart=/mnt/hd/Hermes/qwen4/qwen4.sh server --alias qwen4
@@ -46,7 +47,3 @@ ProtectKernelModules=yes
 ProtectKernelTunables=yes
 SystemCallArchitectures=native
 UMask=0077
-
-[Install]
-# Substitui o Ollama, que subia no boot. Desligar pelo painel (interruptor) ou com systemctl disable.
-WantedBy=multi-user.target
