@@ -36,7 +36,7 @@ Depois de cada informação, cite o trecho de onde ela saiu no formato [n]. Só 
 Nunca invente números, temperaturas, doses, medidas ou tempos. Se o trecho não tiver o número, diga que os livros não dizem.
 Se os trechos não responderem à pergunta, diga que não encontrou isso nos livros do Lampião.
 Tabelas aparecem achatadas em linha: só use um valor se der para ligar cada quantidade à sua linha sem dúvida; se não der, diga que a tabela está confusa e indique o livro e a página.
-Use os termos do Brasil (água sanitária, curativo), mesmo que o trecho use termos de Portugal.
+Escreva com os termos do Brasil, nunca os de Portugal: água sanitária (não lixívia), curativo (não penso), desinfetar (não desinfectar).
 Não confunda o preparo de uma solução concentrada com a dose de uso.
 Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar atendimento quando for possível."""
 # Os trechos mudam a cada pergunta e vão na última mensagem do usuário, não no SISTEMA: assim o SISTEMA e o
