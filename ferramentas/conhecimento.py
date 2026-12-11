@@ -84,8 +84,8 @@ def abrir_banco(escrita=False):
     if modelo != MODELO:
         con.close()
         raise Erro(f"O índice foi feito com o modelo '{modelo}', não com '{MODELO}'. "
-                   "O índice está sendo convertido para o modelo novo (lampiao-reembutir); "
-                   "veja docs/arquitetura.md. Não apague o índice.")
+                   "Para converter sem perder o índice, siga 'Troca para o EmbeddingGemma' "
+                   "em docs/arquitetura.md (lampiao-reembutir).")
     return con
 
 
