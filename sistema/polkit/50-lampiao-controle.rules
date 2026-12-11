@@ -1,8 +1,16 @@
-// Lampião: o painel (lampiao-controle.service, usuário lampiao) liga e desliga só estes serviços.
-// Instalar em /etc/polkit-1/rules.d/. A mesma lista está em sistema/controle/hooks.json.
+// Lampião: quem pode ligar e desligar os serviços sem senha. Instalar em /etc/polkit-1/rules.d/.
+// - Painel (lampiao-controle.service, usuário lampiao): interruptores (mesma lista de sistema/controle/hooks.json)
+//   e o botão "Desligar o Lampião", que só desliga.
+// - Ícone do Lampião (ferramentas/lampiao-abrir): quem está sentado no PC, admin (wheel), liga e desliga tudo.
 polkit.addRule(function (action, subject) {
-  if (action.id !== "org.freedesktop.systemd1.manage-units" || subject.user !== "lampiao") return;
-  var unidades = ["lampiao-5etools.service", "lampiao-mango.service", "lampiao-kiwix.service", "lampiao-chat.service", "lampiao-qwen4.service"];
+  if (action.id !== "org.freedesktop.systemd1.manage-units") return;
   var verbo = action.lookup("verb");
-  if (unidades.indexOf(action.lookup("unit")) >= 0 && (verbo === "start" || verbo === "stop")) return polkit.Result.YES;
+  if (verbo !== "start" && verbo !== "stop") return;
+  var unidade = action.lookup("unit");
+  var interruptores = ["lampiao-5etools.service", "lampiao-mango.service", "lampiao-kiwix.service", "lampiao-chat.service", "lampiao-qwen4.service"];
+  var tudo = ["lampiao-leve.target", "caddy.service"];
+  var naLista = interruptores.indexOf(unidade) >= 0;
+  var noTudo = tudo.indexOf(unidade) >= 0;
+  if (subject.user === "lampiao" && (naLista || (verbo === "stop" && noTudo))) return polkit.Result.YES;
+  if (subject.local && subject.active && subject.isInGroup("wheel") && (naLista || noTudo)) return polkit.Result.YES;
 });

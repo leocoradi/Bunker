@@ -108,19 +108,38 @@ async function montar() {
   }
   const cartoes = validos.map(cartao);
   lista.replaceChildren(...cartoes.map(c => c.li));
-  await Promise.all(cartoes.map(conferir));
-  const comChave = cartoes.filter(c => c.chave);
-  if (comChave.length === 0) return;
-  let pode = false;
-  try { pode = (await fetch("/controle/pode", { cache: "no-store" })).ok; } catch { /* sem controle */ }
-  for (const c of comChave) {
-    if (pode) {
+  // Pergunta ao mesmo tempo que confere os cartões: cada interruptor ativa assim que o seu cartão responde.
+  const pode = fetch("/controle/pode", { cache: "no-store" }).then(r => r.ok, () => false);
+  pode.then(ok => { if (ok) botaoDesligar(); });
+  await Promise.all(cartoes.map(async c => {
+    await conferir(c);
+    if (!c.chave) return;
+    if (await pode) {
       c.chave.disabled = false;
-      c.chave.addEventListener("click", () => alternar(c, comChave));
+      c.chave.addEventListener("click", () => alternar(c, cartoes.filter(o => o.chave)));
     } else {
       c.chave.title = "Liga e desliga só no PC do Lampião.";
     }
-  }
+  }));
+}
+
+// Desliga o Lampião inteiro (serviços, IA e Caddy). Para ligar de novo, o ícone do Lampião no PC.
+function botaoDesligar() {
+  const botao = document.getElementById("desligar-tudo");
+  const aviso = document.getElementById("desligar-aviso");
+  botao.hidden = false;
+  botao.addEventListener("click", async () => {
+    botao.disabled = true;
+    aviso.textContent = "Desligando.";
+    try {
+      const r = await fetch("/controle/desligar-tudo", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(r.status);
+      aviso.textContent = "Lampião desligado. Para ligar de novo, clique no ícone do Lampião.";
+    } catch {
+      aviso.textContent = "Não deu para desligar. Tente de novo.";
+      botao.disabled = false;
+    }
+  });
 }
 
 montar();
