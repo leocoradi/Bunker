@@ -98,6 +98,21 @@
     "trigger-rule-mismatch-http-response-code": 400
   },
   {
+    "id": "ligar-tudo",
+    "execute-command": "/opt/lampiao/ferramentas/lampiao-abrir",
+    "http-methods": [
+      "POST"
+    ],
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": true,
+    "pass-arguments-to-command": [
+      {
+        "source": "string",
+        "name": "ligar"
+      }
+    ]
+  },
+  {
     "id": "desligar-tudo",
     "execute-command": "/opt/lampiao/ferramentas/lampiao-abrir",
     "http-methods": [

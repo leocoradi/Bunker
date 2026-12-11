@@ -120,8 +120,10 @@ lampiao.local, 192.168.0.11 {
 		file_server
 	}
 
-	# Painel estático.
+	# Painel estático. no-cache: o navegador guarda a cópia mas pergunta (ETag) a cada abertura; sem isso,
+	# o Brave segue usando um painel.js velho por dias (sem os botões novos) pela regra de cache por Last-Modified.
 	handle {
+		header Cache-Control no-cache
 		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 		root * /srv/lampiao/painel
 		file_server

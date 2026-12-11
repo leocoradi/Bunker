@@ -2,6 +2,7 @@
 # Ícone do Lampião: liga só a base (Caddy, nomes na rede e o controle do painel) e abre o painel.
 # Biblioteca, chat, 5eTools, Mangá e IA ficam como estão; o painel mostra o que está ligado e os interruptores ligam o resto.
 # Uso: lampiao-abrir           liga a base e abre o painel
+#      lampiao-abrir ligar     liga também biblioteca, chat, apps, Mangá e IA (botão "Ligar tudo" do painel)
 #      lampiao-abrir desligar  desliga tudo (serviços, IA e Caddy)
 # Sem senha pela regra do polkit (sistema/polkit/50-lampiao-controle.rules).
 set -uo pipefail
@@ -10,8 +11,17 @@ set -uo pipefail
 # O alvo puxa o Caddy (Wants=); para desligar, o Caddy precisa ser citado, e o alvo vai por último
 # porque leva junto (PartOf=) os serviços e o lampiao-controle, que roda este script quando o pedido vem do painel.
 DESLIGAR=(lampiao-qwen4.service caddy.service lampiao-leve.target)
+# Os interruptores do painel (mesma lista do polkit e do hooks.json). A IA vai por último e sem esperar: lê 17 GB do disco.
+LIGAR=(lampiao-kiwix.service lampiao-chat.service lampiao-5etools.service lampiao-mango.service lampiao-qwen4.service)
 
 falhou() { notify-send -a Lampião "Lampião" "$1" 2>/dev/null || echo "$1" >&2; }
+
+# "Ligar tudo" do painel: só os interruptores; a base já está de pé (é ela que serve o painel). Roda como o usuário lampiao.
+if [ "${1:-}" = ligar ]; then
+	erro=0
+	for u in "${LIGAR[@]}"; do systemctl --no-ask-password --no-block start "$u" || erro=1; done
+	exit "$erro"
+fi
 
 if [ "${1:-}" = desligar ]; then
 	erro=0
