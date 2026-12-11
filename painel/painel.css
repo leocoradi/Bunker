@@ -75,7 +75,8 @@ a:focus-visible, summary:focus-visible {
   border: 1px solid var(--tinta-suave);
 }
 .servico[data-estado="funcionando"] .estado::before { background: var(--chama); border-color: var(--chama); }
-.servico[data-estado="ligando"] .estado::before { border-color: var(--chama); }
+.servico[data-estado="ligando"] .estado::before { border-color: var(--chama-texto); }
+.servico[data-estado="semresposta"] .estado::before { border-color: var(--chama-texto); border-style: dashed; }
 .aviso { color: var(--tinta-suave); }
 
 /* Interruptor de ligar/desligar: fica ao lado do cartão, fora do link. */
