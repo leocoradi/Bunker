@@ -51,22 +51,50 @@ async function responde(s) {
   } catch { return false; /* fora do ar ou sem resposta */ }
 }
 
-function mostrar(c, noAr) {
-  c.li.dataset.estado = noAr ? "funcionando" : "parado";
-  c.estado.textContent = noAr ? "Funcionando" : "Parado";
-  if (c.chave) c.chave.setAttribute("aria-checked", String(noAr));
+const nomes = { funcionando: "Funcionando", ligando: "Ligando", parado: "Parado" };
+
+function mostrar(c, estado) {
+  c.li.dataset.estado = estado;
+  c.estado.textContent = nomes[estado];
+  if (c.chave) c.chave.setAttribute("aria-checked", String(estado !== "parado"));
 }
 
-async function conferir(c) {
-  mostrar(c, await responde(c.s));
+// A unidade já subiu (activating/active) mas a checagem ainda não responde: está ligando, não parada.
+async function subindo(unidade) {
+  try {
+    const r = await fetch("/controle/estado?servico=" + encodeURIComponent(unidade), { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    return /^(activating|active)\b/.test(await r.text());
+  } catch { return false; /* sem o gancho (ou fora do PC): fica Parado */ }
+}
+
+async function situacao(c) {
+  if (await responde(c.s)) return "funcionando";
+  return c.chave && (await subindo(c.s.servico)) ? "ligando" : "parado";
 }
 
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
+async function conferir(c) {
+  let e = await situacao(c);
+  mostrar(c, e);
+  if (e !== "ligando" || c.religando) return;
+  // Reconfere sozinho até responder (ou a unidade cair); durante um clique no interruptor, espera.
+  c.religando = true;
+  while (e === "ligando") {
+    await espera(3000);
+    if (c.ocupado) continue;
+    e = await situacao(c);
+    mostrar(c, e);
+  }
+  c.religando = false;
+}
+
 async function alternar(c, cartoes) {
+  if (c.li.dataset.estado === "ligando") return; // ainda subindo: não inverte o pedido
   const ligar = c.chave.getAttribute("aria-checked") !== "true";
   const juntos = cartoes.filter(o => o.s.servico === c.s.servico);
   for (const o of juntos) {
+    o.ocupado = true;
     o.chave.disabled = true;
     o.li.dataset.estado = "conferindo";
     o.estado.textContent = ligar ? "Ligando" : "Desligando";
@@ -79,6 +107,7 @@ async function alternar(c, cartoes) {
   } catch { /* sem resposta */ }
   // O serviço leva alguns segundos para abrir a porta: confere até 20 s.
   for (let i = 0; feito && i < 20 && (await responde(c.s)) !== ligar; i++) await espera(1000);
+  for (const o of juntos) o.ocupado = false;
   await Promise.all(juntos.map(conferir));
   if (!feito) for (const o of juntos) o.estado.textContent += ". Não deu para " + (ligar ? "ligar" : "desligar");
   for (const o of juntos) o.chave.disabled = false;

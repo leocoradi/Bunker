@@ -68,6 +68,36 @@
     "trigger-rule-mismatch-http-response-code": 400
   },
   {
+    "id": "estado",
+    "execute-command": "/usr/bin/systemctl",
+    "http-methods": [
+      "GET"
+    ],
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": true,
+    "pass-arguments-to-command": [
+      {
+        "source": "string",
+        "name": "is-active"
+      },
+      {
+        "source": "url",
+        "name": "servico"
+      }
+    ],
+    "trigger-rule": {
+      "match": {
+        "type": "regex",
+        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
+        "parameter": {
+          "source": "url",
+          "name": "servico"
+        }
+      }
+    },
+    "trigger-rule-mismatch-http-response-code": 400
+  },
+  {
     "id": "desligar-tudo",
     "execute-command": "/opt/lampiao/ferramentas/lampiao-abrir",
     "http-methods": [
