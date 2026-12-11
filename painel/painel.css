@@ -98,6 +98,20 @@ a:focus-visible, summary:focus-visible {
 .chave:disabled { cursor: default; opacity: 0.5; }
 .chave:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
+.desligar { margin: 16px 0 0; color: var(--tinta-suave); }
+.desligar button {
+  padding: 8px 20px;
+  background: var(--superficie-elevada);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-suave);
+  border-radius: 8px;
+  font: 600 16px/24px var(--sans);
+  cursor: pointer;
+}
+.desligar button:hover:enabled { border-color: var(--chama); }
+.desligar button:disabled { cursor: default; opacity: 0.5; }
+.desligar button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
 .primeira-vez {
   margin-top: 32px;
   padding: 16px;
@@ -128,7 +142,7 @@ summary { cursor: pointer; color: var(--chama-texto); }
   color: var(--tinta);
   border: 1px solid var(--linha);
   border-radius: 8px;
-  font: inherit;
+  font: 600 16px/24px var(--sans);
   resize: vertical;
 }
 .pergunta .acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
@@ -142,7 +156,7 @@ summary { cursor: pointer; color: var(--chama-texto); }
   color: var(--tinta);
   border: 1px solid var(--linha);
   border-radius: 8px;
-  font: inherit;
+  font: 600 16px/24px var(--sans);
 }
 .pergunta select:focus-visible, .barra-mapa select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .estado-chat { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Lampião
+Comment=Liga o Lampião e abre o painel
+Exec=/opt/lampiao/ferramentas/lampiao-abrir
+Icon=/opt/lampiao/lampiao-app-icon.svg
+Categories=Utility;
+Actions=desligar;
+
+[Desktop Action desligar]
+Name=Desligar o Lampião
+Exec=/opt/lampiao/ferramentas/lampiao-abrir desligar
