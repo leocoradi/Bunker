@@ -1,13 +1,14 @@
 #!/bin/bash
-# Ícone do Lampião: liga os serviços (quem já está ligado fica como está) e abre o painel.
-# Uso: lampiao-abrir           liga e abre
+# Ícone do Lampião: liga só a base (Caddy, nomes na rede e o controle do painel) e abre o painel.
+# Biblioteca, chat, 5eTools, Mangá e IA ficam como estão; o painel mostra o que está ligado e os interruptores ligam o resto.
+# Uso: lampiao-abrir           liga a base e abre o painel
 #      lampiao-abrir desligar  desliga tudo (serviços, IA e Caddy)
 # Sem senha pela regra do polkit (sistema/polkit/50-lampiao-controle.rules).
 set -uo pipefail
 # Uma unidade por chamada: o systemd 262 nega pelo polkit um systemctl com várias unidades
 # ("Failed to enqueue jobs: Access denied") mesmo quando cada uma sozinha é liberada.
 # O alvo puxa o Caddy (Wants=); para desligar, o Caddy precisa ser citado, e o alvo vai por último
-# porque leva junto o lampiao-controle, que roda este script quando o pedido vem do painel.
+# porque leva junto (PartOf=) os serviços e o lampiao-controle, que roda este script quando o pedido vem do painel.
 DESLIGAR=(lampiao-qwen4.service caddy.service lampiao-leve.target)
 
 falhou() { notify-send -a Lampião "Lampião" "$1" 2>/dev/null || echo "$1" >&2; }
@@ -19,9 +20,8 @@ if [ "${1:-}" = desligar ]; then
 	exit "$erro"
 fi
 
-# Caddy, biblioteca, chat e apps sobem em 1 a 2 s; a IA lê 17 GB do disco e fica em segundo plano.
+# A base sobe em 1 a 2 s; quem já está ligado fica como está.
 systemctl --no-ask-password start lampiao-leve.target || falhou "Não deu para ligar o Lampião. Veja: systemctl status lampiao-leve.target"
-systemctl --no-ask-password start --no-block lampiao-qwen4.service || falhou "Não deu para ligar a IA."
 # No PC o nome vem do /etc/hosts (127.0.0.1), então funciona sem rede; o Caddy leva 1 a 2 s para responder: espera até 5 s antes de abrir.
 for _ in $(seq 20); do
 	curl -fsk -o /dev/null --max-time 1 https://lampiao.local/ && break
