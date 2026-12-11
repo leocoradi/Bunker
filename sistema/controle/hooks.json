@@ -69,7 +69,7 @@
   },
   {
     "id": "desligar-tudo",
-    "execute-command": "/usr/bin/systemctl",
+    "execute-command": "/opt/lampiao/ferramentas/lampiao-abrir",
     "http-methods": [
       "POST"
     ],
@@ -78,27 +78,7 @@
     "pass-arguments-to-command": [
       {
         "source": "string",
-        "name": "--no-ask-password"
-      },
-      {
-        "source": "string",
-        "name": "--no-block"
-      },
-      {
-        "source": "string",
-        "name": "stop"
-      },
-      {
-        "source": "string",
-        "name": "lampiao-leve.target"
-      },
-      {
-        "source": "string",
-        "name": "lampiao-qwen4.service"
-      },
-      {
-        "source": "string",
-        "name": "caddy.service"
+        "name": "desligar"
       }
     ]
   }

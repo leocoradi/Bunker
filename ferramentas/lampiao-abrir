@@ -4,19 +4,24 @@
 #      lampiao-abrir desligar  desliga tudo (serviços, IA e Caddy)
 # Sem senha pela regra do polkit (sistema/polkit/50-lampiao-controle.rules).
 set -uo pipefail
-LEVE=(lampiao-leve.target caddy.service)
-IA=lampiao-qwen4.service
+# Uma unidade por chamada: o systemd 262 nega pelo polkit um systemctl com várias unidades
+# ("Failed to enqueue jobs: Access denied") mesmo quando cada uma sozinha é liberada.
+# O alvo puxa o Caddy (Wants=); para desligar, o Caddy precisa ser citado, e o alvo vai por último
+# porque leva junto o lampiao-controle, que roda este script quando o pedido vem do painel.
+DESLIGAR=(lampiao-qwen4.service caddy.service lampiao-leve.target)
 
 falhou() { notify-send -a Lampião "Lampião" "$1" 2>/dev/null || echo "$1" >&2; }
 
 if [ "${1:-}" = desligar ]; then
-	systemctl --no-ask-password stop "${LEVE[@]}" "$IA" || falhou "Não deu para desligar. Veja: journalctl -u lampiao-controle"
-	exit
+	erro=0
+	for u in "${DESLIGAR[@]}"; do systemctl --no-ask-password --no-block stop "$u" || erro=1; done
+	[ "$erro" = 0 ] || falhou "Não deu para desligar tudo. Veja: systemctl status lampiao-leve.target"
+	exit "$erro"
 fi
 
 # Caddy, biblioteca, chat e apps sobem em 1 a 2 s; a IA lê 17 GB do disco e fica em segundo plano.
-systemctl --no-ask-password start "${LEVE[@]}" || falhou "Não deu para ligar o Lampião. Veja: systemctl status lampiao-leve.target"
-systemctl --no-ask-password start --no-block "$IA" || falhou "Não deu para ligar a IA."
+systemctl --no-ask-password start lampiao-leve.target || falhou "Não deu para ligar o Lampião. Veja: systemctl status lampiao-leve.target"
+systemctl --no-ask-password start --no-block lampiao-qwen4.service || falhou "Não deu para ligar a IA."
 # O nome lampiao.local leva cerca de 1 s para ser anunciado na rede (mDNS): espera até 5 s antes de abrir.
 for _ in $(seq 20); do
 	curl -fsk -o /dev/null --max-time 1 https://lampiao.local/ && break
