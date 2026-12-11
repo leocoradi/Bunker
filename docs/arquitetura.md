@@ -52,7 +52,7 @@ Regras que valem para todas as peças:
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
 | Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Qwen4 (llama-server), stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
-| Qwen4 (IA local) | `llama-server` (llama.cpp b13146, CUDA 12.8) com Qwen4-35B-A3B UD-IQ3_XXS, em `/mnt/dados/Hermes/qwen4` ([seção](#ia-local-qwen4-no-lugar-do-ollama)) | Unidade própria ([`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service)), liga pelo ícone do Lampião | 8094 | `https://qwen4.local/` |
+| Qwen4 (IA local) | `llama-server` (llama.cpp b13146, CUDA 12.8) com Qwen4-35B-A3B UD-IQ3_XXS, em `/mnt/dados/Hermes/qwen4` ([seção](#ia-local-qwen4-no-lugar-do-ollama)) | Unidade própria ([`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service)), liga pelo interruptor do painel | 8094 | `https://qwen4.local/` |
 | Modelos de IA (antigo) | Ollama em `~/.local/bin`, unidade de usuário `ollama.service`, **desligado e fora do boot desde 10/12/2026** (modelos ainda no disco) | — | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Mapas | Arquivos `.pmtiles` + página MapLibre ([seção Mapas](#mapas)) | Arquivos servidos pelo Caddy (aceita Range) | — | `/mapas/` (página) e `/mapas/arquivos/` |
