@@ -14,7 +14,7 @@ StartLimitBurst=3
 User=leocoradi
 Group=leocoradi
 WorkingDirectory=/mnt/hd/Hermes/qwen4
-# Sem [Install]: não sobe no boot. Liga pelo ícone do Lampião (lampiao-abrir) ou pelo interruptor do painel.
+# Sem [Install]: não sobe no boot nem pelo ícone. Liga pelo interruptor do painel; "Desligar o Lampião" (lampiao-abrir desligar) para junto.
 # qwen4.sh lê o modelo inteiro para o cache (5–7 min no 1º início após o boot) e faz exec do llama-server.
 # Enquanto lê, a porta 8094 fica fechada (painel: Ligando); depois o llama-server sobe em ~4 s (/health 503, chat "carregando").
 # CTX=65536: o Hermes exige no mínimo 64k de contexto (o prompt dele tem ~13,5 mil tokens).
