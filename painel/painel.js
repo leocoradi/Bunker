@@ -51,12 +51,23 @@ async function responde(s) {
   } catch { return false; /* fora do ar ou sem resposta */ }
 }
 
-const nomes = { funcionando: "Funcionando", ligando: "Ligando", parado: "Parado" };
+const nomes = { funcionando: "Funcionando", ligando: "Ligando", semresposta: "Ligado, sem resposta", parado: "Parado" };
+// A 1ª subida do Qwen4 leva até 5–7 min; passado este limite, "Ligando" vira "Ligado, sem resposta".
+const LIMITE_LIGANDO = 10 * 60 * 1000;
 
 function mostrar(c, estado) {
   c.li.dataset.estado = estado;
-  c.estado.textContent = nomes[estado];
-  if (c.chave) c.chave.setAttribute("aria-checked", String(estado !== "parado"));
+  if (c.estado.textContent !== nomes[estado]) c.estado.textContent = nomes[estado]; // aria-live: só fala quando muda
+  if (!c.chave) return;
+  const marcado = String(estado !== "parado");
+  if (c.chave.getAttribute("aria-checked") !== marcado) c.chave.setAttribute("aria-checked", marcado);
+  if (estado === "ligando") {
+    c.chave.setAttribute("aria-disabled", "true");
+    c.chave.title = "Ainda ligando";
+  } else {
+    c.chave.removeAttribute("aria-disabled");
+    if (c.chave.title === "Ainda ligando") c.chave.removeAttribute("title");
+  }
 }
 
 // A unidade já subiu (activating/active) mas a checagem ainda não responde: está ligando, não parada.
@@ -68,18 +79,18 @@ async function subindo(unidade) {
 }
 
 async function situacao(c) {
-  if (await responde(c.s)) return "funcionando";
-  return c.chave && (await subindo(c.s.servico)) ? "ligando" : "parado";
+  if (await responde(c.s)) { c.desde = null; return "funcionando"; }
+  if (!c.chave || !(await subindo(c.s.servico))) { c.desde = null; return "parado"; }
+  c.desde ??= Date.now();
+  return Date.now() - c.desde > LIMITE_LIGANDO ? "semresposta" : "ligando";
 }
 
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
-async function conferir(c) {
-  let e = await situacao(c);
-  mostrar(c, e);
-  if (e !== "ligando" || c.religando) return;
-  // Reconfere sozinho até responder (ou a unidade cair); durante um clique no interruptor, espera.
+// Reconfere sozinho até responder, cair ou estourar o limite; durante um clique no interruptor, espera.
+async function religar(c) {
   c.religando = true;
+  let e = "ligando";
   while (e === "ligando") {
     await espera(3000);
     if (c.ocupado) continue;
@@ -89,6 +100,13 @@ async function conferir(c) {
   c.religando = false;
 }
 
+// Confere uma vez e devolve (o interruptor ativa já); se ainda está ligando, a reconferência segue em segundo plano.
+async function conferir(c) {
+  const e = await situacao(c);
+  mostrar(c, e);
+  if (e === "ligando" && !c.religando) religar(c);
+}
+
 async function alternar(c, cartoes) {
   if (c.li.dataset.estado === "ligando") return; // ainda subindo: não inverte o pedido
   const ligar = c.chave.getAttribute("aria-checked") !== "true";
@@ -96,7 +114,7 @@ async function alternar(c, cartoes) {
   for (const o of juntos) {
     o.ocupado = true;
     o.chave.disabled = true;
-    o.li.dataset.estado = "conferindo";
+    o.li.dataset.estado = ligar ? "ligando" : "conferindo";
     o.estado.textContent = ligar ? "Ligando" : "Desligando";
   }
   let feito = false;
