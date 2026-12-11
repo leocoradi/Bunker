@@ -156,8 +156,11 @@ async function montar() {
   const cartoes = validos.map(cartao);
   lista.replaceChildren(...cartoes.map(c => c.li));
   // Pergunta ao mesmo tempo que confere os cartões: cada interruptor ativa assim que o seu cartão responde.
-  const pode = fetch("/controle/pode", { cache: "no-store" }).then(r => r.ok, () => false);
-  pode.then(ok => { if (ok) botaoDesligar(); });
+  // Guarda o código da resposta (0 = sem resposta) para explicar na tela por que não há botão.
+  const resposta = fetch("/controle/pode", { cache: "no-store" }).then(r => r.status, () => 0);
+  const pode = resposta.then(s => s >= 200 && s < 300);
+  pode.then(ok => { if (ok) botoesGerais(cartoes); });
+  resposta.then(s => { if (s < 200 || s >= 300) explicarSemBotao(s); });
   await Promise.all(cartoes.map(async c => {
     await conferir(c);
     if (!c.chave) return;
@@ -170,21 +173,49 @@ async function montar() {
   }));
 }
 
-// Desliga o Lampião inteiro (serviços, IA e Caddy). Para ligar de novo, o ícone do Lampião no PC.
-function botaoDesligar() {
-  const botao = document.getElementById("desligar-tudo");
+// Sem botões: diz por quê, para não parecer que faltam. 403 = outro aparelho (celular, outro PC), de propósito.
+function explicarSemBotao(status) {
+  document.getElementById("desligar-aviso").textContent = status === 403
+    ? "Ligar e desligar só no PC do Lampião. Neste aparelho a página só mostra o que está ligado."
+    : "Não deu para saber se este é o PC do Lampião (controle sem resposta, código " + status + "). Os botões ficam escondidos.";
+}
+
+// Ligar tudo e Desligar o Lampião: só no PC do Lampião.
+function botoesGerais(cartoes) {
+  const ligar = document.getElementById("ligar-tudo");
+  const desligar = document.getElementById("desligar-tudo");
   const aviso = document.getElementById("desligar-aviso");
-  botao.hidden = false;
-  botao.addEventListener("click", async () => {
-    botao.disabled = true;
+  ligar.hidden = false;
+  desligar.hidden = false;
+  const enviar = async (gancho) => {
+    const r = await fetch("/controle/" + gancho, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(r.status);
+  };
+  // Liga os cinco serviços (a base já está de pé, senão esta página não abria); a IA lê o modelo do disco por minutos.
+  ligar.addEventListener("click", async () => {
+    ligar.disabled = desligar.disabled = true;
+    aviso.textContent = "Ligando tudo.";
+    try {
+      await enviar("ligar-tudo");
+      aviso.textContent = "Tudo mandado ligar. A IA leva alguns minutos: os cartões mostram Ligando até responder.";
+      // Reconsulta os cartões: os que estão subindo aparecem como Ligando e se reconferem sozinhos.
+      await espera(1500);
+      await Promise.all(cartoes.map(c => c.ocupado ? null : conferir(c)));
+    } catch {
+      aviso.textContent = "Não deu para ligar tudo. Tente de novo.";
+    }
+    ligar.disabled = desligar.disabled = false;
+  });
+  // Para ligar de novo depois de desligar, o ícone do Lampião no PC.
+  desligar.addEventListener("click", async () => {
+    ligar.disabled = desligar.disabled = true;
     aviso.textContent = "Desligando.";
     try {
-      const r = await fetch("/controle/desligar-tudo", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error(r.status);
+      await enviar("desligar-tudo");
       aviso.textContent = "Lampião desligado. Para ligar de novo, clique no ícone do Lampião.";
     } catch {
       aviso.textContent = "Não deu para desligar. Tente de novo.";
-      botao.disabled = false;
+      ligar.disabled = desligar.disabled = false;
     }
   });
 }
