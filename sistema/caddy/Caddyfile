@@ -16,6 +16,25 @@
 	abort @fora
 }
 
+# Serviço desligado ou subindo: no lugar do 502 vazio, que o navegador troca pela página de erro dele
+# (e na janela do painel, sem botão de voltar, parece que o Lampião quebrou), uma página com o
+# caminho de volta. O código 502/503/504 continua o mesmo; só o corpo muda.
+(desligado) {
+	handle_errors 502 503 504 {
+		root * /srv/lampiao/painel
+		rewrite * /desligado.html
+		# A rota de erro não herda os cabeçalhos do site: repete-os aqui. A página só tem o próprio estilo.
+		header {
+			Cache-Control no-store
+			Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			-Server
+		}
+		file_server
+	}
+}
+
 # Porta 80: entrega o certificado raiz e manda todo o resto para HTTPS.
 http://lampiao.local, http://<IP> {
 	import so_lan
@@ -33,6 +52,7 @@ http://lampiao.local, http://<IP> {
 lampiao.local, <IP> {
 	tls internal
 	import so_lan
+	import desligado
 
 	header {
 		X-Content-Type-Options nosniff
@@ -113,6 +133,7 @@ lampiao.local, <IP> {
 (app) {
 	tls internal
 	import so_lan
+	import desligado
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
