@@ -66,5 +66,40 @@
       }
     },
     "trigger-rule-mismatch-http-response-code": 400
+  },
+  {
+    "id": "desligar-tudo",
+    "execute-command": "/usr/bin/systemctl",
+    "http-methods": [
+      "POST"
+    ],
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": true,
+    "pass-arguments-to-command": [
+      {
+        "source": "string",
+        "name": "--no-ask-password"
+      },
+      {
+        "source": "string",
+        "name": "--no-block"
+      },
+      {
+        "source": "string",
+        "name": "stop"
+      },
+      {
+        "source": "string",
+        "name": "lampiao-leve.target"
+      },
+      {
+        "source": "string",
+        "name": "lampiao-qwen4.service"
+      },
+      {
+        "source": "string",
+        "name": "caddy.service"
+      }
+    ]
   }
 ]
