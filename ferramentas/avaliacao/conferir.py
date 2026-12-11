@@ -6,10 +6,8 @@ Saída por config: números verificáveis, % no trecho citado, % em algum trecho
 import json, os, re, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rag import AQUI, S, c, recuperar
-from gerar_cfg import CONFIGS_N
+from gerar import CONFIGS, SEGUIDAS
 
-SEG = {"C1": ["Cortei o dedo com faca e está sangrando, o que faço?", "E se não parar de sangrar?"],
-       "C2": ["Como fazer iogurte em casa?", "E quanto tempo leva?"]}
 perguntas = {p["id"]: p for p in json.load(open(os.path.join(AQUI, "perguntas.json")))}
 NUM = re.compile(r"(?<![\w\[])(\d+(?:[.,]\d+)?)(?![\w\]])")
 
@@ -17,7 +15,7 @@ NUM = re.compile(r"(?<![\w\[])(\d+(?:[.,]\d+)?)(?![\w\]])")
 def blocos(id_, n):
     if "." in id_:
         base, k = id_.split(".")
-        q, ant = SEG[base][int(k) - 1], (SEG[base][int(k) - 2] if int(k) > 1 else None)
+        q, ant = SEGUIDAS[base][int(k) - 1], (SEGUIDAS[base][int(k) - 2] if int(k) > 1 else None)
     else:
         q, ant = perguntas[id_]["q"], None
     linhas = recuperar([q], n=n, anterior=ant)
@@ -33,7 +31,7 @@ cache, tot = {}, collections.defaultdict(lambda: collections.Counter())
 fora = collections.defaultdict(list)
 for l in open(os.path.join(S, "respostas.jsonl")):
     r = json.loads(l)
-    n = CONFIGS_N[r["config"]]
+    n = CONFIGS[r["config"]][2]
     if (r["id"], n) not in cache:
         cache[(r["id"], n)] = blocos(r["id"], n)
     bl, q = cache[(r["id"], n)]

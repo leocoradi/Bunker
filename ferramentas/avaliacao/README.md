@@ -20,7 +20,7 @@ env LAMPIAO_CONHECIMENTO=$R LAMPIAO_MODELO=/srv/lampiao/conhecimento/modelo LAMP
 ```
 
 - `busca.py [consultas.json]`: recall da busca (acerto@5/8/10/15 e MRR@15). Não usa o modelo de linguagem. Esperado com o índice Gemma de 45.574 trechos: **27/30 com 5 e 29/30 com 8**. Opcional: arquivo `{id: [consultas reformuladas]}`.
-- `gerar.py <config> <ids>`: gera respostas pelo `lampiao-qwen4` e grava em `respostas.jsonl` (configs em `gerar_cfg.py`; ids separados por vírgula, incluindo `C1`/`C2` para conversas de duas voltas).
+- `gerar.py <config> <ids>`: gera respostas pelo `lampiao-qwen4` e grava em `respostas.jsonl` (configs em `CONFIGS`, no próprio `gerar.py`; ids separados por vírgula, incluindo `C1`/`C2` para conversas de duas voltas).
 - `conferir.py`: lê `respostas.jsonl` e confere se cada número citado com `[n]` está no trecho `n`, e em algum trecho.
 
 ## Cuidado com o `gerar.py`

@@ -22,7 +22,7 @@
  {"id": "S1", "q": "Como purificar água para beber com água sanitária?", "rel": ["cloro|sanitaria|hipoclorito|bleach|chlorin", "agua|water"]},
  {"id": "S2", "q": "Quantas gotas de água sanitária por litro de água para beber?", "rel": ["gota|drop|ml|mililitro", "sanitaria|hipoclorito|bleach|cloro|chlorin"]},
  {"id": "S3", "q": "Como fazer iogurte em casa?", "rel": ["iogurte|yogurt|yoghurt"]},
- {"id": "S4", "q": "Cortei o dedo com faca e está sangrando, o que faço?", "rel": ["ferid|ferimento|sangra|hemorrag|wound|bleed|corte"], "nao": ["solda|morsa"]},
+ {"id": "S4", "q": "Cortei o dedo com faca e está sangrando, o que faço?", "rel": ["ferid|ferimento|sangra|hemorrag|wound|bleed|corte"]},
  {"id": "S5", "q": "Queimei a mão no fogão, o que fazer?", "rel": ["queimadura|burn"]},
  {"id": "S6", "q": "Como fazer soro caseiro para diarreia?", "rel": ["soro|reidrata|rehydrat", "sal|acucar|sugar|salt"]},
  {"id": "S7", "q": "Como conservar carne sem geladeira?", "rel": ["carne|meat", "sal|defum|seca|smok|cur|salg|conserv"]},

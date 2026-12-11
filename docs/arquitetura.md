@@ -454,6 +454,8 @@ Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o
 4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para a IA, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
 5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
 
+Antes de mudar o prompt ou o número de trechos, rodar o benchmark de [`ferramentas/avaliacao/`](../ferramentas/avaliacao/README.md) (recall da busca e conferência dos números citados).
+
 Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra os trechos: "Como fazer iogurte em casa?" e "Como purificar água para beber?" saíram sem número inventado, com o primeiro texto em cerca de 6 s e a resposta inteira em 35 a 55 s.
 
 Modelo padrão trocado em 07/11/2026: o `qwen3:8b` não cabe na GPU (23 de 37 camadas) e levava 54 a 58 s na 1ª pergunta. O padrão agora é `qwen3:4b-instruct-2507-q4_K_M` (`MODELO_PADRAO` em `lampiao-chat`, ou `LAMPIAO_CHAT_MODELO`). O `qwen3:4b` comum só pensa (o Ollama ignora `think: false`) e o filtro de `modelos()` o exclui da lista; a variante instruct responde direto. Medido com o servidor real do chat e o Ollama com o modelo descarregado: 1ª pergunta com primeiro texto em 13,4 s e resposta em 15,8 s (inclui carregar o modelo); pergunta seguinte, primeiro texto em 0,6 s e resposta em 2,7 s. Nessa medição o Ollama pôs 86% do modelo na GPU com contexto de 8192 (o restante na CPU, com a GPU também em uso pelo desktop). A busca da medição foi por palavra-chave, pois o índice de produção ainda é o antigo (MiniLM) e a branch usa o Gemma: vale só para o tempo, não para a qualidade da resposta.

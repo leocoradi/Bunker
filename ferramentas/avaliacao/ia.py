@@ -11,13 +11,9 @@ def post(caminho, corpo, tempo=900):
         return json.load(r)
 
 
-def tokens(texto):
-    return len(post("/tokenize", {"content": texto})["tokens"])
-
-
-def chat(mensagens, raciocinio="off", max_tokens=1500, temperatura=0.2, **extra):
+def chat(mensagens, raciocinio="off", max_tokens=1500, temperatura=0.2):
     corpo = {"model": "qwen4", "messages": mensagens, "stream": False, "reasoning_effort": raciocinio,
-             "temperature": temperatura, "max_tokens": max_tokens, **extra}
+             "temperature": temperatura, "max_tokens": max_tokens}
     t0 = time.time()
     r = post("/v1/chat/completions", corpo)
     r["_parede_s"] = round(time.time() - t0, 1)
