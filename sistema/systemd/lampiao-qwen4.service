@@ -17,8 +17,9 @@ WorkingDirectory=/mnt/dados/Hermes/qwen4
 # Sem [Install]: não sobe no boot. Liga pelo ícone do Lampião (lampiao-abrir) ou pelo interruptor do painel.
 # qwen4.sh lê o modelo inteiro para o cache (5–7 min no 1º início após o boot) e faz exec do llama-server.
 # Enquanto lê, a porta 8094 fica fechada (painel: Ligando); depois o llama-server sobe em ~4 s (/health 503, chat "carregando").
-# CACHE=1024 (não 1536): com navegadores abertos o desktop chega a 1,4 GB de VRAM e 1536 estoura (~1 t/s a menos).
-Environment=PORT=8094 CACHE=1024
+# CTX=65536: o Hermes exige no mínimo 64k de contexto (o prompt dele tem ~13,5 mil tokens).
+# CACHE=512 é o que cabe com 64k e o desktop usando ~1,9 GB de VRAM (1024 estoura); mediu-se ~16 t/s, igual ao 1024.
+Environment=PORT=8094 CACHE=512 CTX=65536
 ExecStart=/mnt/dados/Hermes/qwen4/qwen4.sh server --alias qwen4
 Restart=on-failure
 RestartSec=10
