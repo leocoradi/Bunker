@@ -51,24 +51,70 @@ async function responde(s) {
   } catch { return false; /* fora do ar ou sem resposta */ }
 }
 
-function mostrar(c, noAr) {
-  c.li.dataset.estado = noAr ? "funcionando" : "parado";
-  c.estado.textContent = noAr ? "Funcionando" : "Parado";
-  if (c.chave) c.chave.setAttribute("aria-checked", String(noAr));
+const nomes = { funcionando: "Funcionando", ligando: "Ligando", semresposta: "Ligado, sem resposta", parado: "Parado" };
+// A 1ª subida do Qwen4 leva até 5–7 min; passado este limite, "Ligando" vira "Ligado, sem resposta".
+const LIMITE_LIGANDO = 10 * 60 * 1000;
+
+function mostrar(c, estado) {
+  c.li.dataset.estado = estado;
+  if (c.estado.textContent !== nomes[estado]) c.estado.textContent = nomes[estado]; // aria-live: só fala quando muda
+  if (!c.chave) return;
+  const marcado = String(estado !== "parado");
+  if (c.chave.getAttribute("aria-checked") !== marcado) c.chave.setAttribute("aria-checked", marcado);
+  if (estado === "ligando") {
+    c.chave.setAttribute("aria-disabled", "true");
+    c.chave.title = "Ainda ligando";
+  } else {
+    c.chave.removeAttribute("aria-disabled");
+    if (c.chave.title === "Ainda ligando") c.chave.removeAttribute("title");
+  }
 }
 
-async function conferir(c) {
-  mostrar(c, await responde(c.s));
+// A unidade já subiu (activating/active) mas a checagem ainda não responde: está ligando, não parada.
+async function subindo(unidade) {
+  try {
+    const r = await fetch("/controle/estado?servico=" + encodeURIComponent(unidade), { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    return /^(activating|active)\b/.test(await r.text());
+  } catch { return false; /* sem o gancho (ou fora do PC): fica Parado */ }
+}
+
+async function situacao(c) {
+  if (await responde(c.s)) { c.desde = null; return "funcionando"; }
+  if (!c.chave || !(await subindo(c.s.servico))) { c.desde = null; return "parado"; }
+  c.desde ??= Date.now();
+  return Date.now() - c.desde > LIMITE_LIGANDO ? "semresposta" : "ligando";
 }
 
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
+// Reconfere sozinho até responder, cair ou estourar o limite; durante um clique no interruptor, espera.
+async function religar(c) {
+  c.religando = true;
+  let e = "ligando";
+  while (e === "ligando") {
+    await espera(3000);
+    if (c.ocupado) continue;
+    e = await situacao(c);
+    mostrar(c, e);
+  }
+  c.religando = false;
+}
+
+// Confere uma vez e devolve (o interruptor ativa já); se ainda está ligando, a reconferência segue em segundo plano.
+async function conferir(c) {
+  const e = await situacao(c);
+  mostrar(c, e);
+  if (e === "ligando" && !c.religando) religar(c);
+}
+
 async function alternar(c, cartoes) {
+  if (c.li.dataset.estado === "ligando") return; // ainda subindo: não inverte o pedido
   const ligar = c.chave.getAttribute("aria-checked") !== "true";
   const juntos = cartoes.filter(o => o.s.servico === c.s.servico);
   for (const o of juntos) {
+    o.ocupado = true;
     o.chave.disabled = true;
-    o.li.dataset.estado = "conferindo";
+    o.li.dataset.estado = ligar ? "ligando" : "conferindo";
     o.estado.textContent = ligar ? "Ligando" : "Desligando";
   }
   let feito = false;
@@ -79,6 +125,7 @@ async function alternar(c, cartoes) {
   } catch { /* sem resposta */ }
   // O serviço leva alguns segundos para abrir a porta: confere até 20 s.
   for (let i = 0; feito && i < 20 && (await responde(c.s)) !== ligar; i++) await espera(1000);
+  for (const o of juntos) o.ocupado = false;
   await Promise.all(juntos.map(conferir));
   if (!feito) for (const o of juntos) o.estado.textContent += ". Não deu para " + (ligar ? "ligar" : "desligar");
   for (const o of juntos) o.chave.disabled = false;
