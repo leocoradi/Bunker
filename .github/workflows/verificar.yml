@@ -1,0 +1,50 @@
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, Caddyfile e o teste do chat.
+# O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
+name: verificar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Dependências
+        # O caddy do Ubuntu (2.6) não entende handle_errors com código; o go.sum confere a versão fixa.
+        run: |
+          go install github.com/caddyserver/caddy/v2/cmd/caddy@v2.10.2
+          pip install -q pyflakes numpy
+      - name: Shell (bash -n e shellcheck)
+        run: |
+          mapfile -t sh < <(grep -rlE '^#!/(usr/)?bin/(env )?bash' --exclude-dir=.git .)
+          printf '%s\n' "${sh[@]}"
+          for f in "${sh[@]}"; do bash -n "$f"; done
+          shellcheck -S warning "${sh[@]}"
+      - name: Python (pyflakes)
+        run: |
+          mapfile -t py < <(grep -rlE '^#!.*python' --exclude-dir=.git ferramentas; ls ferramentas/*.py)
+          python -m pyflakes "${py[@]}"
+      - name: JavaScript (sintaxe)
+        run: find painel -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: JSON
+        run: |
+          for f in painel/servicos.json sistema/controle/hooks.json docs/marca/tokens.json marca/lampiao/web/site.webmanifest; do
+            python -m json.tool "$f" >/dev/null || { echo "JSON inválido: $f"; exit 1; }
+          done
+      - name: Caddyfile
+        run: |
+          caddy adapt --config sistema/caddy/Caddyfile --adapter caddyfile >/dev/null
+          caddy adapt --config sistema/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
+      - name: Teste do chat
+        run: python ferramentas/teste_chat.py

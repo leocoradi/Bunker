@@ -148,6 +148,7 @@ sudo bash /mnt/hd/Bunker/sistema/instalar.sh origin/main              # instala 
 - Troca só o que difere, guarda a versão anterior em `/mnt/hd/Hermes/lampiao/antes/<data>/` e grava o commit em `/opt/lampiao/COMMIT`. Para voltar, rode de novo com o commit anterior, que ele mostra.
 - Depois: `daemon-reload`, `reload` do Caddy e `try-restart` só do que mudou e já estava ligado. Não liga nada e não reinicia o Qwen4 (avisa).
 - O lançador do Qwen4 (`ferramentas/qwen4.sh`) agora está no repositório e é instalado em `/mnt/hd/Hermes/qwen4/qwen4.sh`, onde o `lampiao-qwen4.service` o chama.
+- Todo PR passa pela [verificação automática](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, `caddy adapt` nos dois Caddyfiles (Caddy 2.10.2) e o `teste_chat.py`. O `teste_conhecimento.py` fica de fora porque baixa o modelo.
 - Fora do instalador: o venv e o `pip`, os links em `/usr/local/bin`, `enable`/`disable` de unidades, os dados de `/srv/lampiao` e a cópia do atalho na Área de trabalho.
 
 ## Caddy como porta de entrada
