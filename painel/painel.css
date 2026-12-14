@@ -258,6 +258,46 @@ summary { cursor: pointer; color: var(--chama-texto); }
   border-radius: 8px;
   overflow: hidden;
 }
+.locais { margin: 0 0 8px; background: var(--superficie-elevada); border: 1px solid var(--linha); border-radius: 8px; }
+.locais summary { padding: 8px 12px; font-weight: 600; cursor: pointer; }
+.locais summary:focus-visible, .locais button:focus-visible, .locais input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.locais fieldset { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0 12px 8px; border: 0; }
+.locais legend { padding: 0; font-size: 14px; color: var(--tinta-suave); }
+.locais fieldset label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.locais ul { max-height: 40dvh; overflow-y: auto; margin: 0; padding: 0 4px 8px; list-style: none; border-top: 1px solid var(--linha); }
+.locais li button {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: none;
+  color: var(--tinta);
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  font: 600 15px/20px var(--sans);
+  cursor: pointer;
+}
+.locais li button:hover { background: var(--superficie); }
+.detalhe-local { display: block; margin-left: 18px; font-weight: 400; font-size: 13px; color: var(--tinta-suave); }
+.marca-local { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; vertical-align: baseline; }
+.marca-farmacia { background: #1F8A4C; }
+.marca-hospital { background: #C8323C; }
+.marca-construcao { background: #2F5FB3; }
+.ficha-local { color: #1B2230; font: 400 14px/20px var(--sans); }
+.ficha-local p { margin: 4px 0 0; }
+@media (forced-colors: active) { .marca-local { forced-color-adjust: none; } }
+.botao:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.impressao { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  .pagina-mapa { padding: 0; background: #fff; color: #000; }
+  .pagina-mapa header, .barra-mapa label, .barra-mapa select, .barra-mapa button, .pagina-mapa .estado-chat, .locais, .mapa { display: none !important; }
+  .barra-mapa { margin: 0 0 4mm; }
+  .impressao { display: block; margin: 0; }
+  .impressao img { display: block; width: 100%; height: auto; border: 1px solid #000; }
+  .impressao figcaption { margin: 2mm 0 4mm; font-size: 10pt; }
+  .impressao ul { margin: 0; padding-left: 5mm; font-size: 9pt; line-height: 1.35; columns: 2; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .servico, .servico a, .botao { transition: border-color 140ms cubic-bezier(.2,.8,.2,1), transform 140ms cubic-bezier(.2,.8,.2,1); }

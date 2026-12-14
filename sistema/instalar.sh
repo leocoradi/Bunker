@@ -27,6 +27,7 @@ ITENS=(
 	"ferramentas/lampiao-indexar|/opt/lampiao/ferramentas/lampiao-indexar|755|root|-"
 	"ferramentas/lampiao-reembutir|/opt/lampiao/ferramentas/lampiao-reembutir|755|root|-"
 	"ferramentas/lampiao-mapas|/opt/lampiao/ferramentas/lampiao-mapas|755|root|-"
+	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
 	"ferramentas/lampiao-abrir|/opt/lampiao/ferramentas/lampiao-abrir|755|root|-"
 	"ferramentas/qwen4.sh|/mnt/dados/Hermes/qwen4/qwen4.sh|755|$DONO_REPO|qwen4"
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
