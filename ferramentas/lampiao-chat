@@ -23,6 +23,30 @@ import conhecimento as c
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
 IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto de 16k definido lá
+
+# Endpoint de monitoramento de slots do llama-server (--slots flag)
+# Retorna o número de slots livres; None se o endpoint não estiver disponível
+def verificar_slots_llama_server():
+    """Verifica se o llama-server tem slots livres.
+    Retorna True se houver slots disponíveis, False se todos ocupados.
+    Se o endpoint não existir, assume que há slots (True) para não bloquear.
+    """
+    try:
+        req = urllib.request.Request(IA + "/v1/slots")
+        with urllib.request.urlopen(req, timeout=2) as r:
+            dados = json.load(r)
+            # Formatos comuns: {"slots_livres": N, "slots_totais": M} ou {"usage": N}
+            if isinstance(dados, dict):
+                livres = dados.get("slots_livres", dados.get("livre", None))
+                total = dados.get("slots_totais", dados.get("total", None))
+                if livres is not None and total is not None:
+                    return livres > 0
+                if "usage" in dados:
+                    return dados["usage"] < 1.0
+            return True  # assume livres se não souber ler
+    except (urllib.error.HTTPError, urllib.error.URLError, OSError, json.JSONDecodeError):
+        pass
+    return True  # se não conseguir consultar, assume que pode prosseguir
 MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
 TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
@@ -138,14 +162,49 @@ class Chat(BaseHTTPRequestHandler):
             return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "Pedido grande demais."})
         try:
             modelo, mensagens = ler_pedido(self.rfile.read(tamanho))
+            # Verificar se o Qwen4 tem slots livres antes de enviar à IA
+            slots_livres = verificar_slots_llama_server()
+            if not slots_livres:
+                # Qwen4 ocupado: avisa o frontend antes do texto
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                self.wfile.write(json.dumps({"evento": "na_fila", "mensagem": "O modelo está ocupado. Por favor, aguarde."}).encode() + b"\n")
+                self.wfile.flush()
+                return
             # A anterior entra na busca com peso menor, para "e quanto tempo?" ainda achar o assunto.
             perguntas = [m["content"] for m in mensagens if m["role"] == "user"][-2:]
-            linhas = c.buscar(perguntas[-1], limite=TRECHOS, anterior=perguntas[-2] if len(perguntas) > 1 else None)
+            try:
+                linhas = c.buscar(perguntas[-1], limite=TRECHOS, anterior=perguntas[-2] if len(perguntas) > 1 else None)
+            except c.Erro as e:
+                if "Modelo de embedding ainda não disponível" in str(e):
+                    # Modelo carregando em segundo plano; responde estado de carregamento
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.end_headers()
+                    self.wfile.write(json.dumps({"estado": "carregando", "mensagem": "Modelo de embeddings carregando..."}).encode() + b"\n")
+                    self.wfile.flush()
+                    return
+                raise
             # A busca acha o ponto; o modelo lê também o texto em volta, na mesma página.
             blocos = c.ampliar([l[5] for l in linhas])
         except ErroPedido as e:
             return self.json(e.status, {"erro": str(e)})
         except (c.Erro, sqlite3.Error) as e:
+            if "Modelo de embedding ainda não disponível" in str(e):
+                # Mesmo erro após espera; avisa o painel
+                self.send_response(HTTPStatus.SERVICE_UNAVAILABLE)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                self.wfile.write(json.dumps({"erro": "Modelo de embeddings ainda não disponível. Tente novamente em alguns segundos."}).encode() + b"\n")
+                self.wfile.flush()
+                return
             return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": f"Base de conhecimento indisponível: {e}"})
 
         fontes, partes = [], []
@@ -199,10 +258,12 @@ class Chat(BaseHTTPRequestHandler):
 
 
 def main():
+    # Inicia carregamento do modelo de embedding em segundo plano
+    # assim a 1ª pergunta não precisa esperar ~37 s
     try:
-        c.embutir(["aquecer"], c.PERGUNTA, offline=True)  # carrega o modelo de embedding antes da primeira pergunta
-    except c.Erro as e:
-        print(f"lampiao-chat: aviso: {e}", file=sys.stderr, flush=True)
+        c.iniciar_carregamento_modelo(offline=True)
+    except Exception as e:
+        print(f"lampiao-chat: aviso: falha ao iniciar carregamento do modelo: {e}", file=sys.stderr, flush=True)
     servidor = ThreadingHTTPServer(ENDERECO, Chat)
     servidor.daemon_threads = True
     print(f"lampiao-chat: ouvindo em http://{ENDERECO[0]}:{ENDERECO[1]}", file=sys.stderr, flush=True)

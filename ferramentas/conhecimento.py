@@ -91,7 +91,19 @@ def abrir_banco(escrita=False):
 
 _modelo = None
 _carregando = threading.Lock()  # lampiao-chat atende em várias threads
+_carregado = threading.Event()  # sinaliza que o modelo já foi carregado
 
+def iniciar_carregamento_modelo(offline=False):
+    """Inicia o carregamento do modelo de embedding em thread separada.
+    Não bloqueia o serviço; o modelo ficará disponível após o carregamento.
+    """
+    threading.Thread(target=_carregar_em_thread, args=(offline,), daemon=True).start()
+
+def _carregar_em_thread(offline=False):
+    global _modelo
+    with _carregando:
+        _carregar(offline)
+    _carregado.set()  # modelo carregado com sucesso
 
 def embutir(textos, prefixo, offline=False):
     """Devolve o vetor de cada texto, já em bytes float32 para o sqlite-vec.
@@ -100,11 +112,14 @@ def embutir(textos, prefixo, offline=False):
 
     offline=True nunca tenta baixar o modelo (MCP e chat); o indexador
     baixa na primeira vez, se houver internet.
+
+    Se o modelo ainda não estiver pronto, levanta Erro para o chamador tratar.
     """
     global _modelo
     with _carregando:
         if _modelo is None:
-            _carregar(offline)
+            if not _carregado.wait(timeout=30):  # espera até 30s pelo carregamento
+                raise Erro("Modelo de embedding ainda não disponível. Tente novamente em instantes.")
     vetores = []
     for v in _modelo.embed([prefixo + t for t in textos]):
         if v.shape != (DIMENSAO,):
