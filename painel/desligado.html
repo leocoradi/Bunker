@@ -32,15 +32,21 @@ h1 { font: 600 28px/34px "Inter Display", "Inter", system-ui, sans-serif; margin
 p { margin: 0 0 16px; }
 p:last-child { margin-bottom: 0; }
 .dica { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
-a { color: var(--chama-texto); font-weight: 600; }
-a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
+a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px;
+  border: 1px solid var(--tinta-suave); border-radius: 8px;
+  color: var(--tinta); font-weight: 600; text-decoration: none;
+}
+a:hover { border-color: var(--chama-texto); }
+a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Este serviço está desligado</h1>
   <p>Para usar, ligue pelo interruptor do cartão no painel do Lampião, no PC da casa.</p>
-  <p><a href="https://lampiao.local/">Voltar ao painel</a></p>
+  <p>O painel continua aberto na outra aba. Se você fechou, abra de novo por aqui.</p>
+  <p><a href="https://lampiao.local/">Abrir o painel</a></p>
   <p class="dica">Se acabou de ligar, espere alguns segundos e recarregue esta página.</p>
 </main>
 </body>

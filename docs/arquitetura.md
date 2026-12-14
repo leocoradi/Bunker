@@ -203,6 +203,9 @@ Como cada parte funciona:
 - Busca na biblioteca: uma caixa de busca que abre `/biblioteca/search?pattern=...` do Kiwix. Sem código de busca próprio.
 - Chat: página do painel que envia a conversa para `/chat/api/perguntar` (serviço `lampiao-chat`, seção [Chat do painel](#chat-do-painel-rag-direto-no-ollama)), lê a resposta em streaming e mostra as fontes. O histórico fica no navegador, só enquanto a página está aberta.
 - Aparência: segue o [taste-skill](https://github.com/Leonxlnx/taste-skill), com as cores e tipos do [manual da marca](marca/manual-da-marca.md) e dos [tokens](marca/tokens.json).
+- Página inicial redesenhada (14/12/2026): cabeçalho fixo com o logo e o botão "Desligar o Lampião", título "Serviços da casa" com o resumo ("4 de 7 serviços funcionando", `role="status"`), cartões em grade com ícone, estado (ponto + palavra) e "Abrir". Ícones Lucide 1.91.0 copiados em [`painel/icones.svg`](../painel/icones.svg) (`<use href="/icones.svg#nome">`); cada serviço escolhe o seu pelo campo `icone` de `servicos.json`.
+- Caminho de volta (14/12/2026): todo cartão abre o serviço em outra aba (`target="_blank" rel="noopener"`); o painel fica na aba (ou na janela `brave --app`) de onde saiu. Escolhido no lugar de uma barra injetada pelo Caddy porque o Caddy padrão não reescreve o corpo das respostas (precisaria de plugin), e a barra quebraria apps que ocupam a tela inteira (5eTools, Mango, mapas).
+- Estado depois de desligar (14/12/2026): o painel reconfere todos os cartões a cada 15 s e ao voltar para a aba. Se o Caddy não responde (`HEAD /servicos.json` com erro de rede), todos os cartões viram "Desligado", os interruptores ficam inativos, o botão de desligar some, e uma faixa diz como ligar de novo; quando o Lampião volta, o painel se recompõe sozinho. Antes os cartões ficavam com o último estado ("Funcionando") depois do "Desligar o Lampião".
 - Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
 - Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
 
@@ -211,7 +214,7 @@ Como cada parte funciona:
   install -m 644 -t /srv/lampiao/painel/chat/ painel/chat/{index.html,chat.js}
   install -m 644 -t /srv/lampiao/painel/mapas/ painel/mapas/{index.html,mapas.js}
   install -m 644 -t /srv/lampiao/painel/ \
-    painel/{index.html,painel.css,painel.js,servicos.json,desligado.html} \
+    painel/{index.html,painel.css,painel.js,servicos.json,desligado.html,icones.svg} \
     marca/lampiao/web/{favicon.ico,favicon.svg,apple-touch-icon.png,site.webmanifest,icon-192.png,icon-512.png,maskable-512.png} \
     marca/lampiao/svg/lampiao-horizontal-cor{,-fundo-escuro}.svg
   ```
