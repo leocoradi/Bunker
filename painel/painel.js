@@ -155,6 +155,8 @@ async function alternar(c, cartoes) {
   await Promise.all(juntos.map(conferir));
   if (!feito) for (const o of juntos) o.estado.textContent += ". Não deu para " + (ligar ? "ligar" : "desligar");
   for (const o of juntos) o.chave.disabled = foraDoAr;
+  // Um serviço pode puxar outro (o chat liga a IA): os outros cartões se reconferem já, sem esperar 15 s.
+  if (ligar && feito) await Promise.all(cartoes.filter(o => !juntos.includes(o) && !o.ocupado && !o.religando).map(conferir));
   resumir();
 }
 

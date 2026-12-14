@@ -2,6 +2,10 @@
 Description=Lampião: chat do painel (RAG nos livros + Qwen4)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 After=network.target
+# Ligar o chat liga junto a IA (pedido do usuário, 14/12/2026): sem ela o chat não responde nada.
+# Wants= sem After=: o chat sobe na hora e a IA lê o modelo em paralelo; o systemctl só espera o chat.
+# Desligar o chat não desliga a IA (Wants= não propaga o stop). O polkit só confere a unidade pedida (o chat).
+Wants=lampiao-qwen4.service
 PartOf=lampiao-leve.target
 # O índice e o modelo de embedding ficam no HD, que monta com nofail.
 RequiresMountsFor=/mnt/dados/lampiao
@@ -10,7 +14,7 @@ RequiresMountsFor=/mnt/dados/lampiao
 User=lampiao
 Group=lampiao
 # Escuta em 127.0.0.1:8090; o Caddy publica /chat/api/. A IA é o lampiao-qwen4 (127.0.0.1:8094):
-# se estiver desligada, o chat responde "A IA está desligada" em vez de cair.
+# se estiver desligada (ou lendo o modelo), o chat avisa em vez de cair.
 ExecStart=/opt/lampiao/ferramentas/lampiao-chat
 Environment=LAMPIAO_CHAT_PORTA=8090
 # Nunca baixa nada: o modelo de embedding já está em conhecimento/modelo.
