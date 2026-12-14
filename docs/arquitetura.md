@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Já montado e testado na máquina (28/10/2026): Caddy com HTTPS, painel, Kiwix, `lampiao.local` e o Hermes com o Ollama de reserva. A base de conhecimento (etapa 4: indexação dos PDFs e servidor MCP de busca) está escrita e testada com PDFs de exemplo, falta testar na máquina. Os mapas (etapa 2) estão escritos e testados com arquivo de exemplo, falta baixar e testar na máquina. O resto ainda não foi testado. Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Estado em 14/12/2026: em uso na máquina o Caddy com HTTPS, o painel com interruptores, o Kiwix, os nomes `.local`, a base de conhecimento com o EmbeddingGemma (o chat recusa índice de outro modelo, e está respondendo), o chat dos livros com o Qwen4 local (`llama-server`, no lugar do Ollama desde 10/12), o 5eTools, o Mango e o modo sem rede. Tudo chega à máquina pelo [instalador](#instalar-e-conferir-14122026), e o commit instalado fica em `/opt/lampiao/COMMIT`. Os mapas (etapa 2) têm a página instalada, mas os recortes ainda não foram baixados (precisa de internet). As etapas 5 e 6 não começaram. As seções abaixo guardam o histórico de cada decisão, com data; onde uma seção antiga cita o Ollama, vale a seção [IA local: Qwen4 no lugar do Ollama](#ia-local-qwen4-no-lugar-do-ollama). Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -25,13 +25,17 @@ flowchart LR
     outros[Jellyfin, Vaultwarden, Homebox]
     hermes[Hermes Agent, API]
     mcp[Ferramentas MCP do Lampião]
-    ollama[Ollama]
+    qwen4[Qwen4: llama-server]
+    chat[lampiao-chat]
     vetor[Índice dos livros: sqlite-vec]
   end
   cel --> caddy
   caddy --> painel & kiwix & kolibri & mapas & estaticos & calibre & outros & hermes
   painel -. status por HTTP .-> umbrel
-  hermes --> ollama
+  hermes --> qwen4
+  caddy --> chat
+  chat --> qwen4
+  chat --> vetor
   hermes -. com internet .-> nuvem[API de modelos na nuvem]
   hermes --> mcp
   mcp --> kiwix
@@ -40,7 +44,7 @@ flowchart LR
 
 Regras que valem para todas as peças:
 
-1. Depois de montado, tudo funciona sem internet. A única peça que usa a internet quando ela existe é o modelo de conversa do Hermes (ver "Modelo de conversa: nuvem com internet, Ollama sem"); sem rede, ele passa para o Ollama local. Modelos, conteúdo, fontes de mapa e pacotes são baixados antes (ver o mapa, seção "Requisito: funcionar sem internet").
+1. Depois de montado, tudo funciona sem internet. A única peça que usa a internet quando ela existe é o modelo de conversa do Hermes (ver "Modelo de conversa"); sem rede, a IA local é o Qwen4, que também responde o chat dos livros. Modelos, conteúdo, fontes de mapa e pacotes são baixados antes (ver o mapa, seção "Requisito: funcionar sem internet").
 2. Cada função usa um programa existente. Código próprio só existe onde nenhum programa resolve: o painel, a ingestão do RAG e as ferramentas MCP.
 3. O conteúdo fica em uma pasta só (`/srv/lampiao`), separado dos programas, para copiar e fazer backup de uma vez.
 
@@ -472,7 +476,7 @@ Decisão de 03/11/2026. Sem internet, o chat do painel não passa pelo Hermes: o
 
 1. `conhecimento.buscar()` acha os 5 trechos mais próximos da última pergunta (a mesma busca do servidor MCP). A pergunta anterior entra somando o vetor dela com peso 0,6 (`Q2 + 0,6·Q1`): "e quanto tempo leva?" ainda acha o assunto e, na troca de assunto, a anterior não toma a busca (na amostra, 47% das vagas do top-5 vinham do assunto antigo juntando o texto das duas perguntas, 9% somando os vetores).
 2. `conhecimento.ampliar()` junta cada trecho aos vizinhos da mesma página, tirando a sobreposição de 100 caracteres. Trecho que já entrou no bloco de outro não ganha bloco próprio, então o modelo não lê o mesmo texto duas vezes. Cada bloco tem cerca de 1.500 caracteres. Um trecho de 500 caracteres sozinho costuma cortar a receita no meio, e o modelo completa o que falta inventando.
-3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com temperatura 0,2 e `reasoning_effort: off` (sem a fase de pensar); o contexto de 16k é o do `lampiao-qwen4` (era 8192 no Ollama). As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
+3. Os blocos vão numerados (`[n] livro, p. página`) no prompt de sistema, com temperatura 0,2 e `reasoning_effort: off` (sem a fase de pensar); o contexto de 64k (`CTX=65536`) é o do `lampiao-qwen4` (era 8192 no Ollama). As regras do prompt: usar só os trechos, citar `[n]` só onde a informação está, nunca inventar números, temperaturas, doses ou tempos, avisar quando o trecho está cortado em vez de montar a quantidade, não confundir solução concentrada com dose de uso, e dizer quando os livros não trazem a resposta.
 4. A última mensagem do usuário ganha um lembrete curto com a mesma regra. Ele vai só para a IA, não volta para o navegador; modelos pequenos seguem melhor a instrução mais recente.
 5. Busca e ampliação ficam no mesmo `try`: se o banco falhar, o chat responde 503 "Base de conhecimento indisponível" em JSON, em vez de derrubar a conexão.
 
@@ -570,7 +574,7 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 
 1. Caddy, painel estático e Kiwix com a Wikipedia em português (testa a rede local e o HTTPS).
 2. Mapas do Brasil.
-3. Hermes com o modelo de nuvem e o Ollama como reserva, só conversa; testar a troca desligando a internet.
+3. Hermes com o modelo de nuvem e o Qwen4 local (no lugar do Ollama desde 10/12/2026); testar desligando a internet.
 4. Indexação dos livros e servidor MCP, começando pelos PDFs do Sisteminha.
 5. Kolibri, livros, ferramentas estáticas, rádio.
 6. Jellyfin, Vaultwarden, Homebox, backup para o Umbrel.
