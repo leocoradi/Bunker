@@ -541,6 +541,9 @@ lampiao-mapas --simular
 # 3. Baixar (bibliotecas, fontes e os recortes e os locais úteis)
 lampiao-mapas
 
+# Depois: só os locais úteis de novo (farmácias, hospitais, material de construção), sem rebaixar os ~500 MB de recortes
+lampiao-mapas --so-locais
+
 # 4. Página do mapa e cartão no painel (o comando de instalar o painel, acima, já inclui)
 ```
 
