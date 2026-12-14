@@ -245,6 +245,13 @@ summary { cursor: pointer; color: var(--chama-texto); }
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
+.envio { margin: 32px 0 48px; padding-top: 24px; border-top: 1px solid var(--linha); }
+.envio .aviso { margin: 0 0 12px; max-width: 62ch; }
+.envio .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.envio progress { width: 160px; accent-color: var(--chama); }
+.envio ul { margin: 4px 0 0; padding-left: 20px; }
+#fila { margin-top: 12px; }
+#fila p { margin: 8px 0 0; }
 
 /* Mapas (/mapas/) */
 .pagina-mapa header, .pagina-mapa main { max-width: 1200px; }

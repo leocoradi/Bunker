@@ -1,0 +1,178 @@
+#!/opt/lampiao/venv/bin/python3
+"""Adicionar PDF à base de conhecimento pela página "Perguntar aos livros".
+
+  POST /conhecimento/api/enviar?nome=ARQUIVO.pdf   corpo: o PDF (Content-Type application/pdf)
+       -> 201 {"nome": "..."}  (o nome com que ficou salvo)
+  GET  /conhecimento/api/estado
+       -> {"indexando": bool, "fila": ["..."], "recentes": [{"titulo": "...", "trechos": n}]}
+
+O PDF fica em conhecimento/entrada/ (na raiz, sem tema) e o lampiao-indexar.path dispara a
+indexação. Com o indexador parado, o arquivo espera ali e entra na próxima rodada.
+Escuta só em 127.0.0.1; o Caddy só repassa pedidos do próprio PC e da própria página.
+"""
+import fcntl
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unicodedata
+from contextlib import closing
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+import conhecimento as c
+
+ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_ENVIO_PORTA", "8095")))
+TAMANHO_MAX = 500 * 1024 * 1024  # bytes; o Caddy corta antes no mesmo valor (request_body)
+FOLGA_DISCO = 1024 * 1024 * 1024  # deixa 1 GB livre no HD para o índice e o OCR
+NOME_MAX = 120                    # caracteres, sem o .pdf
+FILA_MAX = 20                     # nomes da fila mostrados na página
+TEMP = ".enviando"                # dentro de entrada/: o indexador ignora pastas com ponto e o inotify não olha subpastas
+
+
+def nome_seguro(bruto):
+    """Nome de arquivo sem pasta, sem caractere de controle e sem ponto no começo, terminado em .pdf."""
+    nome = unicodedata.normalize("NFC", bruto).replace("\\", "/").rsplit("/", 1)[-1]
+    if nome.lower().endswith(".pdf"):
+        nome = nome[:-4]
+    nome = re.sub(r"[^\w .()\-]", "_", nome)  # \w já inclui letras acentuadas
+    nome = " ".join(nome.split())[:NOME_MAX].strip(" ._-")
+    return (nome or "documento") + ".pdf"
+
+
+def guardar(origem, nome):
+    """Põe o arquivo temporário em entrada/ com o nome pedido, sem sobrescrever: "x.pdf", "x (2).pdf"...
+
+    os.link falha se o destino existe, então dois envios do mesmo nome nunca se apagam.
+    """
+    base = nome[:-4]
+    for n in range(1, 100):
+        final = nome if n == 1 else f"{base} ({n}).pdf"
+        try:
+            os.link(origem, c.ENTRADA / final)
+            return final
+        except FileExistsError:
+            continue
+    raise FileExistsError(nome)
+
+
+def indexando():
+    """O indexador segura indice/.trava enquanto roda."""
+    try:
+        with open(c.BANCO.parent / ".trava") as trava:
+            fcntl.flock(trava, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:  # sem trava: o indexador nunca rodou
+        return False
+    return False
+
+
+def estado():
+    registrados, recentes = {}, []
+    if c.BANCO.exists():
+        # SQL simples, sem sqlite-vec: só lê caminhos e contagens.
+        with closing(sqlite3.connect(c.BANCO.as_uri() + "?mode=ro", uri=True, timeout=5)) as con:
+            registrados = dict(con.execute("SELECT caminho, tamanho FROM livros"))
+            recentes = con.execute(
+                "SELECT l.titulo, count(t.id) FROM livros l LEFT JOIN trechos t ON t.livro_id = l.id"
+                " GROUP BY l.id ORDER BY l.indexado_em DESC, l.id DESC LIMIT 5").fetchall()
+    fila = []
+    for rel, p in c.pdfs_da_entrada().items():
+        try:
+            if registrados.get(rel) != p.stat().st_size:
+                fila.append(rel)
+        except OSError:
+            continue  # apagado no meio da conferência
+    return {"indexando": indexando(), "fila": fila[:FILA_MAX], "na_fila": len(fila),
+            "recentes": [{"titulo": t, "trechos": n} for t, n in recentes]}
+
+
+class Envio(BaseHTTPRequestHandler):
+    server_version = "lampiao-envio"
+    sys_version = ""
+    timeout = 60  # segundos sem receber nada: desiste do envio
+
+    def log_message(self, formato, *args):
+        print(f"{self.address_string()} {formato % args}", file=sys.stderr, flush=True)
+
+    def json(self, status, dados):
+        corpo = json.dumps(dados, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        if self.path != "/conhecimento/api/estado":
+            return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
+        try:
+            self.json(HTTPStatus.OK, estado())
+        except (OSError, sqlite3.Error) as e:
+            print(f"lampiao-envio: estado: {e!r}", file=sys.stderr, flush=True)
+            self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": "Não consegui ler o estado da base agora."})
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        if url.path != "/conhecimento/api/enviar":
+            return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
+        # Só application/pdf: um formulário de outro site não manda esse tipo sem a permissão de CORS.
+        if self.headers.get_content_type() != "application/pdf":
+            return self.json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"erro": "Mande um arquivo PDF."})
+        try:
+            tamanho = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.json(HTTPStatus.LENGTH_REQUIRED, {"erro": "Falta o tamanho do arquivo."})
+        if not 0 < tamanho <= TAMANHO_MAX:
+            return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                             {"erro": f"O arquivo passa de {TAMANHO_MAX // 1024 // 1024} MB."})
+        nome = nome_seguro((parse_qs(url.query).get("nome") or [""])[0])
+        try:
+            if shutil.disk_usage(c.ENTRADA).free < tamanho + FOLGA_DISCO:
+                return self.json(HTTPStatus.INSUFFICIENT_STORAGE, {"erro": "Pouco espaço livre no HD do Lampião."})
+            (c.ENTRADA / TEMP).mkdir(exist_ok=True)
+            fd, temp = tempfile.mkstemp(suffix=".pdf", dir=c.ENTRADA / TEMP)
+        except OSError as e:
+            print(f"lampiao-envio: entrada: {e!r}", file=sys.stderr, flush=True)
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": "A pasta dos livros não está disponível."})
+        try:
+            with os.fdopen(fd, "wb") as f:
+                os.fchmod(f.fileno(), 0o660)  # mkstemp cria 0600; o grupo lampiao (o dono da casa) gerencia os livros
+                restante, primeiro = tamanho, True
+                while restante:
+                    bloco = self.rfile.read(min(restante, 1 << 20))
+                    if not bloco:
+                        return self.json(HTTPStatus.BAD_REQUEST, {"erro": "O envio parou no meio. Tente de novo."})
+                    # Confere o conteúdo, não o nome: todo PDF começa com "%PDF-".
+                    if primeiro and not bloco.startswith(b"%PDF-"):
+                        return self.json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"erro": "O arquivo não é um PDF."})
+                    primeiro = False
+                    f.write(bloco)
+                    restante -= len(bloco)
+            final = guardar(temp, nome)
+        except (TimeoutError, ConnectionError):
+            return None  # o navegador sumiu; o finally apaga o pedaço recebido
+        except OSError as e:
+            print(f"lampiao-envio: gravar {nome}: {e!r}", file=sys.stderr, flush=True)
+            return self.json(HTTPStatus.INTERNAL_SERVER_ERROR, {"erro": "Não consegui salvar o arquivo."})
+        finally:
+            os.unlink(temp)  # o livro já está em entrada/ pelo link; aqui sai só o temporário
+        print(f"lampiao-envio: recebido {final} ({tamanho} bytes)", file=sys.stderr, flush=True)
+        self.json(HTTPStatus.CREATED, {"nome": final})
+
+
+def main():
+    servidor = ThreadingHTTPServer(ENDERECO, Envio)
+    servidor.daemon_threads = True
+    print(f"lampiao-envio: ouvindo em http://{ENDERECO[0]}:{ENDERECO[1]}", file=sys.stderr, flush=True)
+    servidor.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

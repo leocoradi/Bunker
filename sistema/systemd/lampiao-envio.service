@@ -1,0 +1,46 @@
+[Unit]
+Description=Lampião: adicionar PDF à base de conhecimento pela página do chat
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+After=network.target
+# Faz parte da base: o botão funciona com o chat e a IA desligados (o PDF espera a indexação).
+PartOf=lampiao-leve.target
+# Os PDFs ficam no HD, que monta com nofail.
+RequiresMountsFor=/mnt/dados/lampiao
+
+[Service]
+User=lampiao
+Group=lampiao
+# Escuta em 127.0.0.1:8095; o Caddy publica /conhecimento/api/ só para o próprio PC.
+ExecStart=/opt/lampiao/ferramentas/lampiao-envio
+Environment=LAMPIAO_ENVIO_PORTA=8095
+Restart=on-failure
+RestartSec=5
+# Arquivos com escrita para o grupo lampiao, como os do indexador.
+UMask=0007
+
+# Escreve só em conhecimento/entrada/; lê o índice para mostrar a fila.
+ProtectSystem=strict
+ReadWritePaths=/mnt/dados/lampiao/conhecimento/entrada
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged

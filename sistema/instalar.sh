@@ -23,6 +23,7 @@ REGISTRO=$RAIZ/opt/lampiao/COMMIT
 ITENS=(
 	"ferramentas/conhecimento.py|/opt/lampiao/ferramentas/conhecimento.py|644|root|lampiao-chat.service"
 	"ferramentas/lampiao-chat|/opt/lampiao/ferramentas/lampiao-chat|755|root|lampiao-chat.service"
+	"ferramentas/lampiao-envio|/opt/lampiao/ferramentas/lampiao-envio|755|root|lampiao-envio.service"
 	"ferramentas/lampiao-mcp|/opt/lampiao/ferramentas/lampiao-mcp|755|root|-"
 	"ferramentas/lampiao-indexar|/opt/lampiao/ferramentas/lampiao-indexar|755|root|-"
 	"ferramentas/lampiao-reembutir|/opt/lampiao/ferramentas/lampiao-reembutir|755|root|-"
@@ -48,7 +49,7 @@ ITENS=(
 	"sistema/systemd/cockpit.socket.d/so-local.conf|/etc/systemd/system/cockpit.socket.d/so-local.conf|644|root|daemon"
 )
 # Unidades: cada uma reinicia a si mesma (só se já estiver ligada).
-for u in lampiao-5etools.service lampiao-chat.service lampiao-controle.service lampiao-indexar.path \
+for u in lampiao-5etools.service lampiao-chat.service lampiao-controle.service lampiao-envio.service lampiao-indexar.path \
 	lampiao-indexar.service lampiao-indexar.timer lampiao-kiwix.service lampiao-leve.target lampiao-mango.service \
 	lampiao-mdns.service lampiao-nome@.service lampiao-qwen4.service; do
 	depois=$u
