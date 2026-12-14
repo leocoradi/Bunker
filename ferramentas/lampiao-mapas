@@ -9,9 +9,10 @@
 # Pode rodar de novo: bibliotecas e fontes já conferidas são puladas; recortes e
 # locais são baixados de novo (dados mais novos) e só trocam o arquivo em uso no fim.
 #
-# Uso: lampiao-mapas [--simular] [--build AAAAMMDD]
+# Uso: lampiao-mapas [--simular] [--build AAAAMMDD] [--so-locais]
 #   --simular  só mostra o tamanho de cada recorte (pmtiles extract --dry-run)
 #   --build    data da build do Protomaps; sem ela, usa a mais recente dos últimos 10 dias
+#   --so-locais  só baixa de novo os locais úteis (Overpass, alguns MB); recortes e bibliotecas ficam como estão
 set -euo pipefail
 
 DESTINO=${LAMPIAO_MAPAS:-/srv/lampiao/mapas}
@@ -45,15 +46,20 @@ OVERPASS=https://overpass-api.de/api/interpreter
 CONVERTER=$(dirname "$(readlink -f "$0")")/lampiao-locais.py
 
 simular=0
+so_locais=0
 build=""
 while (($#)); do
   case $1 in
     --simular) simular=1 ;;
+    --so-locais) so_locais=1 ;;
     --build) build=${2:?falta a data depois de --build}; shift ;;
     *) echo "Opção desconhecida: $1" >&2; exit 2 ;;
   esac
   shift
 done
+if ((simular && so_locais)); then
+  echo "--simular só vale para os recortes; --so-locais não tem simulação." >&2; exit 2
+fi
 if [[ -n $build && ! $build =~ ^[0-9]{8}$ ]]; then
   echo "A data da build vai no formato AAAAMMDD." >&2; exit 2
 fi
@@ -67,6 +73,24 @@ if [[ ! -d $DESTINO || ! -w $DESTINO ]]; then
 fi
 mkdir -p "$CACHE"
 
+# Locais úteis (passo 5). Se falhar, o locais.json anterior continua.
+locais() {
+  consulta="[out:json][timeout:120];("
+  for bbox in "${LOCAIS_BBOX[@]}"; do
+    IFS=, read -r oeste sul leste norte <<<"$bbox"
+    caixa="($sul,$oeste,$norte,$leste)"
+    consulta+="nwr[amenity=pharmacy]$caixa;nwr[amenity=hospital]$caixa;nwr[healthcare=hospital]$caixa;"
+    consulta+="nwr[shop~\"^(hardware|doityourself|building_materials)\$\"]$caixa;nwr[trade=building_supplies]$caixa;"
+  done
+  consulta+=");out center tags;"
+  echo "== Locais úteis (OpenStreetMap)"
+  curl -fsS --retry 3 --connect-timeout 20 --max-time 300 -A lampiao-mapas \
+    --data-urlencode "data=$consulta" -o "$CACHE/locais-osm.json" "$OVERPASS"
+  python3 -I "$CONVERTER" "$CACHE/locais-osm.json" "$DESTINO/locais.json.parcial"
+  chmod 644 "$DESTINO/locais.json.parcial"
+  mv "$DESTINO/locais.json.parcial" "$DESTINO/locais.json"
+}
+
 baixar() { # url arquivo sha256
   if [[ ! -f $2 ]] || ! echo "$3  $2" | sha256sum -c --quiet - 2>/dev/null; then
     curl -fsSL --retry 3 --connect-timeout 20 -o "$2.parcial" "$1"
@@ -74,6 +98,12 @@ baixar() { # url arquivo sha256
     mv "$2.parcial" "$2"
   fi
 }
+
+if ((so_locais)); then
+  locais
+  echo "Pronto. Locais em $DESTINO/locais.json; recortes como estavam."
+  exit 0
+fi
 
 # 1. Programa pmtiles (só para recortar; o mapa não usa).
 pmtiles=$CACHE/pmtiles-$PMTILES_CLI_VERSAO
@@ -152,21 +182,8 @@ for item in "${RECORTES[@]}"; do
 done
 ((simular)) && exit 0
 
-# 5. Locais úteis. Se falhar, o locais.json anterior continua.
-consulta="[out:json][timeout:120];("
-for bbox in "${LOCAIS_BBOX[@]}"; do
-  IFS=, read -r oeste sul leste norte <<<"$bbox"
-  caixa="($sul,$oeste,$norte,$leste)"
-  consulta+="nwr[amenity=pharmacy]$caixa;nwr[amenity=hospital]$caixa;nwr[healthcare=hospital]$caixa;"
-  consulta+="nwr[shop~\"^(hardware|doityourself|building_materials)\$\"]$caixa;nwr[trade=building_supplies]$caixa;"
-done
-consulta+=");out center tags;"
-echo "== Locais úteis (OpenStreetMap)"
-curl -fsS --retry 3 --connect-timeout 20 --max-time 300 -A lampiao-mapas \
-  --data-urlencode "data=$consulta" -o "$CACHE/locais-osm.json" "$OVERPASS"
-python3 -I "$CONVERTER" "$CACHE/locais-osm.json" "$DESTINO/locais.json.parcial"
-chmod 644 "$DESTINO/locais.json.parcial"
-mv "$DESTINO/locais.json.parcial" "$DESTINO/locais.json"
+# 5. Locais úteis.
+locais
 
 # 6. Lista de áreas que a página e o painel leem: só os recortes que existem.
 {
