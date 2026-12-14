@@ -6,7 +6,7 @@
 #      sudo bash sistema/instalar.sh COMMIT              instala o que difere e reinicia só o que já estava ligado
 # COMMIT: hash, branch ou tag (ex.: origin/main). O commit instalado fica em /opt/lampiao/COMMIT.
 # Voltar: rode de novo com o commit anterior (o script mostra qual era). Cada arquivo trocado
-# também fica guardado em /mnt/dados/Hermes/lampiao/antes/<data>/.
+# também fica guardado em /mnt/dados/Lampião/admin/antes/<data>/.
 #
 # Não liga nada que estava desligado e não reinicia o Qwen4 (leva minutos para carregar: o script só avisa).
 # Teste sem sudo numa raiz falsa: RAIZ=/tmp/raiz bash sistema/instalar.sh COMMIT (sem chown nem systemctl).
@@ -16,7 +16,7 @@ REPO=${REPO:-/mnt/dados/Bunker}
 RAIZ=${RAIZ:-}
 DONO_REPO=leocoradi
 H=/home/$DONO_REPO
-GUARDA=$RAIZ/mnt/dados/Hermes/lampiao/antes/$(date +%Y%m%d-%H%M%S)
+GUARDA=$RAIZ/mnt/dados/Lampião/admin/antes/$(date +%Y%m%d-%H%M%S)
 REGISTRO=$RAIZ/opt/lampiao/COMMIT
 
 # arquivo no repositório | destino | modo | dono | depois de trocar (unidade p/ try-restart, ou caddy, daemon, sysusers, qwen4, -)
