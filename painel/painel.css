@@ -133,6 +133,7 @@ summary { cursor: pointer; color: var(--chama-texto); }
 .mensagem .texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mensagem[data-estado="esperando"] .texto { color: var(--tinta-suave); }
 .mensagem .erro { margin: 8px 0 0; color: var(--chama-texto); font-size: 14px; line-height: 20px; }
+.mensagem.sistema { background: var(--superficie); border-color: var(--border); }
 .fontes { margin-top: 8px; font-size: 14px; line-height: 20px; }
 .fontes ol { margin: 4px 0 0; padding-left: 28px; color: var(--tinta-suave); }
 .pergunta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }

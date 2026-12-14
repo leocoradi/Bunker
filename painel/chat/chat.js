@@ -16,6 +16,7 @@ const CHAVE = "lampiao.chat.modelo";
 const historico = [];  // {papel, texto}, só as trocas que terminaram bem
 let modelo = null;
 let emCurso = null;    // AbortController da resposta em andamento
+let mostrandoFila = false;  // controle para não repetir mensagem de fila
 
 async function lerErro(r) {
   try { return (await r.json()).erro ?? `Erro ${r.status}.`; } catch { return `Erro ${r.status}.`; }
@@ -116,11 +117,29 @@ async function perguntar(texto) {
         if (!linha.trim()) continue;
         const d = JSON.parse(linha);
         if (d.erro) throw new Error(d.erro);
+        // Mostra mensagem de modelo ocupado na fila (única vez)
+        if (d.evento === "na_fila" && !mostrandoFila) {
+          mostrandoFila = true;
+          const msgLi = document.createElement("li");
+          msgLi.className = "mensagem sistema";
+          const msgP = document.createElement("p");
+          msgP.className = "texto";
+          msgP.textContent = "Modelo ocupado, sua pergunta está na fila";
+          msgLi.append(msgP);
+          conversa.append(msgLi);
+          msgLi.scrollIntoView({ block: "end" });
+          if (d.mensagem) msgP.textContent = d.mensagem;
+        }
         if (d.fontes) { mostrarFontes(li, d.fontes); p.textContent = "Escrevendo."; }
         if (d.texto) {
           resposta += d.texto;
           p.textContent = resposta;
           li.dataset.estado = "escrevendo";
+          // Remove mensagem de se a estiver mostrando a de fila
+          if (mostrandoFila) {
+            msgLi.remove();
+            mostrandoFila = false;
+          }
         }
         if (d.fim) terminou = true;
       }
