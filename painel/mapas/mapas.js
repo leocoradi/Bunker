@@ -4,6 +4,9 @@ const BASE = new URL("/mapas/arquivos/", location.origin).href;
 const seletor = document.getElementById("area");
 const estado = document.getElementById("estado");
 const escuro = matchMedia("(prefers-color-scheme: dark)");
+// A impressão força o tema claro (papel branco, menos tinta); fora dela, segue o aparelho.
+let temaImpressao = null;
+const temaAtual = () => temaImpressao ?? (escuro.matches ? "dark" : "light");
 // Locais úteis (locais.json, do OpenStreetMap): pontos por cima de qualquer recorte.
 const TIPOS = {
   farmacia: { nome: "Farmácias", cor: "#1F8A4C" },
@@ -64,7 +67,7 @@ function ficha(p) {
 }
 
 function estilo(area) {
-  const tema = escuro.matches ? "dark" : "light";
+  const tema = temaAtual();
   return {
     version: 8,
     glyphs: BASE + "fontes/{fontstack}/{range}.pbf",
@@ -115,7 +118,8 @@ async function montar() {
   });
   // Antes do primeiro "style.load", para as camadas dos locais entrarem já no primeiro estilo.
   const visiveis = mostrarLocais(maplibregl, mapa, locais);
-  prepararImpressao(mapa, () => areas[Number(seletor.value)].nome, locais, visiveis);
+  const areaAtual = () => areas[Number(seletor.value)];
+  prepararImpressao(mapa, () => areaAtual().nome, () => mapa.setStyle(estilo(areaAtual()), { diff: false }), locais, visiveis);
   mapa.addControl(new maplibregl.NavigationControl());
   mapa.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }));
   mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
@@ -136,23 +140,29 @@ async function montar() {
 
   seletor.addEventListener("change", () => {
     const i = Number(seletor.value);
-    mapa.setStyle(estilo(areas[i]));
+    mapa.setStyle(estilo(areas[i]), { diff: false });
     enquadrar(i);
   });
-  escuro.addEventListener("change", () => mapa.setStyle(estilo(areas[Number(seletor.value)])));
+  escuro.addEventListener("change", () => mapa.setStyle(estilo(areas[Number(seletor.value)]), { diff: false }));
   enquadrar(0);
 }
 
 // Imprime o que está na tela: imagem do mapa, escala, data e os locais visíveis na área.
-function prepararImpressao(mapa, nomeArea, locais, visiveis) {
+function prepararImpressao(mapa, nomeArea, reestilizar, locais, visiveis) {
   const botao = document.getElementById("imprimir");
   const img = document.getElementById("impressao-mapa");
   const legenda = document.getElementById("impressao-legenda");
   const lista = document.getElementById("impressao-locais");
   botao.addEventListener("click", () => {
     botao.disabled = true;
-    mapa.once("render", () => {
+    const trocarTema = temaAtual() !== "light";
+    // "idle": estilo e pedaços do mapa carregados, nada mais para desenhar.
+    mapa.once("idle", () => {
       img.onload = () => {
+        if (trocarTema) {
+          temaImpressao = null;
+          reestilizar();
+        }
         botao.disabled = false;
         print();
       };
@@ -171,7 +181,12 @@ function prepararImpressao(mapa, nomeArea, locais, visiveis) {
         li.textContent = [TIPOS[p.tipo].nome, p.nome, p.endereco, p.telefone && "Tel. " + p.telefone].filter(Boolean).join(" · ");
         return li;
       }));
-    mapa.triggerRepaint();
+    if (trocarTema) {
+      temaImpressao = "light";
+      reestilizar();
+    } else {
+      mapa.triggerRepaint();
+    }
   });
   botao.disabled = false;
 }
@@ -184,7 +199,7 @@ function mostrarLocais(maplibregl, mapa, locais) {
   const popup = new maplibregl.Popup({ maxWidth: "280px" });
   const abrir = f => popup.setLngLat(f.geometry.coordinates).setDOMContent(ficha(f.properties)).addTo(mapa);
 
-  // setStyle (troca de área ou de tema) apaga fontes e camadas; recoloca a cada estilo novo.
+  // setStyle com diff: false (troca de área ou de tema) apaga fontes e camadas; recoloca a cada estilo novo.
   function camadas() {
     if (mapa.getSource("locais")) return;
     mapa.addSource("locais", { type: "geojson", data: { type: "FeatureCollection", features: locais } });
@@ -204,8 +219,8 @@ function mostrarLocais(maplibregl, mapa, locais) {
         "text-offset": [0, 0.9], "text-anchor": "top", "text-optional": true,
       },
       paint: {
-        "text-color": escuro.matches ? "#F4EFE6" : "#1B2230",
-        "text-halo-color": escuro.matches ? "#1B2230" : "#FBF8F2",
+        "text-color": temaAtual() === "dark" ? "#F4EFE6" : "#1B2230",
+        "text-halo-color": temaAtual() === "dark" ? "#1B2230" : "#FBF8F2",
         "text-halo-width": 1.5,
       },
     });
