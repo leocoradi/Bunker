@@ -2,7 +2,7 @@
 
 27/10/2026. Proposta de arquitetura da versão nativa no CachyOS, sem Docker. Parte das [decisões](decisoes.md) e do [mapa do N.O.M.A.D.](nomad/mapa-do-nomad.md); quando este documento e o mapa divergirem, este vale para a montagem.
 
-Estado em 14/12/2026: em uso na máquina o Caddy com HTTPS, o painel com interruptores, o Kiwix, os nomes `.local`, a base de conhecimento com o EmbeddingGemma (o chat recusa índice de outro modelo, e está respondendo), o chat dos livros com o Qwen4 local (`llama-server`, no lugar do Ollama desde 10/12), o 5eTools, o Mango e o modo sem rede. Tudo chega à máquina pelo [instalador](#instalar-e-conferir-14122026), e o commit instalado fica em `/opt/lampiao/COMMIT`. Os mapas (etapa 2) têm a página instalada, mas os recortes ainda não foram baixados (precisa de internet). As etapas 5 e 6 não começaram. As seções abaixo guardam o histórico de cada decisão, com data; onde uma seção antiga cita o Ollama, vale a seção [IA local: Qwen4 no lugar do Ollama](#ia-local-qwen4-no-lugar-do-ollama). Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
+Estado em 14/12/2026: em uso na máquina o Caddy com HTTPS, o painel com interruptores, o Kiwix, os nomes `.local`, a base de conhecimento com o EmbeddingGemma (o chat recusa índice de outro modelo, e está respondendo), o chat dos livros com o Qwen4 local (`llama-server`, no lugar do Ollama desde 10/12), o 5eTools, o Mango e o modo sem rede. Tudo chega à máquina pelo [instalador](#instalar-e-conferir-14122026), e o commit instalado fica em `/opt/lampiao/COMMIT`. Os mapas (etapa 2) estão baixados desde 14/12/2026 (build 20261214, 494 MB); Itu, os locais úteis e a impressão vieram depois, no mesmo dia (seção [Mapas](#mapas)). As etapas 5 e 6 não começaram. As seções abaixo guardam o histórico de cada decisão, com data; onde uma seção antiga cita o Ollama, vale a seção [IA local: Qwen4 no lugar do Ollama](#ia-local-qwen4-no-lugar-do-ollama). Nomes de pacote, portas e opções de linha de comando estão marcados como "a conferir" quando dependem de versão ou de teste no CachyOS. As decisões em aberto estão na última seção.
 
 ## Visão geral
 
@@ -502,8 +502,13 @@ Decisão de 30/11/2026, etapa 2 da ordem de montagem. Três recortes da build mu
 | `brasil.pmtiles` | Brasil (`-74.0,-33.8,-34.8,5.3`) | 10 (rodovias, cidades, rios) | 0,3 a 0,6 GB |
 | `sp-estado.pmtiles` | Estado de São Paulo (`-53.2,-25.4,-44.1,-19.7`) | 13 (estradas vicinais, bairros) | 0,3 a 0,8 GB |
 | `sp-cidade.pmtiles` | Cidade de São Paulo (`-46.83,-24.01,-46.36,-23.36`) | 15 (ruas) | 0,1 a 0,4 GB |
+| `itu.pmtiles` | Itu e arredores (`-47.50,-23.45,-47.10,-23.05`), pedido de 14/12/2026 | 15 (ruas) | não medido |
 
-As estimativas não foram medidas: `lampiao-mapas --simular` mostra o tamanho real antes de baixar.
+As estimativas não foram medidas: `lampiao-mapas --simular` mostra o tamanho real antes de baixar. Medido na máquina em 14/12/2026 (build 20261214): Brasil 143 MB, estado 238 MB, cidade 99 MB; a pasta inteira com bibliotecas e fontes, 494 MB.
+
+Locais úteis (14/12/2026): farmácias (`amenity=pharmacy`), hospitais (`amenity=hospital`, `healthcare=hospital`) e lojas de material de construção (`shop=hardware|doityourself|building_materials`, `trade=building_supplies`) de Itu e arredores, tirados do OpenStreetMap pela API Overpass e gravados em `locais.json` (GeoJSON) por [`ferramentas/lampiao-locais.py`](../ferramentas/lampiao-locais.py). O estilo do Protomaps não mostra esses tipos, por isso viram uma camada própria. A página desenha um círculo por local (verde, vermelho e azul), o nome a partir do zoom 14 e uma ficha ao clicar (nome, tipo, endereço, telefone, horário, quando o OSM tem). Acima do mapa, uma lista que abre e fecha traz os locais em ordem alfabética, com caixas para mostrar ou esconder cada tipo; clicar num nome leva o mapa até ele. A lista vale para qualquer recorte. Os dados valem o que o OSM tem: loja sem cadastro no OSM não aparece, e endereço e telefone faltam em boa parte.
+
+Impressão (14/12/2026): o botão "Imprimir" copia a imagem do mapa como está na tela (o mapa é criado com `preserveDrawingBuffer`) e imprime só ela, com área, escala, data e atribuição, seguida da lista dos locais marcados que caem dentro da área visível. Rotas de A até B ficaram para uma etapa própria, por decisão do usuário: exigem um motor de rotas rodando na máquina e os dados brutos do OSM.
 
 Como funciona:
 
@@ -513,7 +518,7 @@ Como funciona:
 - `areas.json`, gravado pelo script no fim, lista só os recortes que existem. A página e o cartão do painel leem esse arquivo; sem ele, a página avisa que não há mapa baixado e o cartão mostra "Parado".
 - Atribuição "© OpenStreetMap, Protomaps" no canto do mapa, exigida pela licença ODbL dos dados.
 
-O [`ferramentas/lampiao-mapas`](../ferramentas/lampiao-mapas) baixa tudo, na conta do dono e sem sudo, com versões fixas: o programa `pmtiles` 1.31.2 (só para recortar) e os pacotes npm conferidos por SHA-256, e o `basemaps-assets` num commit fixo, conferido pelo git. Os recortes são gravados como `.parcial`, passam por `pmtiles verify` e só então substituem o arquivo em uso. Sem `--build AAAAMMDD`, usa a build mais recente dos últimos 10 dias. Rodar de novo atualiza os recortes e pula o que já está baixado.
+O [`ferramentas/lampiao-mapas`](../ferramentas/lampiao-mapas) baixa tudo, na conta do dono e sem sudo, com versões fixas: o programa `pmtiles` 1.31.2 (só para recortar) e os pacotes npm conferidos por SHA-256, e o `basemaps-assets` num commit fixo, conferido pelo git. Os recortes são gravados como `.parcial`, passam por `pmtiles verify` e só então substituem o arquivo em uso; o `locais.json` também, e uma falha do Overpass mantém o anterior. Sem `--build AAAAMMDD`, usa a build mais recente dos últimos 10 dias. Rodar de novo pula bibliotecas e fontes já conferidas e baixa de novo os recortes e os locais.
 
 ### Instalar os mapas
 
@@ -530,13 +535,15 @@ sudo install -Dm755 -t /opt/lampiao/ferramentas/ ferramentas/lampiao-mapas
 sudo ln -sf /opt/lampiao/ferramentas/lampiao-mapas /usr/local/bin/
 lampiao-mapas --simular
 
-# 3. Baixar (bibliotecas, fontes e os três recortes)
+# 3. Baixar (bibliotecas, fontes e os recortes e os locais úteis)
 lampiao-mapas
 
 # 4. Página do mapa e cartão no painel (o comando de instalar o painel, acima, já inclui)
 ```
 
-Conferir: abrir `https://lampiao.local/mapas/`, trocar entre as três áreas e ampliar a cidade até ver nomes de rua. Sem internet, a página tem que abrir igual.
+Conferir: abrir `https://lampiao.local/mapas/`, trocar entre as áreas e ampliar a cidade até ver nomes de rua. Sem internet, a página tem que abrir igual.
+
+Testado em 14/12/2026 fora da máquina (Itu, locais e impressão): Chromium nos temas claro e escuro com a CSP do painel, `.pmtiles` sintético e um `locais.json` gerado pelo conversor a partir de uma resposta do Overpass escrita à mão. A consulta real ao Overpass não foi testada: a rede da sessão bloqueia `overpass-api.de`.
 
 Testado em 30/11/2026 fora da máquina: Caddy 2.10 com este Caddyfile (rota, Range com resposta 206 e tipo `text/javascript` no `.mjs`), Chromium nos temas claro e escuro e em 390 px de largura, sem erro de CSP, com um `.pmtiles` sintético no esquema do Protomaps. O script rodou inteiro com um `pmtiles` de mentira; o download do `pmtiles` real e o recorte da build não foram testados, porque a rede da sessão bloqueia o GitHub Releases e o `build.protomaps.com`.
 
