@@ -30,9 +30,22 @@
     <h1>Mapas</h1>
     <label for="area">Área</label>
     <select id="area" disabled><option>Carregando.</option></select>
+    <button type="button" id="imprimir" class="botao" disabled>Imprimir</button>
   </div>
   <p id="estado" class="estado-chat" role="status"></p>
+  <details id="locais" class="locais" hidden>
+    <summary>Farmácias, hospitais e material de construção</summary>
+    <fieldset id="tipos-locais">
+      <legend>Mostrar no mapa</legend>
+    </fieldset>
+    <ul id="lista-locais"></ul>
+  </details>
   <div id="mapa" class="mapa" role="region" aria-label="Mapa"></div>
+  <figure id="impressao" class="impressao">
+    <img id="impressao-mapa" alt="">
+    <figcaption id="impressao-legenda"></figcaption>
+    <ul id="impressao-locais"></ul>
+  </figure>
 </main>
 </body>
 </html>
