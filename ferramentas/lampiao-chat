@@ -65,7 +65,7 @@ def ia(caminho, corpo=None, tempo=10):
             raise ErroPedido(e.code, "A IA está carregando (leva uns minutos depois de ligar). Tente de novo já já.") from e
         raise ErroPedido(HTTPStatus.BAD_GATEWAY, f"A IA recusou o pedido ({e.code}).") from e
     except (urllib.error.URLError, OSError) as e:
-        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada. Ligue o Qwen4 no painel e tente de novo.") from e
+        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada ou ainda lendo o modelo do disco (leva alguns minutos depois de ligar o chat). Tente de novo já já.") from e
 
 
 def modelos():
