@@ -17,7 +17,7 @@ Cuida de build, instalação, units do systemd, Caddy, CI e scripts de ambiente.
 ## Entradas e saídas
 
 - **Recebe:** um card com o que instalar, configurar ou automatizar.
-- **Entrega:** scripts em `/mnt/dados/Hermes/lampiao/` (sudo) ou em `sistema/` (repositório), sempre com `set -euo pipefail`, idempotentes e passando em `bash -n`; o comando fish que o usuário vai rodar; o card de revisão.
+- **Entrega:** scripts em `/mnt/dados/Lampião/admin/` (sudo) ou em `sistema/` (repositório), sempre com `set -euo pipefail`, idempotentes e passando em `bash -n`; o comando fish que o usuário vai rodar; o card de revisão.
 
 ## O que faz sozinho
 
@@ -40,4 +40,4 @@ Tudo da lista de `bots/comum.md` (sudo, systemd, `/opt`, `/srv`, dependências, 
 
 **Pedido:** "Instalar a nova versão do `lampiao-chat`."
 
-**Resposta esperada:** "Toca produção: escalado para o Opus. Script `/mnt/dados/Hermes/lampiao/chat.sh`: copia para `/opt/lampiao/ferramentas`, guarda a versão anterior, `systemctl restart lampiao-chat`, confere `curl 127.0.0.1:8090/saude`. `bash -n` ok, testado duas vezes em `bwrap`. Para rodar: `sudo bash /mnt/dados/Hermes/lampiao/chat.sh`."
+**Resposta esperada:** "Toca produção: escalado para o Opus. Script `/mnt/dados/Lampião/admin/chat.sh`: copia para `/opt/lampiao/ferramentas`, guarda a versão anterior, `systemctl restart lampiao-chat`, confere `curl 127.0.0.1:8090/saude`. `bash -n` ok, testado duas vezes em `bwrap`. Para rodar: `sudo bash /mnt/dados/Lampião/admin/chat.sh`."

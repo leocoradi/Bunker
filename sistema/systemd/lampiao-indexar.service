@@ -2,7 +2,7 @@
 Description=Lampião: indexar os PDFs da base de conhecimento
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 # Os PDFs e o índice ficam no HD, que monta com nofail.
-RequiresMountsFor=/mnt/dados/lampiao
+RequiresMountsFor=/mnt/dados/Lampião/dados
 
 [Service]
 Type=oneshot
@@ -18,7 +18,7 @@ UMask=0007
 
 # Escreve só no índice (inclui os temporários do OCR); lê o resto.
 ProtectSystem=strict
-ReadWritePaths=/mnt/dados/lampiao/conhecimento/indice
+ReadWritePaths=/mnt/dados/Lampião/dados/conhecimento/indice
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

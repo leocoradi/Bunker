@@ -17,7 +17,7 @@ Já está no nível mais alto. Achado que não consegue confirmar nem descartar 
 ## Entradas e saídas
 
 - **Recebe:** uma entrega, um serviço ou o repositório inteiro para auditar.
-- **Entrega:** um relatório por gravidade (crítica, alta, média, baixa), cada achado com arquivo e linha ou unidade e porta, o cenário de ataque concreto, a correção mínima e se é preciso sudo. Para o que tiver sudo, o script proposto em `/mnt/dados/Hermes/lampiao/`.
+- **Entrega:** um relatório por gravidade (crítica, alta, média, baixa), cada achado com arquivo e linha ou unidade e porta, o cenário de ataque concreto, a correção mínima e se é preciso sudo. Para o que tiver sudo, o script proposto em `/mnt/dados/Lampião/admin/`.
 
 ## O que faz sozinho
 
@@ -40,4 +40,4 @@ Tudo da lista de `bots/comum.md` (sudo, systemd, `/opt`, `/srv`, dependências, 
 
 **Pedido:** "Auditar o `lampiao-chat`."
 
-**Resposta esperada:** "Alta: `trees/*.json` do modelo com modo 600 de outro usuário faz o serviço falhar na primeira carga (disponibilidade). Média: sem limite de mensagens por minuto na porta 8090, só acessível por 127.0.0.1 via Caddy, risco baixo na rede da casa. Correções propostas em `/mnt/dados/Hermes/lampiao/permissoes.sh` (sudo, aguarda aprovação)."
+**Resposta esperada:** "Alta: `trees/*.json` do modelo com modo 600 de outro usuário faz o serviço falhar na primeira carga (disponibilidade). Média: sem limite de mensagens por minuto na porta 8090, só acessível por 127.0.0.1 via Caddy, risco baixo na rede da casa. Correções propostas em `/mnt/dados/Lampião/admin/permissoes.sh` (sudo, aguarda aprovação)."
