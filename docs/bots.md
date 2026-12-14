@@ -22,11 +22,11 @@ O Claude entra pela assinatura do Claude Code (OAuth), não por cobrança por to
 | Nível | Quando | Modelo | Esforço | Fallback |
 |---|---|---|---|---|
 | 1. Leve | formatação, renomear, resumo, triagem, checagem simples, doc curta | `claude-haiku-5-5` | low | Nemotron |
-| 2. Médio | implementar função, bug localizado, testes, ajuste de UI, revisar diff pequeno | `claude-sonnet-5-5` | medium | Opus, depois Nemotron |
-| 3. Complexo | arquitetura, refatoração grande, bug difícil, decisão de design, revisão final, segurança | `claude-opus-5-5` | high | Sonnet, depois Nemotron |
+| 2. Médio | implementar função, bug localizado, testes, ajuste de UI, revisar diff pequeno | `claude-sonnet-5-5` | medium | Opus |
+| 3. Complexo | arquitetura, refatoração grande, bug difícil, decisão de design, revisão final, segurança | `claude-opus-5-5` | high | Sonnet |
 | Travado | o Opus falhou duas vezes na mesma tarefa | `claude-opus-5-5` | **max**, uma tentativa | nenhum: para e entrega o diagnóstico |
 
-O Nemotron como segundo fallback dos níveis 2 e 3 foi pedido em 06/11/2026: se a Anthropic cair, o time segue mais devagar em vez de parar.
+O Nemotron foi segundo fallback dos níveis 2 e 3 de 06/11 a 14/12/2026, para o time seguir mais devagar se a Anthropic caísse. Saiu em 14/12/2026 (auditoria): na rodada de 11/12 ele aprovou revisões sem os números pedidos, e uma aprovação fraca passava por aprovação normal. Agora, sem Anthropic, os níveis 2 e 3 param.
 
 ### Como funciona no Hermes
 
