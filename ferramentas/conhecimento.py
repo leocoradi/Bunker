@@ -178,7 +178,9 @@ def _liberar_arvores():
     for p in CACHE_MODELO.glob("models--*/trees/*.json"):
         try:
             p.chmod(p.stat().st_mode | 0o040)
-        except PermissionError:
+        except OSError:
+            # Arquivo de outro dono, ou modelo/ só leitura (o lampiao-indexar.service só escreve em indice/).
+            # Ajuste de permissão é cortesia: não pode impedir a indexação.
             pass
 
 
