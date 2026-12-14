@@ -31,15 +31,6 @@ ITENS=(
 	"ferramentas/qwen4.sh|/mnt/hd/Hermes/qwen4/qwen4.sh|755|$DONO_REPO|qwen4"
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
 	"sistema/desktop/lampiao.desktop|$H/.local/share/applications/lampiao.desktop|644|$DONO_REPO|-"
-	"painel/index.html|/srv/lampiao/painel/index.html|644|lampiao|-"
-	"painel/painel.js|/srv/lampiao/painel/painel.js|644|lampiao|-"
-	"painel/painel.css|/srv/lampiao/painel/painel.css|644|lampiao|-"
-	"painel/servicos.json|/srv/lampiao/painel/servicos.json|644|lampiao|-"
-	"painel/desligado.html|/srv/lampiao/painel/desligado.html|644|lampiao|-"
-	"painel/chat/index.html|/srv/lampiao/painel/chat/index.html|644|lampiao|-"
-	"painel/chat/chat.js|/srv/lampiao/painel/chat/chat.js|644|lampiao|-"
-	"painel/mapas/index.html|/srv/lampiao/painel/mapas/index.html|644|lampiao|-"
-	"painel/mapas/mapas.js|/srv/lampiao/painel/mapas/mapas.js|644|lampiao|-"
 	"marca/lampiao/svg/lampiao-horizontal-cor.svg|/srv/lampiao/painel/lampiao-horizontal-cor.svg|644|lampiao|-"
 	"marca/lampiao/web/favicon.ico|/srv/lampiao/painel/favicon.ico|644|lampiao|-"
 	"marca/lampiao/web/favicon.svg|/srv/lampiao/painel/favicon.svg|644|lampiao|-"
@@ -78,6 +69,11 @@ conferir=0
 [ $# = 1 ] || falha "uso: sudo bash $0 [--conferir] COMMIT"
 [ -n "$RAIZ" ] || [ "$(id -u)" = 0 ] || falha "rode com sudo (ou com RAIZ=/pasta/de/teste)."
 COMMIT=$(git_repo rev-parse --verify -q "$1^{commit}") || falha "o commit $1 não está em $REPO. Rode antes: git -C $REPO fetch origin"
+
+# Painel: todo arquivo de painel/ no commit, para arquivo novo da página não ficar de fora da lista.
+while IFS= read -r arq; do
+	ITENS+=("$arq|/srv/lampiao/$arq|644|lampiao|-")
+done < <(git_repo ls-tree -r --name-only "$COMMIT" -- painel/)
 
 TMPF=$(mktemp -d)
 trap 'rm -rf "$TMPF"' EXIT
