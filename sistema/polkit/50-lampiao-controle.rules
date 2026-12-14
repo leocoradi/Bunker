@@ -1,7 +1,8 @@
 // Lampião: quem pode ligar e desligar os serviços sem senha. Instalar em /etc/polkit-1/rules.d/.
 // - Painel (lampiao-controle.service, usuário lampiao): interruptores (mesma lista de sistema/controle/hooks.json)
 //   e o botão "Desligar o Lampião", que só desliga.
-// - Ícone do Lampião (ferramentas/lampiao-abrir): quem está sentado no PC, admin (wheel), liga e desliga tudo.
+// - Ícone do Lampião (ferramentas/lampiao-abrir): quem está sentado no PC, admin (wheel), liga a base (o alvo, que puxa
+//   o Caddy) e desliga tudo; também liga e desliga os interruptores da lista sem senha, no terminal.
 polkit.addRule(function (action, subject) {
   if (action.id !== "org.freedesktop.systemd1.manage-units") return;
   var verbo = action.lookup("verb");

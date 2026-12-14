@@ -188,7 +188,7 @@ function marcarForaDoAr() {
     mostrar(c, "desligado");
     if (c.chave) c.chave.disabled = true;
   }
-  document.getElementById("desligar-tudo").hidden = true;
+  for (const id of ["ligar-tudo", "desligar-tudo"]) document.getElementById(id).hidden = true;
   avisar("Lampião desligado. Para ligar de novo, clique no ícone do Lampião no PC.");
   resumir();
 }
@@ -197,9 +197,11 @@ function marcarNoAr() {
   if (!foraDoAr) return;
   foraDoAr = false;
   for (const c of cartoes) if (c.chave) c.chave.disabled = !podeControlar;
-  const botao = document.getElementById("desligar-tudo");
-  botao.hidden = !podeControlar;
-  botao.disabled = false;
+  for (const id of ["ligar-tudo", "desligar-tudo"]) {
+    const botao = document.getElementById(id);
+    botao.hidden = !podeControlar;
+    botao.disabled = false;
+  }
   avisar("");
 }
 
@@ -247,8 +249,13 @@ async function montar() {
   lista.replaceChildren(...cartoes.map(c => c.li));
   resumir();
   // Pergunta ao mesmo tempo que confere os cartões: cada interruptor ativa assim que o seu cartão responde.
-  const pode = fetch("/controle/pode", { cache: "no-store" }).then(r => r.ok, () => false);
-  pode.then(ok => { podeControlar = ok; if (ok) botaoDesligar(); });
+  // Guarda o código da resposta (0 = sem resposta) para dizer na tela por que não há botões.
+  const resposta = fetch("/controle/pode", { cache: "no-store" }).then(r => r.status, () => 0);
+  const pode = resposta.then(s => s >= 200 && s < 300);
+  resposta.then(s => {
+    podeControlar = s >= 200 && s < 300;
+    if (podeControlar) { botaoLigarTudo(); botaoDesligar(); } else explicarSemControle(s);
+  });
   await Promise.all(cartoes.map(async c => {
     await conferir(c);
     resumir();
@@ -272,6 +279,37 @@ async function parou() {
     await espera(1000);
   }
   return false;
+}
+
+// Sem botões: diz por quê, para não parecer que faltam. 403 = outro aparelho (celular, outro PC), de propósito.
+function explicarSemControle(status) {
+  const p = document.getElementById("sem-controle");
+  p.textContent = status === 403
+    ? "Ligar e desligar só no PC do Lampião. Neste aparelho o painel só mostra o que está ligado."
+    : "Não deu para saber se este é o PC do Lampião (controle sem resposta, código " + status + "). Os botões ficam escondidos.";
+  p.hidden = false;
+}
+
+// Liga kiwix, chat, 5eTools, Mangá e IA de uma vez (a base já está de pé, senão esta página não abria).
+function botaoLigarTudo() {
+  const botao = document.getElementById("ligar-tudo");
+  botao.hidden = foraDoAr;
+  botao.addEventListener("click", async () => {
+    botao.disabled = true;
+    avisar("Ligando tudo.");
+    try {
+      const r = await fetch("/controle/ligar-tudo", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(r.status);
+      avisar("Tudo mandado ligar. A IA leva alguns minutos: o cartão dela mostra Ligando até responder.");
+      // Os que estão subindo aparecem como Ligando e se reconferem sozinhos (religar).
+      await espera(1500);
+      await Promise.all(cartoes.filter(c => !c.ocupado && !c.religando).map(conferir));
+      resumir();
+    } catch {
+      if (!foraDoAr) avisar("Não deu para ligar tudo. Tente de novo.");
+    }
+    botao.disabled = false;
+  });
 }
 
 // Desliga o Lampião inteiro (serviços, IA e Caddy). Para ligar de novo, o ícone do Lampião no PC.

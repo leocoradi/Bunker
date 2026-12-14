@@ -90,6 +90,8 @@ summary { cursor: pointer; color: var(--chama-texto); }
   max-width: 1040px; margin: 0 auto; padding: 12px 16px;
 }
 .topo img { height: 40px; }
+.gerais { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.gerais .botao { white-space: nowrap; }
 .pagina-inicio main { max-width: 1040px; padding: 0 16px 48px; }
 
 .cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin: 48px 0 24px; }

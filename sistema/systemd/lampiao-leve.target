@@ -1,8 +1,10 @@
 [Unit]
-Description=Lampião: modo leve (sem GPU)
+Description=Lampião: base (Caddy, nomes na rede e controle do painel)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
-Wants=caddy.service lampiao-kiwix.service lampiao-mdns.service lampiao-chat.service lampiao-5etools.service lampiao-mango.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service
-After=caddy.service lampiao-kiwix.service lampiao-mdns.service lampiao-chat.service lampiao-5etools.service lampiao-mango.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service
+# Só a base, para o painel abrir e mostrar o que está ligado; o resto (kiwix, chat, 5eTools, Mango, Qwen4) liga pelos interruptores.
+# Kiwix, chat, 5eTools e Mango têm PartOf= este alvo: param junto com ele, mas ligar o alvo não os liga.
+Wants=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service
+After=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service
 
 [Install]
 WantedBy=multi-user.target

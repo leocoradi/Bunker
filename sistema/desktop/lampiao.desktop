@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Lampião
-Comment=Liga o Lampião e abre o painel
+Comment=Abre o painel do Lampião, para ver e ligar os serviços
 Exec=/opt/lampiao/ferramentas/lampiao-abrir
 Icon=/opt/lampiao/lampiao-app-icon.svg
 Categories=Utility;
