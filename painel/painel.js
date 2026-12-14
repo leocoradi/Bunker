@@ -170,6 +170,17 @@ async function montar() {
   }));
 }
 
+// O desligar leva junto o Caddy e o próprio webhook, que às vezes morre antes de responder (502 ou conexão cortada).
+// Por isso quem confirma é o Lampião parar de responder: até 10 s; se continuar no ar, o desligar falhou de verdade.
+async function parou() {
+  for (let i = 0; i < 10; i++) {
+    try { await fetch("/controle/pode", { cache: "no-store", signal: AbortSignal.timeout(1000) }); }
+    catch { return true; }
+    await espera(1000);
+  }
+  return false;
+}
+
 // Desliga o Lampião inteiro (serviços, IA e Caddy). Para ligar de novo, o ícone do Lampião no PC.
 function botaoDesligar() {
   const botao = document.getElementById("desligar-tudo");
@@ -178,11 +189,13 @@ function botaoDesligar() {
   botao.addEventListener("click", async () => {
     botao.disabled = true;
     aviso.textContent = "Desligando.";
+    let ok = false;
     try {
-      const r = await fetch("/controle/desligar-tudo", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error(r.status);
+      ok = (await fetch("/controle/desligar-tudo", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000) })).ok;
+    } catch { /* resposta perdida: confere abaixo */ }
+    if (ok || await parou()) {
       aviso.textContent = "Lampião desligado. Para ligar de novo, clique no ícone do Lampião.";
-    } catch {
+    } else {
       aviso.textContent = "Não deu para desligar. Tente de novo.";
       botao.disabled = false;
     }
