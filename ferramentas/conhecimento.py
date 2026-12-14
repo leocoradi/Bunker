@@ -56,6 +56,16 @@ CREATE INDEX IF NOT EXISTS trechos_livro ON trechos(livro_id);
 """
 
 
+def pdfs_da_entrada():
+    """PDFs que o indexador considera: {caminho relativo a entrada/: Path}. Ignora o que começa com ponto."""
+    return {
+        p.relative_to(ENTRADA).as_posix(): p
+        for p in sorted(ENTRADA.rglob("*"))
+        if p.suffix.lower() == ".pdf" and p.is_file()
+        and not any(parte.startswith(".") for parte in p.relative_to(ENTRADA).parts)
+    }
+
+
 class Erro(Exception):
     """Erro com mensagem para quem usa (em português)."""
 

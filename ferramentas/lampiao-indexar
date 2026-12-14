@@ -133,12 +133,7 @@ def indexar(con):
     """Sincroniza o índice com entrada/. Devolve o número de falhas."""
     if not c.ENTRADA.is_dir():
         raise c.Erro(f"Pasta não encontrada: {c.ENTRADA}")
-    encontrados = {
-        p.relative_to(c.ENTRADA).as_posix(): p
-        for p in sorted(c.ENTRADA.rglob("*"))
-        if p.suffix.lower() == ".pdf" and p.is_file()
-        and not any(parte.startswith(".") for parte in p.relative_to(c.ENTRADA).parts)
-    }
+    encontrados = c.pdfs_da_entrada()
     registrados = {rel: (i, sha, tam, mt) for i, rel, sha, tam, mt in
                    con.execute("SELECT id, caminho, sha256, tamanho, mtime_ns FROM livros")}
 

@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#1B2230">
 <link rel="stylesheet" href="/painel.css">
 <script src="/chat/chat.js" defer></script>
+<script src="/chat/envio.js" defer></script>
 </head>
 <body>
 <header>
@@ -40,6 +41,19 @@
       <button type="submit" id="enviar">Perguntar</button>
     </div>
   </form>
+
+  <!-- Só no PC do Lampião: envio.js mostra se /conhecimento/api/pode responder. -->
+  <section id="envio" class="envio" aria-labelledby="envio-titulo" hidden>
+    <h2 id="envio-titulo">Adicionar PDF</h2>
+    <p class="aviso">O livro entra na busca depois de indexado: minutos para um PDF com texto, horas para um escaneado (OCR). Com o indexador parado, ele espera na fila. Até 500 MB.</p>
+    <input type="file" id="arquivo" accept="application/pdf,.pdf" hidden>
+    <div class="acoes">
+      <button type="button" id="escolher" class="botao">Adicionar PDF</button>
+      <progress id="progresso" max="100" value="0" hidden></progress>
+      <span id="envio-estado" class="estado-chat" role="status"></span>
+    </div>
+    <div id="fila" class="estado-chat" aria-live="polite"></div>
+  </section>
 </main>
 </body>
 </html>

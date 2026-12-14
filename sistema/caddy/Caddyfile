@@ -112,6 +112,23 @@ lampiao.local, 192.168.0.11 {
 		}
 	}
 
+	# Adicionar PDF à base de conhecimento (lampiao-envio): como o controle, só no próprio PC e só pela própria página.
+	# Nos outros aparelhos /conhecimento/api/pode dá 403 e a página esconde o botão.
+	handle /conhecimento/api/* {
+		route {
+			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 192.168.0.11
+			respond @fora_do_pc "Adicionar livros só no PC do Lampião." 403
+			@outra_pagina not header Sec-Fetch-Site same-origin
+			respond @outra_pagina 403
+			respond /conhecimento/api/pode 204
+			# Mesmo limite do lampiao-envio (500 MB): o Caddy corta antes de repassar.
+			request_body {
+				max_size 500MB
+			}
+			reverse_proxy 127.0.0.1:8095
+		}
+	}
+
 	# O certificado também por HTTPS, para quem já confia nele.
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local
