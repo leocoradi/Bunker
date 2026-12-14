@@ -26,6 +26,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   padding: 24px 16px 48px;
@@ -41,55 +42,117 @@ h1 { font: 600 28px/34px var(--display); margin: 32px 0 16px; }
 h2 { font: 600 20px/26px var(--display); margin: 0 0 8px; }
 
 a { color: var(--chama-texto); }
-a:focus-visible, summary:focus-visible {
+a:focus-visible, summary:focus-visible, button:focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
   border-radius: 4px;
 }
+summary { cursor: pointer; color: var(--chama-texto); }
+.aviso { color: var(--tinta-suave); }
+.so-leitor {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 
-.servicos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* Ícones (icones.svg, Lucide): traço de 1,75 px em grade de 24 px, cor do texto. */
+.icone {
+  width: 24px; height: 24px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icone.pequeno { width: 16px; height: 16px; }
+
+/* Botão secundário: o único estilo de botão do painel além do interruptor. */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px;
+  background: var(--superficie-elevada);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-suave);
+  border-radius: 8px;
+  font: 600 16px/24px var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao:hover:enabled, a.botao:hover { border-color: var(--chama-texto); }
+.botao:disabled { cursor: default; opacity: 0.5; }
+
+/* Página inicial (painel) */
+.pagina-inicio { padding: 0; }
+.topo {
+  position: sticky; top: 0; z-index: 1;
+  max-width: none;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linha);
+}
+.topo-conteudo {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  max-width: 1040px; margin: 0 auto; padding: 12px 16px;
+}
+.topo img { height: 40px; }
+.pagina-inicio main { max-width: 1040px; padding: 0 16px 48px; }
+
+.cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin: 48px 0 24px; }
+.cabeca h1 { font: 600 40px/44px var(--display); margin: 0; }
+.resumo { margin: 0; color: var(--tinta-suave); }
+
+.faixa {
+  margin: 0 0 24px; padding: 12px 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--chama);
+  border-radius: 8px;
+}
+
+.servicos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.servico { position: relative; display: grid; }
 .servico a {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 16px;
-  padding: 16px;
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px;
+  padding: 24px;
   background: var(--superficie-elevada);
   border: 1px solid var(--linha);
   border-radius: 8px;
   color: var(--tinta);
   text-decoration: none;
 }
-.servico a:hover { border-color: var(--chama); }
+.servico .servico-icone { width: 32px; height: 32px; margin-bottom: 8px; }
 .servico .nome { font: 600 20px/26px var(--display); }
-.servico .descricao { grid-column: 1; color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
-.servico .estado {
-  grid-row: 1; grid-column: 2;
-  align-self: center;
-  font: 500 12px/16px var(--sans);
-  color: var(--tinta-suave);
+.servico .descricao { color: var(--tinta-suave); }
+.servico .base {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 8px; padding-top: 16px;
+  border-top: 1px solid var(--linha);
 }
+.servico .abrir { display: inline-flex; align-items: center; gap: 4px; color: var(--chama-texto); font-weight: 600; }
+.servico .estado { display: inline-flex; align-items: center; gap: 8px; font: 500 13px/16px var(--sans); color: var(--tinta-suave); }
 .servico .estado::before {
-  content: ""; display: inline-block;
-  width: 8px; height: 8px; margin-right: 4px;
-  border-radius: 50%;
-  border: 1px solid var(--tinta-suave);
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--tinta-suave);
 }
+.servico[data-estado="funcionando"] .estado { color: var(--tinta); }
 .servico[data-estado="funcionando"] .estado::before { background: var(--chama); border-color: var(--chama); }
 .servico[data-estado="ligando"] .estado::before { border-color: var(--chama-texto); }
 .servico[data-estado="semresposta"] .estado::before { border-color: var(--chama-texto); border-style: dashed; }
-.aviso { color: var(--tinta-suave); }
+.servico:is([data-estado="parado"], [data-estado="desligado"]) .servico-icone { color: var(--tinta-suave); }
+@media (hover: hover) and (pointer: fine) {
+  .servico:hover a { border-color: var(--chama-texto); }
+}
 
-/* Interruptor de ligar/desligar: fica ao lado do cartão, fora do link. */
-.servico { position: relative; }
-.servico.com-chave a { padding-right: 76px; }
+/* Interruptor de ligar/desligar: no canto do cartão, fora do link. */
+.servico.com-chave .nome { padding-right: 56px; }
 .chave {
-  position: absolute; top: 16px; right: 16px;
+  position: absolute; top: 24px; right: 24px;
   width: 44px; height: 24px; padding: 0;
   background: var(--superficie);
   border: 1px solid var(--tinta-suave);
   border-radius: 12px;
   cursor: pointer;
 }
+.chave::before { content: ""; position: absolute; inset: -10px -4px; } /* alvo de toque de 44 px */
 .chave::after {
   content: ""; position: absolute; top: 3px; left: 3px;
   width: 16px; height: 16px; border-radius: 50%;
@@ -98,32 +161,37 @@ a:focus-visible, summary:focus-visible {
 .chave[aria-checked="true"] { background: var(--chama); border-color: var(--chama); }
 .chave[aria-checked="true"]::after { left: 23px; background: #1B2230; }
 .chave:disabled { cursor: default; opacity: 0.5; }
-.chave:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.chave:focus-visible { border-radius: 12px; }
 
-.desligar { margin: 16px 0 0; color: var(--tinta-suave); }
-.desligar button {
-  padding: 8px 20px;
-  background: var(--superficie-elevada);
-  color: var(--tinta);
-  border: 1px solid var(--tinta-suave);
-  border-radius: 8px;
-  font: 600 16px/24px var(--sans);
-  cursor: pointer;
-}
-.desligar button:hover:enabled { border-color: var(--chama); }
-.desligar button:disabled { cursor: default; opacity: 0.5; }
-.desligar button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.dica { margin: 16px 0 0; color: var(--tinta-suave); }
 
-.primeira-vez {
-  margin-top: 32px;
-  padding: 16px;
+.certificado {
+  display: flex; gap: 16px;
+  margin-top: 48px; padding: 24px;
   border: 1px solid var(--linha);
   border-radius: 8px;
 }
-.primeira-vez p { margin: 0 0 8px; }
-.primeira-vez ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 20px; }
-.primeira-vez li + li { margin-top: 8px; }
-summary { cursor: pointer; color: var(--chama-texto); }
+.certificado > .icone { color: var(--tinta-suave); }
+.certificado p { margin: 0 0 16px; max-width: 62ch; }
+.certificado ul { margin: 8px 0 0; padding-left: 20px; max-width: 62ch; }
+.certificado li + li { margin-top: 8px; }
+
+.rodape { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; color: var(--tinta-suave); }
+.rodape p { margin: 0; padding-top: 24px; border-top: 1px solid var(--linha); }
+
+@media (max-width: 600px) {
+  .cabeca { margin-top: 32px; }
+  .cabeca h1 { font: 600 28px/34px var(--display); }
+  .topo .botao { padding: 0 12px; }
+  .certificado { flex-direction: column; }
+}
+
+/* Alto contraste (Windows e afins): bordas e estados continuam visíveis sem as cores da marca. */
+@media (forced-colors: active) {
+  .chave[aria-checked="true"]::after, .chave::after { background: CanvasText; }
+  .chave[aria-checked="true"] { background: Highlight; }
+  .servico[data-estado="funcionando"] .estado::before { background: CanvasText; }
+}
 
 /* Chat (/chat/) */
 .marca { display: inline-block; border-radius: 4px; }
@@ -192,6 +260,9 @@ summary { cursor: pointer; color: var(--chama-texto); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .servico a { transition: border-color 120ms ease-out; }
+  .servico, .servico a, .botao { transition: border-color 140ms cubic-bezier(.2,.8,.2,1), transform 140ms cubic-bezier(.2,.8,.2,1); }
   .chave, .chave::after { transition: background-color 120ms ease-out, left 120ms ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    .servico:hover { transform: translateY(-2px); }
+  }
 }
