@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Baixa tudo o que a página de mapas precisa para funcionar sem internet:
 # MapLibre, pmtiles e o estilo do Protomaps (npm), fontes e ícones do mapa
-# (basemaps-assets) e os recortes do Brasil, do estado e da cidade de São Paulo
-# tirados da build mundial do Protomaps com `pmtiles extract`.
+# (basemaps-assets), os recortes do Brasil, do estado e da cidade de São Paulo e
+# de Cidade tirados da build mundial do Protomaps com `pmtiles extract`, e os locais
+# úteis (farmácias, hospitais, material de construção) do OpenStreetMap, via Overpass.
 #
 # Roda na conta do dono (grupo lampiao), sem sudo, com internet.
-# Pode rodar de novo: o que já está baixado e conferido é pulado.
+# Pode rodar de novo: bibliotecas e fontes já conferidas são puladas; recortes e
+# locais são baixados de novo (dados mais novos) e só trocam o arquivo em uso no fim.
 #
 # Uso: lampiao-mapas [--simular] [--build AAAAMMDD]
 #   --simular  só mostra o tamanho de cada recorte (pmtiles extract --dry-run)
@@ -32,7 +34,15 @@ RECORTES=(
   "brasil.pmtiles|Brasil|-74.0,-33.8,-34.8,5.3|10"
   "sp-estado.pmtiles|Estado de São Paulo|-53.2,-25.4,-44.1,-19.7|13"
   "sp-cidade.pmtiles|Cidade de São Paulo|-46.83,-24.01,-46.36,-23.36|15"
+  "cidade.pmtiles|Cidade e arredores|<oeste>,<sul>,<leste>,<norte>|15"
 )
+# Locais úteis do OpenStreetMap (via Overpass), bbox (oeste,sul,leste,norte) de cada área.
+# Tudo vai para locais.json, que a página mostra por cima de qualquer recorte.
+LOCAIS_BBOX=(
+  "<oeste>,<sul>,<leste>,<norte>"
+)
+OVERPASS=https://overpass-api.de/api/interpreter
+CONVERTER=$(dirname "$(readlink -f "$0")")/lampiao-locais.py
 
 simular=0
 build=""
@@ -48,7 +58,7 @@ if [[ -n $build && ! $build =~ ^[0-9]{8}$ ]]; then
   echo "A data da build vai no formato AAAAMMDD." >&2; exit 2
 fi
 
-for programa in curl tar git sha256sum; do
+for programa in curl tar git sha256sum python3; do
   command -v "$programa" >/dev/null || { echo "Falta o programa $programa." >&2; exit 1; }
 done
 if [[ ! -d $DESTINO || ! -w $DESTINO ]]; then
@@ -142,7 +152,23 @@ for item in "${RECORTES[@]}"; do
 done
 ((simular)) && exit 0
 
-# 5. Lista de áreas que a página e o painel leem: só os recortes que existem.
+# 5. Locais úteis. Se falhar, o locais.json anterior continua.
+consulta="[out:json][timeout:120];("
+for bbox in "${LOCAIS_BBOX[@]}"; do
+  IFS=, read -r oeste sul leste norte <<<"$bbox"
+  caixa="($sul,$oeste,$norte,$leste)"
+  consulta+="nwr[amenity=pharmacy]$caixa;nwr[amenity=hospital]$caixa;nwr[healthcare=hospital]$caixa;"
+  consulta+="nwr[shop~\"^(hardware|doityourself|building_materials)\$\"]$caixa;nwr[trade=building_supplies]$caixa;"
+done
+consulta+=");out center tags;"
+echo "== Locais úteis (OpenStreetMap)"
+curl -fsS --retry 3 --connect-timeout 20 --max-time 300 -A lampiao-mapas \
+  --data-urlencode "data=$consulta" -o "$CACHE/locais-osm.json" "$OVERPASS"
+python3 -I "$CONVERTER" "$CACHE/locais-osm.json" "$DESTINO/locais.json.parcial"
+chmod 644 "$DESTINO/locais.json.parcial"
+mv "$DESTINO/locais.json.parcial" "$DESTINO/locais.json"
+
+# 6. Lista de áreas que a página e o painel leem: só os recortes que existem.
 {
   echo "["
   sep=""

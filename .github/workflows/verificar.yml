@@ -48,3 +48,5 @@ jobs:
           caddy adapt --config sistema/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
       - name: Teste do chat
         run: python ferramentas/teste_chat.py
+      - name: Teste dos locais do mapa
+        run: python ferramentas/teste_locais.py
