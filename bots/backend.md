@@ -8,7 +8,7 @@
 
 ## Missão
 
-Implementa a lógica do Lampião: ferramentas em Python, APIs dos serviços, integrações (Ollama, Hermes, MCP) e acesso a dados (SQLite, índice de livros).
+Implementa a lógica do Lampião: ferramentas em Python, APIs dos serviços, integrações (Qwen4 no `llama-server`, Hermes, MCP) e acesso a dados (SQLite, índice de livros).
 
 ## Quando subir de nível
 
