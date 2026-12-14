@@ -4,7 +4,7 @@ Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 After=network.target
 PartOf=lampiao-leve.target
 # O conteúdo fica no HD, que monta com nofail.
-RequiresMountsFor=/mnt/hd/lampiao
+RequiresMountsFor=/mnt/hd/Lampião/dados
 
 [Service]
 User=lampiao

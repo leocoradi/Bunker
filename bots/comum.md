@@ -39,7 +39,7 @@ Bloqueie o card com o motivo começando por `APROVAÇÃO:`, dizendo o que vai fa
 - rodar `bots/instalar.sh` ou mudar qualquer coisa em `~/.hermes` (as regras do time só mudam depois de revisadas);
 - qualquer mudança destrutiva ou irreversível.
 
-Pode fazer sozinho: ler qualquer coisa do repositório e do sistema (sem segredos), criar e editar arquivos do repositório numa branch que não seja a `main`, escrever (nunca executar) scripts de sudo em `/mnt/hd/Hermes/lampiao/`, rodar testes e checagens de leitura, commitar. Push só depois que o Revisor aprovar.
+Pode fazer sozinho: ler qualquer coisa do repositório e do sistema (sem segredos), criar e editar arquivos do repositório numa branch que não seja a `main`, escrever (nunca executar) scripts de sudo em `/mnt/hd/Lampião/admin/`, rodar testes e checagens de leitura, commitar. Push só depois que o Revisor aprovar.
 
 ## Revisão obrigatória
 

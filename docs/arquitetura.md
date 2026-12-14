@@ -94,11 +94,11 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   notas/           repositório git de notas
 ```
 
-Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/hd/lampiao/`, e `/srv/lampiao` é um link para lá. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/hd/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/hd/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa. Atenção: `install -d` só aplica dono e modo às pastas listadas, não às intermediárias que cria; por isso a raiz e `conhecimento/` aparecem explícitas no comando.
+Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/hd/Lampião/dados/` (até 14/12/2026 em `/mnt/hd/lampiao/`), e `/srv/lampiao` é um link para lá. Tudo do Lampião no HD fica em `/mnt/hd/Lampião/`: `dados/` (dono `lampiao`, é o que os serviços usam) e `admin/` (dono o usuário: scripts de sudo fora do repositório, `antes/` com as versões guardadas pelo instalador, logs e relatórios). As units usam o caminho real com "ã", que o systemd aceita (testado com `systemd-analyze verify` em 14/12/2026); Caddy e ferramentas usam `/srv/lampiao`, só ASCII. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/hd/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/hd/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa. Atenção: `install -d` só aplica dono e modo às pastas listadas, não às intermediárias que cria; por isso a raiz e `conhecimento/` aparecem explícitas no comando.
 
 ```bash
-sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/{,painel,biblioteca,conhecimento,conhecimento/{entrada,indice}}
-sudo ln -sfn /mnt/hd/lampiao /srv/lampiao
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/Lampião/dados/{,painel,biblioteca,conhecimento,conhecimento/{entrada,indice}}
+sudo ln -sfn /mnt/hd/Lampião/dados /srv/lampiao
 ```
 
 No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddyfile, unidades systemd e `sysusers.d`), o painel em `painel/` e os scripts da base de conhecimento em `ferramentas/`.
@@ -125,7 +125,7 @@ No repositório Bunker, os arquivos de configuração ficam em `sistema/` (Caddy
 - Atalho na área de trabalho: [`lampiao.desktop`](../sistema/desktop/lampiao.desktop), instalado em `~/.local/share/applications/` (cópia em `~/Área de trabalho`), roda [`lampiao-abrir`](../ferramentas/lampiao-abrir) com o ícone de app da marca (`web/lampiao-app-icon.svg`, copiado para `/opt/lampiao/`). Detalhes em [Ligar e desligar](#ligar-e-desligar).
 - Interruptores no painel (10/12/2026): cartões com o campo `servico` em `servicos.json` ganham um interruptor. O clique faz `POST /controle/ligar|desligar?servico=<unidade>`; o Caddy só repassa pedidos do próprio PC (`127.0.0.1`, `::1`, `192.168.0.11`) com `Sec-Fetch-Site: same-origin` (barra outra página que tente postar) e responde `/controle/pode` com 204 para o painel saber se mostra o interruptor ativo. Por trás, [`webhook`](../sistema/controle/hooks.json) (pacote `webhook`, [`lampiao-controle.service`](../sistema/systemd/lampiao-controle.service), usuário `lampiao`, porta 8093) roda `systemctl --no-ask-password start|stop` só se a unidade casar com a lista; a [regra do polkit](../sistema/polkit/50-lampiao-controle.rules) libera ao `lampiao` só `start`/`stop` dessas mesmas unidades (5etools, mango, kiwix, chat, qwen4). Caddy e Mapas ficam sem interruptor. Nos outros aparelhos o interruptor aparece desativado. Estado ao subir (11/12/2026): enquanto a checagem não responde, o painel pergunta `GET /controle/estado?servico=<unidade>` (gancho `estado` do webhook, `systemctl is-active`); `activating`/`active` mostra "Ligando" e reconfere a cada 3 s até responder; o interruptor já fica habilitado nesse estado, mas marcado com `aria-disabled` e `title` "Ainda ligando", e ignora o clique. Passados 10 min desde que o cartão entrou em Ligando, o cartão vira "Ligado, sem resposta", para de reconferir e libera o interruptor para desligar. O cartão do chat confere `/chat/api/vivo`, que responde 204 sem perguntar à IA: com o Qwen4 desligado, o chat aparece "Funcionando", o Qwen4 "Parado", e a página do chat avisa que a IA está desligada (até 14/12/2026 a checagem era `/chat/api/modelos`, que dá 503 sem a IA, e o chat ficava 10 min em "Ligando"). Desde 14/12/2026 ligar o chat liga junto o Qwen4 (`Wants=lampiao-qwen4.service` no chat, sem `After=`: o chat responde na hora e a IA lê o modelo em paralelo); desligar o chat deixa a IA ligada. Sem o gancho, fica "Parado" como antes.
 - Ligar/desligar cada serviço: Cockpit em `http://127.0.0.1:9090` (só no próprio PC; o Cockpit aceita HTTP sem redirecionar quando a conexão vem de localhost), tela Serviços, filtro `lampiao`. Login com a conta do Linux e "acesso administrativo" para mexer em serviços do sistema.
-- Instalação: `servicos-a.sh` (fora do repo, em `/mnt/hd/Hermes/lampiao/`), com os passos copiados de `sistema/`.
+- Instalação: `servicos-a.sh` (fora do repo, hoje em `/mnt/hd/Lampião/admin/antigos/`), com os passos copiados de `sistema/`.
 
 ### Ligar e desligar
 
@@ -139,12 +139,12 @@ Desde 11/12/2026 nada do Lampião sobe no boot. O ícone liga só a base e abre 
 - Com o Lampião desligado, os outros aparelhos da casa não acham `lampiao.local` até alguém clicar no ícone no PC.
 - Na mão: `sudo systemctl start lampiao-leve.target` (base) e `sudo systemctl start lampiao-kiwix` (um serviço); `sudo systemctl stop lampiao-leve.target lampiao-qwen4 caddy` (tudo). Para voltar a subir a base no boot: `sudo systemctl enable lampiao-leve.target caddy`.
 - Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango lampiao-controle lampiao-qwen4`.
-- Testado em 11/12/2026 com unidades de usuário de mentira (`systemctl --user`, mesmo alvo e mesmos `PartOf=` do repositório, `lampiao-abrir` de verdade com `systemctl`, `curl` e `brave` trocados): o ícone liga só a base; cada interruptor liga e desliga um serviço sem derrubar a base; clicar de novo não mexe no que está ligado ou desligado e religa a base que caiu; "Desligar o Lampião" para tudo, Qwen4 e Caddy inclusive. A versão anterior falhava em 10 desses itens (ligava tudo). A lógica do polkit foi conferida com um polkit de mentira em Node; o `pkcheck` não serve, porque o polkitd só aceita os detalhes `unit`/`verb` de quem é root. Os testes ficam em `/mnt/hd/Hermes/lampiao/icone-so-painel-teste/` (`teste-unidades.sh <repositório>`, `polkit-teste.js <regra>` e `teste-script.sh`, que roda o script de instalação numa raiz de mentira).
+- Testado em 11/12/2026 com unidades de usuário de mentira (`systemctl --user`, mesmo alvo e mesmos `PartOf=` do repositório, `lampiao-abrir` de verdade com `systemctl`, `curl` e `brave` trocados): o ícone liga só a base; cada interruptor liga e desliga um serviço sem derrubar a base; clicar de novo não mexe no que está ligado ou desligado e religa a base que caiu; "Desligar o Lampião" para tudo, Qwen4 e Caddy inclusive. A versão anterior falhava em 10 desses itens (ligava tudo). A lógica do polkit foi conferida com um polkit de mentira em Node; o `pkcheck` não serve, porque o polkitd só aceita os detalhes `unit`/`verb` de quem é root. Os testes ficam em `/mnt/hd/Lampião/admin/icone-so-painel-teste/` (`teste-unidades.sh <repositório>`, `polkit-teste.js <regra>` e `teste-script.sh`, que roda o script de instalação numa raiz de mentira).
 - Instalação: pelo instalador único (`sistema/instalar.sh`, abaixo). Até 14/12/2026 eram `ligar-pelo-icone.sh` e `icone-so-painel.sh`, fora do repo.
 
 ## Instalar e conferir (14/12/2026)
 
-Até 14/12/2026 cada mudança tinha um script avulso em `/mnt/hd/Hermes/lampiao/`, uns copiando da pasta de trabalho e outros de um commit fixo; a máquina divergiu do repositório mais de uma vez (Mango com `PrivateDevices=yes`, ícone antigo, chat com 5 trechos). Agora há um instalador só, [`sistema/instalar.sh`](../sistema/instalar.sh):
+Até 14/12/2026 cada mudança tinha um script avulso em `/mnt/hd/Hermes/lampiao/` (hoje `/mnt/hd/Lampião/admin/antigos/`), uns copiando da pasta de trabalho e outros de um commit fixo; a máquina divergiu do repositório mais de uma vez (Mango com `PrivateDevices=yes`, ícone antigo, chat com 5 trechos). Agora há um instalador só, [`sistema/instalar.sh`](../sistema/instalar.sh):
 
 ```fish
 git -C /mnt/hd/Bunker fetch origin
@@ -153,7 +153,7 @@ sudo bash /mnt/hd/Bunker/sistema/instalar.sh origin/main              # instala 
 ```
 
 - Lê cada arquivo do commit com `git show`, nunca da pasta de trabalho, e confere tudo (JSON, Python, `bash -n`, `caddy adapt`) antes de trocar o primeiro arquivo.
-- Troca só o que difere, guarda a versão anterior em `/mnt/hd/Hermes/lampiao/antes/<data>/` e grava o commit em `/opt/lampiao/COMMIT`. Para voltar, rode de novo com o commit anterior, que ele mostra.
+- Troca só o que difere, guarda a versão anterior em `/mnt/hd/Lampião/admin/antes/<data>/` e grava o commit em `/opt/lampiao/COMMIT`. Para voltar, rode de novo com o commit anterior, que ele mostra.
 - Depois: `daemon-reload`, `reload` do Caddy e `try-restart` só do que mudou e já estava ligado. Não liga nada e não reinicia o Qwen4 (avisa).
 - O lançador do Qwen4 (`ferramentas/qwen4.sh`) agora está no repositório e é instalado em `/mnt/hd/Hermes/qwen4/qwen4.sh`, onde o `lampiao-qwen4.service` o chama.
 - Todo PR passa pela [verificação automática](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, `caddy adapt` nos dois Caddyfiles (Caddy 2.10.2) e o `teste_chat.py`. O `teste_conhecimento.py` fica de fora porque baixa o modelo.
@@ -190,7 +190,7 @@ Requisito: o PC abre o Lampião com roteador, cabo e wifi desligados. Medido em 
 
 Causa: o nome só existia por mDNS (`avahi-publish` ligado ao IP `192.168.0.11`); sem rede o PC perde o IP e o Avahi não tem interface. O Caddy não estava amarrado ao IP: escuta em todas as interfaces, e `default_sni`/blocos com `192.168.0.11` são só texto para o certificado (emitido sem rede). Ele sobe e responde em `127.0.0.1` sem mudança.
 
-Correção (script `/mnt/hd/Hermes/lampiao/offline.sh`, fora do repositório, com backup `*.lampiao-antes`):
+Correção (script `/mnt/hd/Lampião/admin/offline.sh`, fora do repositório, com backup `*.lampiao-antes`):
 
 - `/etc/hosts`: `127.0.0.1 lampiao.local qwen4.local 5etools.local 5etools-2014.local mango.local`, num bloco marcado `lampiao-offline`. App novo com nome próprio: acrescentar o nome aí.
 - `/etc/nsswitch.conf`: `files` passa para logo depois de `mymachines`, antes de `mdns_minimal`: `hosts: mymachines files mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] myhostname dns`. Sem isso o `hosts` nunca é consultado para `.local`.
@@ -393,7 +393,7 @@ Na conta do dono, a partir da raiz do repositório:
 ```bash
 # 1. Programas do sistema e pasta do modelo
 sudo pacman -S --needed poppler tesseract-data-por ghostscript
-sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/conhecimento/modelo
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/Lampião/dados/conhecimento/modelo
 
 # 2. Python isolado com fastembed, sqlite-vec e ocrmypdf (este só existe no AUR, por isso vem do pip)
 sudo python -m venv /opt/lampiao/venv
@@ -460,14 +460,14 @@ Estado em produção: o índice `livros.sqlite` ainda usa o MiniLM até o passo 
 
 Passos da troca:
 
-1. Refazer os vetores sem tocar no índice em uso. Rodar de `ferramentas/` do repositório com o Python do venv: `/opt/lampiao/venv/bin/python3 lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite`. O `lampiao-reembutir` não está no PATH. Para rodar de outro lugar, copiar o script junto com o `conhecimento.py` do Gemma, por exemplo para `/mnt/hd/Hermes/lampiao/reembutir-bin/`; nunca de `/opt`. O modelo já precisa estar em `conhecimento/modelo/`, porque o script roda offline. Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
-2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/hd/Hermes/lampiao/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
+1. Refazer os vetores sem tocar no índice em uso. Rodar de `ferramentas/` do repositório com o Python do venv: `/opt/lampiao/venv/bin/python3 lampiao-reembutir /srv/lampiao/conhecimento/indice/livros-novo.sqlite`. O `lampiao-reembutir` não está no PATH. Para rodar de outro lugar, copiar o script junto com o `conhecimento.py` do Gemma, por exemplo para `/mnt/hd/Lampião/admin/reembutir-bin/`; nunca de `/opt`. O modelo já precisa estar em `conhecimento/modelo/`, porque o script roda offline. Ele reaproveita o texto já extraído, mantém os ids dos trechos e pode ser interrompido e rodado de novo.
+2. Com o reembutir concluído, trocar o índice com sudo: `sudo bash /mnt/hd/Lampião/admin/antigos/embedding.sh`. O script troca `livros-novo.sqlite` por `livros.sqlite`, guarda o MiniLM em `livros-minilm.sqlite` (para desfazer) e reinstala as ferramentas. Ele fica fora do repositório, no HD, e só é executado pelo dono.
 3. Reiniciar o Hermes (`systemctl --user restart hermes-gateway`) ou dar `/reload-mcp` no chat. Os `lampiao-mcp` que já estavam abertos continuam com o MiniLM carregado, e sem isso a busca quebra com erro de modelo diferente.
 4. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
 
 ### IA local: Qwen4 no lugar do Ollama
 
-Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `/mnt/hd/Hermes/qwen4/README.md`; instalado por `/mnt/hd/Hermes/lampiao/qwen4.sh`.
+Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `/mnt/hd/Hermes/qwen4/README.md`; instalado por `/mnt/hd/Lampião/admin/antigos/qwen4.sh`.
 
 - [`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service): conta `leocoradi` (dona dos arquivos do modelo), `127.0.0.1:8094`, `--alias qwen4`, `ProtectHome=read-only` (a tabela de n-gramas fica no SSD, em `~/.cache/qwen4`), `IPAddressAllow=localhost`. Não sobe no boot desde 11/12/2026 (sem `[Install]`) nem pelo ícone (desde a base, 11/12/2026): liga pelo interruptor do painel. Carregar leva 2 a 7 min: o `qwen4.sh` lê os 17 GB do shard 1 no HD para o cache antes de abrir a porta (no boot, disputando o disco, chegava a 7 min). Depois da leitura, o `llama-server` sobe em ~4 s (medido em `logs/server-cuda.log`).
 - VRAM: `CTX=65536 CACHE=512` na unidade. 64k é o mínimo do Hermes, que usa o Qwen4 pelo apelido `qwen4` (`model_aliases` no `config.yaml`, `/model qwen4`). Com navegadores abertos o desktop usa até ~1,9 GB e um cache maior estoura (medido: `cudaMalloc failed: out of memory`); com 512 a geração ficou em ~16 t/s, igual à do 1024. O Qwen4 fica com ~4 GB da GPU enquanto ligado: para jogar, desligue pelo interruptor do painel. `StartLimitBurst=3` em 30 min impede tentar para sempre com a GPU cheia.
@@ -490,7 +490,7 @@ Medido em 03/11/2026 com `qwen3:8b`, conferindo cada número da resposta contra 
 
 Modelo padrão trocado em 07/11/2026: o `qwen3:8b` não cabe na GPU (23 de 37 camadas) e levava 54 a 58 s na 1ª pergunta. O padrão agora é `qwen3:4b-instruct-2507-q4_K_M` (`MODELO_PADRAO` em `lampiao-chat`, ou `LAMPIAO_CHAT_MODELO`). O `qwen3:4b` comum só pensa (o Ollama ignora `think: false`) e o filtro de `modelos()` o exclui da lista; a variante instruct responde direto. Medido com o servidor real do chat e o Ollama com o modelo descarregado: 1ª pergunta com primeiro texto em 13,4 s e resposta em 15,8 s (inclui carregar o modelo); pergunta seguinte, primeiro texto em 0,6 s e resposta em 2,7 s. Nessa medição o Ollama pôs 86% do modelo na GPU com contexto de 8192 (o restante na CPU, com a GPU também em uso pelo desktop). A busca da medição foi por palavra-chave, pois o índice de produção ainda é o antigo (MiniLM) e a branch usa o Gemma: vale só para o tempo, não para a qualidade da resposta.
 
-Integração ao painel (03/11/2026), instalada por `/mnt/hd/Hermes/lampiao/chat.sh`:
+Integração ao painel (03/11/2026), instalada por `/mnt/hd/Lampião/admin/antigos/chat.sh`:
 
 - Serviço [`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service): roda como `lampiao` em `127.0.0.1:8090`, sem `[Install]`, ligado pelo interruptor do painel (`PartOf=lampiao-leve.target` para parar junto). Sistema de arquivos só leitura, sem capabilities, `HF_HUB_OFFLINE=1` e `IPAddressAllow=localhost`: só recebe do Caddy e só fala com a IA local (`LAMPIAO_IA`, padrão `127.0.0.1:8094`, API OpenAI do llama-server desde 10/12/2026). Fica no modo leve porque não usa GPU; com a IA desligada, responde "A IA está desligada" em vez de cair, e "carregando" enquanto ela sobe.
 - Caddy: `handle /chat/api/*` com `reverse_proxy 127.0.0.1:8090` e `flush_interval -1`, para o texto chegar ao navegador enquanto é gerado, sem buffer.
@@ -532,7 +532,7 @@ Na conta do dono, a partir da raiz do repositório, com internet:
 
 ```bash
 # 1. Pasta dos mapas e Caddy com a rota /mapas/arquivos/
-sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/lampiao/mapas
+sudo install -d -o lampiao -g lampiao -m 2775 /mnt/hd/Lampião/dados/mapas
 sudo install -m644 sistema/caddy/Caddyfile /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 
