@@ -134,6 +134,22 @@ Desde 11/12/2026 nada do Lampião sobe no boot: liga quando o ícone é clicado 
 - Conferir: `systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango lampiao-controle lampiao-qwen4`.
 - Instalação: `ligar-pelo-icone.sh` (fora do repo, em `/mnt/hd/Hermes/lampiao/`).
 
+## Instalar e conferir (14/12/2026)
+
+Até 14/12/2026 cada mudança tinha um script avulso em `/mnt/hd/Hermes/lampiao/`, uns copiando da pasta de trabalho e outros de um commit fixo; a máquina divergiu do repositório mais de uma vez (Mango com `PrivateDevices=yes`, ícone antigo, chat com 5 trechos). Agora há um instalador só, [`sistema/instalar.sh`](../sistema/instalar.sh):
+
+```fish
+git -C /mnt/hd/Bunker fetch origin
+sudo bash /mnt/hd/Bunker/sistema/instalar.sh --conferir origin/main   # só mostra o que difere
+sudo bash /mnt/hd/Bunker/sistema/instalar.sh origin/main              # instala o que difere
+```
+
+- Lê cada arquivo do commit com `git show`, nunca da pasta de trabalho, e confere tudo (JSON, Python, `bash -n`, `caddy adapt`) antes de trocar o primeiro arquivo.
+- Troca só o que difere, guarda a versão anterior em `/mnt/hd/Hermes/lampiao/antes/<data>/` e grava o commit em `/opt/lampiao/COMMIT`. Para voltar, rode de novo com o commit anterior, que ele mostra.
+- Depois: `daemon-reload`, `reload` do Caddy e `try-restart` só do que mudou e já estava ligado. Não liga nada e não reinicia o Qwen4 (avisa).
+- O lançador do Qwen4 (`ferramentas/qwen4.sh`) agora está no repositório e é instalado em `/mnt/hd/Hermes/qwen4/qwen4.sh`, onde o `lampiao-qwen4.service` o chama.
+- Fora do instalador: o venv e o `pip`, os links em `/usr/local/bin`, `enable`/`disable` de unidades, os dados de `/srv/lampiao` e a cópia do atalho na Área de trabalho.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
