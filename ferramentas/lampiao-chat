@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import conhecimento as c
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
-IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto de 16k definido lá
+IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; o tamanho do contexto é definido lá
 MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
 TRECHOS = 8            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
@@ -35,8 +35,8 @@ Use só o que está escrito nos trechos de livros que vêm na última mensagem d
 Depois de cada informação, cite o trecho de onde ela saiu no formato [n]. Só cite [n] se a informação estiver escrita naquele trecho.
 Nunca invente números, temperaturas, doses, medidas ou tempos. Se o trecho não tiver o número, diga que os livros não dizem.
 Se os trechos não responderem à pergunta, diga que não encontrou isso nos livros do Lampião.
-Tabelas aparecem achatadas em linha: só use um valor se der para ligar cada quantidade à sua linha sem dúvida; se não der, diga que a tabela está confusa e indique o livro e a página.
-Escreva com os termos do Brasil, nunca os de Portugal: água sanitária (não lixívia), curativo (não penso), desinfetar (não desinfectar).
+Tabelas aparecem achatadas em linha: primeiro os itens de uma coluna, depois os da outra, na mesma ordem. Se as duas listas tiverem o mesmo tamanho, ligue o 1º item com o 1º valor, o 2º com o 2º, e assim por diante, e use a tabela normalmente. Só diga que a tabela está confusa, com o livro e a página, se as listas não baterem.
+Escreva sempre água sanitária, curativo e desinfetar, mesmo quando o trecho disser lixívia, javel, penso ou desinfectar, que são termos de Portugal.
 Não confunda o preparo de uma solução concentrada com a dose de uso.
 Converta para unidades métricas e graus Celsius. Em saúde, lembre de procurar atendimento quando for possível."""
 # Os trechos mudam a cada pergunta e vão na última mensagem do usuário, não no SISTEMA: assim o SISTEMA e o
