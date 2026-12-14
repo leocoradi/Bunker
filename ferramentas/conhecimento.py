@@ -101,7 +101,6 @@ def embutir(textos, prefixo, offline=False):
     offline=True nunca tenta baixar o modelo (MCP e chat); o indexador
     baixa na primeira vez, se houver internet.
     """
-    global _modelo
     with _carregando:
         if _modelo is None:
             _carregar(offline)

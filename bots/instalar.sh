@@ -15,8 +15,9 @@ MODELO=([1]=claude-haiku-5-5 [2]=claude-sonnet-5-5 [3]=claude-opus-5-5)
 ESFORCO=([1]=low [2]=medium [3]=high)
 FALLBACK=(
   [1]='[{"provider":"nvidia","model":"'$NEMOTRON'"}]'
-  [2]='[{"provider":"anthropic","model":"claude-opus-5-5"},{"provider":"nvidia","model":"'$NEMOTRON'"}]'
-  [3]='[{"provider":"anthropic","model":"claude-sonnet-5-5"},{"provider":"nvidia","model":"'$NEMOTRON'"}]'
+  # Níveis 2 e 3 sem o Nemotron: em 11/12 ele "aprovou" revisões sem os números pedidos. Sem Anthropic, o card para.
+  [2]='[{"provider":"anthropic","model":"claude-opus-5-5"}]'
+  [3]='[{"provider":"anthropic","model":"claude-sonnet-5-5"}]'
 )
 # O default libera reiniciar serviço sem perguntar; nos bots isso passa a pedir aprovação.
 PERMITIDOS='["execute_code","script execution via -e/-c flag"]'
