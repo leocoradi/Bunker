@@ -2,6 +2,7 @@
   {
     "nome": "Biblioteca",
     "descricao": "Wikipedia e outros livros de consulta, sem internet.",
+    "icone": "biblioteca",
     "endereco": "/biblioteca/",
     "checagem": "/biblioteca/catalog/v2/root.xml",
     "servico": "lampiao-kiwix.service"
@@ -9,12 +10,14 @@
   {
     "nome": "Mapas",
     "descricao": "Brasil, estado e cidade de São Paulo, com ruas e estradas, sem internet.",
+    "icone": "mapas",
     "endereco": "/mapas/",
     "checagem": "/mapas/arquivos/areas.json"
   },
   {
     "nome": "Perguntar aos livros",
     "descricao": "A IA da casa responde com trechos dos livros e mostra a página de cada um.",
+    "icone": "chat",
     "endereco": "/chat/",
     "checagem": "/chat/api/vivo",
     "servico": "lampiao-chat.service"
@@ -22,6 +25,7 @@
   {
     "nome": "Qwen4",
     "descricao": "A IA da casa (Qwen4 35B) para conversar direto, sem os livros. Responde o chat acima também. Leva uns minutos para ligar.",
+    "icone": "ia",
     "endereco": "https://qwen4.local/",
     "checagem": "/estado/qwen4",
     "servico": "lampiao-qwen4.service"
@@ -29,6 +33,7 @@
   {
     "nome": "5eTools",
     "descricao": "Regras, magias, monstros e ferramentas de D&D 5e (2024).",
+    "icone": "dados",
     "endereco": "https://5etools.local/",
     "checagem": "/estado/5etools",
     "servico": "lampiao-5etools.service"
@@ -36,6 +41,7 @@
   {
     "nome": "5eTools 2014",
     "descricao": "A versão 2014 das regras de D&D 5e.",
+    "icone": "dados",
     "endereco": "https://5etools-2014.local/",
     "checagem": "/estado/5etools-2014",
     "servico": "lampiao-5etools.service"
@@ -43,6 +49,7 @@
   {
     "nome": "Mangá",
     "descricao": "Biblioteca de mangás e manhwas (Mango).",
+    "icone": "manga",
     "endereco": "https://mango.local/",
     "checagem": "/estado/mango",
     "servico": "lampiao-mango.service"

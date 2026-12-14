@@ -8,40 +8,61 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#1B2230">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/painel.css">
 <script src="/painel.js" defer></script>
 </head>
-<body>
-<header>
-  <picture>
-    <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-    <img src="/lampiao-horizontal-cor.svg" alt="Lampião" width="183" height="64">
-  </picture>
-  <p class="guia">A luz que continua acesa quando a rede apaga.</p>
+<body class="pagina-inicio">
+<header class="topo">
+  <div class="topo-conteudo">
+    <picture>
+      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="/lampiao-horizontal-cor.svg" alt="Lampião" width="115" height="40">
+    </picture>
+    <button type="button" id="desligar-tudo" class="botao" hidden>
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#desligar"></use></svg>
+      Desligar o Lampião
+    </button>
+  </div>
 </header>
 
 <main>
-  <h1>O que tem aqui</h1>
-  <ul id="servicos" class="servicos" aria-live="polite">
+  <div class="cabeca">
+    <h1>Serviços da casa</h1>
+    <p id="resumo" class="resumo" role="status">Conferindo os serviços.</p>
+  </div>
+  <p id="aviso" class="faixa" role="status" hidden></p>
+
+  <ul id="servicos" class="servicos">
     <li class="aviso">Carregando a lista.</li>
   </ul>
-  <p class="desligar"><button type="button" id="desligar-tudo" hidden>Desligar o Lampião</button> <span id="desligar-aviso" role="status"></span></p>
+  <p class="dica">Cada serviço abre em outra aba. O painel fica aberto nesta, para você voltar.</p>
 
-  <section class="primeira-vez">
-    <h2>Primeira vez neste aparelho</h2>
-    <p>Para o navegador confiar no Lampião, instale o certificado da casa uma vez.</p>
-    <p><a href="/lampiao-ca.crt" download>Baixar o certificado</a></p>
-    <details>
-      <summary>Como instalar</summary>
-      <ul>
-        <li><strong>Android:</strong> Configurações, Segurança, Mais configurações, Criptografia e credenciais, Instalar certificado, Certificado de CA.</li>
-        <li><strong>iPhone:</strong> abra o arquivo, instale o perfil em Ajustes e ligue a confiança total em Geral, Sobre, Ajustes de Confiança de Certificados.</li>
-        <li><strong>Firefox:</strong> Configurações, Privacidade e Segurança, Ver certificados, Autoridades, Importar.</li>
-        <li><strong>Chrome no computador:</strong> Configurações, Privacidade e segurança, Segurança, Gerenciar certificados, Autoridades, Importar.</li>
-      </ul>
-    </details>
+  <section class="certificado" aria-labelledby="certificado-titulo">
+    <svg class="icone" aria-hidden="true"><use href="/icones.svg#certificado"></use></svg>
+    <div>
+      <h2 id="certificado-titulo">Certificado da casa</h2>
+      <p>Na primeira vez em cada aparelho, instale o certificado para o navegador confiar no Lampião.</p>
+      <p><a class="botao" href="/lampiao-ca.crt" download>
+        <svg class="icone" aria-hidden="true"><use href="/icones.svg#baixar"></use></svg>
+        Baixar o certificado
+      </a></p>
+      <details>
+        <summary>Como instalar</summary>
+        <ul>
+          <li><strong>Android:</strong> Configurações, Segurança, Mais configurações, Criptografia e credenciais, Instalar certificado, Certificado de CA.</li>
+          <li><strong>iPhone:</strong> abra o arquivo, instale o perfil em Ajustes e ligue a confiança total em Geral, Sobre, Ajustes de Confiança de Certificados.</li>
+          <li><strong>Firefox:</strong> Configurações, Privacidade e Segurança, Ver certificados, Autoridades, Importar.</li>
+          <li><strong>Chrome no computador:</strong> Configurações, Privacidade e segurança, Segurança, Gerenciar certificados, Autoridades, Importar.</li>
+        </ul>
+      </details>
+    </div>
   </section>
 </main>
+
+<footer class="rodape">
+  <p>A luz que continua acesa quando a rede apaga.</p>
+</footer>
 </body>
 </html>
