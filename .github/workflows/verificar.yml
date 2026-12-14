@@ -1,4 +1,4 @@
-# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, Caddyfile e o teste do chat.
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, Caddyfile e os testes do chat, do envio de PDF e dos locais.
 # O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
 name: verificar
 on:
@@ -48,5 +48,7 @@ jobs:
           caddy adapt --config sistema/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
       - name: Teste do chat
         run: python ferramentas/teste_chat.py
+      - name: Teste do envio de PDF
+        run: python ferramentas/teste_envio.py
       - name: Teste dos locais do mapa
         run: python ferramentas/teste_locais.py
