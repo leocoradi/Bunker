@@ -20,10 +20,16 @@
       <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
       <img src="/lampiao-horizontal-cor.svg" alt="Lampião" width="115" height="40">
     </picture>
-    <button type="button" id="desligar-tudo" class="botao" hidden>
-      <svg class="icone" aria-hidden="true"><use href="/icones.svg#desligar"></use></svg>
-      Desligar o Lampião
-    </button>
+    <div class="gerais">
+      <button type="button" id="ligar-tudo" class="botao" hidden>
+        <svg class="icone" aria-hidden="true"><use href="/icones.svg#ligar"></use></svg>
+        Ligar tudo
+      </button>
+      <button type="button" id="desligar-tudo" class="botao" hidden>
+        <svg class="icone" aria-hidden="true"><use href="/icones.svg#desligar"></use></svg>
+        Desligar o Lampião
+      </button>
+    </div>
   </div>
 </header>
 
@@ -38,6 +44,7 @@
     <li class="aviso">Carregando a lista.</li>
   </ul>
   <p class="dica">Cada serviço abre em outra aba. O painel fica aberto nesta, para você voltar.</p>
+  <p id="sem-controle" class="dica" hidden></p>
 
   <section class="certificado" aria-labelledby="certificado-titulo">
     <svg class="icone" aria-hidden="true"><use href="/icones.svg#certificado"></use></svg>
