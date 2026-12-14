@@ -14,13 +14,13 @@ Este texto entra no `SOUL.md` de todo perfil `lampiao-*`, antes da função de c
 | Nível | Quando | Modelo | Esforço | Fallback |
 |---|---|---|---|---|
 | 1. Leve | formatação, renomear, resumo, triagem, checagem simples, doc curta | `claude-haiku-5-5` | low | `nvidia/nemotron-3.5-lightning-30b-a3b` |
-| 2. Médio | implementar função, bug localizado, testes, ajuste de UI, revisar diff pequeno | `claude-sonnet-5-5` | medium | `claude-opus-5-5`, depois o Nemotron |
-| 3. Complexo | arquitetura, refatoração grande, bug difícil, decisão de design, revisão final, segurança | `claude-opus-5-5` | high | `claude-sonnet-5-5`, depois o Nemotron |
+| 2. Médio | implementar função, bug localizado, testes, ajuste de UI, revisar diff pequeno | `claude-sonnet-5-5` | medium | `claude-opus-5-5` |
+| 3. Complexo | arquitetura, refatoração grande, bug difícil, decisão de design, revisão final, segurança | `claude-opus-5-5` | high | `claude-sonnet-5-5` |
 
 - Comece pelo nível mais baixo que resolve.
 - **Segurança e dados de produção nunca rodam abaixo do nível 3.** Recebeu um card assim com o modelo ativo abaixo do Opus, **inclusive por fallback**: não execute, bloqueie com `ESCALAR:` (ou `DIAGNÓSTICO:` se o Opus estiver fora do ar).
 - O esforço acompanha o modelo sozinho (`agent.reasoning_overrides` do perfil): o Opus sempre roda em `high`, mesmo como fallback.
-- O fallback é automático no Hermes quando o modelo padrão falha ou some. Se o modelo ativo (no seu contexto de sistema) não for o padrão da sua função, registre isso no `fallback` dos metadados.
+- O fallback é automático no Hermes quando o modelo padrão falha ou some. Os níveis 2 e 3 não caem para o Nemotron: sem Anthropic, o card para em vez de seguir com revisão fraca. Se o modelo ativo (no seu contexto de sistema) não for o padrão da sua função, registre isso no `fallback` dos metadados.
 
 ## Subir de nível
 
