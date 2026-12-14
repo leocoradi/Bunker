@@ -4,6 +4,7 @@
 O próprio serviço busca os trechos na base de conhecimento e entrega ao modelo;
 o modelo só lê e resume, sem chamar ferramentas. Funciona sem internet.
 
+  GET  /chat/api/vivo       -> 204 se o chat está no ar (não pergunta à IA; o painel confere aqui)
   GET  /chat/api/modelos    -> {"modelos": [...], "padrao": "..."}
   POST /chat/api/perguntar  {"modelo": "...", "mensagens": [{"papel": "usuario"|"assistente", "texto": "..."}]}
        -> NDJSON: {"fontes": [...]}, depois {"texto": "..."} em pedaços, por fim {"fim": true} ou {"erro": "..."}
@@ -22,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import conhecimento as c
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
-IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto de 16k definido lá
+IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto definido lá
 MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
 TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
 MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
@@ -114,6 +115,10 @@ class Chat(BaseHTTPRequestHandler):
         self.wfile.write(corpo)
 
     def do_GET(self):
+        if self.path == "/chat/api/vivo":
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.send_header("Cache-Control", "no-store")
+            return self.end_headers()
         if self.path != "/chat/api/modelos":
             return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
         try:
