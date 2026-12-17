@@ -8,12 +8,12 @@
 
 http://:8091 {
 	bind 127.0.0.1
-	root * /mnt/dados/RPG/5eTools/5etools-src
+	root * /mnt/dados/Lampião/apps/5etools/5etools-src
 	file_server
 }
 
 http://:8092 {
 	bind 127.0.0.1
-	root * /mnt/dados/RPG/5eTools/5etools-2014-src
+	root * /mnt/dados/Lampião/apps/5etools/5etools-2014-src
 	file_server
 }

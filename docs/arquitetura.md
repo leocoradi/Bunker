@@ -56,7 +56,7 @@ Regras que valem para todas as peças:
 | Biblioteca | `kiwix-serve` (pacote `kiwix-tools`) | Unidade própria, `--urlRootLocation=/biblioteca` | 8081 | `/biblioteca/` |
 | Perguntar aos livros | [`lampiao-chat`](../ferramentas/lampiao-chat): RAG nos livros + Qwen4 (llama-server), stdlib | Unidade própria ([`lampiao-chat.service`](../sistema/systemd/lampiao-chat.service)) | 8090 | `/chat/` (página) e `/chat/api/` |
 | Assistente | Hermes Agent, servidor de API | Unidade de usuário (`hermes gateway`) | 8642 | `/assistente/api/` |
-| Qwen4 (IA local) | `llama-server` (llama.cpp b13146, CUDA 12.8) com Qwen4-35B-A3B UD-IQ3_XXS, em `/mnt/dados/Hermes/qwen4` ([seção](#ia-local-qwen4-no-lugar-do-ollama)) | Unidade própria ([`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service)), liga pelo ícone do Lampião | 8094 | `https://qwen4.local/` |
+| Qwen4 (IA local) | `llama-server` (llama.cpp b13146, CUDA 12.8) com Qwen4-35B-A3B UD-IQ3_XXS, programa em `/mnt/dados/Lampião/apps/qwen4`, modelo no SSD com cópia no HD ([seção](#ia-local-qwen4-no-lugar-do-ollama)) | Unidade própria ([`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service)), liga pelo ícone do Lampião | 8094 | `https://qwen4.local/` |
 | Modelos de IA (antigo) | Ollama em `~/.local/bin`, unidade de usuário `ollama.service`, **desligado e fora do boot desde 10/12/2026** (modelos ainda no disco) | — | 11434 | não exposto |
 | Base de conhecimento | Componente próprio: embeddings EmbeddingGemma com fastembed/ONNX na CPU, índice em sqlite-vec | Sem serviço: arquivo SQLite lido pelo servidor MCP | — | não exposto |
 | Adicionar PDF (na página "Perguntar aos livros") | [`lampiao-envio`](../ferramentas/lampiao-envio), stdlib | Unidade própria ([`lampiao-envio.service`](../sistema/systemd/lampiao-envio.service)), parte da base (`lampiao-leve.target`) | 8095 | `/conhecimento/api/`, só do próprio PC |
@@ -69,8 +69,8 @@ Regras que valem para todas as peças:
 | Senhas | Vaultwarden | Unidade do pacote, `DOMAIN` com caminho `/senhas` | 8084 | `/senhas/` |
 | Inventário | Homebox | Binário único, unidade própria | 8085 | porta própria se não aceitar prefixo (a conferir) |
 | Notas | Pasta de Markdown versionada com git | Sem serviço | — | — |
-| 5eTools (RPG) | Build estático do 5eTools, versões 2024 e 2014, em `/mnt/dados/RPG/5eTools` | Caddy só de arquivos ([`lampiao-5etools.service`](../sistema/systemd/lampiao-5etools.service), [`5etools.Caddyfile`](../sistema/caddy/5etools.Caddyfile)) | 8091 e 8092 | nomes próprios `5etools.local` e `5etools-2014.local` |
-| Mangá | Mango (binário nativo em `/mnt/dados/Mango - Mangá/app`) | Unidade própria na conta do dono ([`lampiao-mango.service`](../sistema/systemd/lampiao-mango.service)), `MANGO_PROXIED=on` | 8787 | nome próprio `mango.local` |
+| 5eTools (RPG) | Build estático do 5eTools, versões 2024 e 2014, em `/mnt/dados/Lampião/apps/5etools` | Caddy só de arquivos ([`lampiao-5etools.service`](../sistema/systemd/lampiao-5etools.service), [`5etools.Caddyfile`](../sistema/caddy/5etools.Caddyfile)) | 8091 e 8092 | nomes próprios `5etools.local` e `5etools-2014.local` |
+| Mangá | Mango (binário nativo em `/mnt/dados/Lampião/apps/mango/app`) | Unidade própria na conta do dono ([`lampiao-mango.service`](../sistema/systemd/lampiao-mango.service)), `MANGO_PROXIED=on` | 8787 | nome próprio `mango.local` |
 | Painel de serviços | Cockpit (pacote `cockpit`) | `cockpit.socket` do pacote, só em `127.0.0.1` ([drop-in](../sistema/systemd/cockpit.socket.d/so-local.conf)) | 9090 | não exposto |
 | PDF e OCR | `ocrmypdf`, `qpdf`, `pdfarranger`, `tesseract-data-por` | Programas de linha de comando e desktop | — | — |
 | Tradução | Tradução offline do Firefox | No navegador de cada aparelho | — | — |
@@ -94,7 +94,19 @@ Saem em relação ao N.O.M.A.D.: Docker, MySQL, Redis, Dozzle, Calibre-Web, o pr
   notas/           repositório git de notas
 ```
 
-Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/dados/Lampião/dados/` (até 14/12/2026 em `/mnt/dados/lampiao/`), e `/srv/lampiao` é um link para lá. Tudo do Lampião no HD fica em `/mnt/dados/Lampião/`: `dados/` (dono `lampiao`, é o que os serviços usam) e `admin/` (dono o usuário: scripts de sudo fora do repositório, `antes/` com as versões guardadas pelo instalador, logs e relatórios). As units usam o caminho real com "ã", que o systemd aceita (testado com `systemd-analyze verify` em 14/12/2026); Caddy e ferramentas usam `/srv/lampiao`, só ASCII. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/dados/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/dados/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa. Atenção: `install -d` só aplica dono e modo às pastas listadas, não às intermediárias que cria; por isso a raiz e `conhecimento/` aparecem explícitas no comando.
+Onde fica (decidido em 27/10/2026): os dados ficam no HD, em `/mnt/dados/Lampião/dados/` (até 14/12/2026 em `/mnt/dados/lampiao/`), e `/srv/lampiao` é um link para lá. Tudo do Lampião no HD fica em `/mnt/dados/Lampião/`:
+
+```
+/mnt/dados/Lampião/
+  dados/      dono lampiao: o conteúdo que os serviços usam (= /srv/lampiao)
+  admin/      dono o usuário: scripts de sudo fora do repositório, antes/ (versões guardadas pelo instalador), logs e relatórios
+  apps/       dono o usuário: programas de terceiros que não vêm de pacote (17/12/2026)
+    5etools/  builds estáticos 5etools-src e 5etools-2014-src (antes /mnt/dados/RPG/5eTools)
+    mango/    app/ (binário) e data/ (biblioteca e mango.db) (antes "/mnt/dados/Mango - Mangá")
+    qwen4/    qwen4.sh, bin/ (llama.cpp), models/ (links para o SSD), backup-ssd/ (cópia do modelo) (antes /mnt/dados/Hermes/qwen4)
+```
+
+O Kiwix não tem pasta em `apps/`: o programa vem do pacote `kiwix-tools` e os `.zim` ficam em `dados/biblioteca/`. A mudança para `apps/` é feita uma vez pelo `juntar-apps.sh` (em `/mnt/dados/Lampião/admin/`, com os serviços desligados e antes do instalador), que também copia o modelo do Qwen4 do SSD para o HD e lista os arquivos de fora do repositório que ainda citam os caminhos antigos. As units usam o caminho real com "ã", que o systemd aceita (testado com `systemd-analyze verify` em 14/12/2026); Caddy e ferramentas usam `/srv/lampiao`, só ASCII. A partição do sistema tem só cerca de 73 GB livres, e o HD cerca de 700 GB (ext4). Dono `lampiao:lampiao`, pastas com modo `2775`. As pastas são criadas uma vez, à mão, e não por `systemd-tmpfiles`: o HD é montado com `nofail`, e se ele faltar no boot o tmpfiles criaria `/mnt/dados/lampiao` vazio na partição do sistema. Pelo mesmo motivo, toda unidade do Lampião leva `RequiresMountsFor=/mnt/dados/lampiao`, para não subir sem o HD. As outras pastas da árvore acima são criadas na etapa que as usa. Atenção: `install -d` só aplica dono e modo às pastas listadas, não às intermediárias que cria; por isso a raiz e `conhecimento/` aparecem explícitas no comando.
 
 ```bash
 sudo install -d -o lampiao -g lampiao -m 2775 /mnt/dados/Lampião/dados/{,painel,biblioteca,conhecimento,conhecimento/{entrada,indice}}
@@ -155,7 +167,7 @@ sudo bash /mnt/dados/Bunker/sistema/instalar.sh origin/main              # insta
 - Lê cada arquivo do commit com `git show`, nunca da pasta de trabalho, e confere tudo (JSON, Python, `bash -n`, `caddy adapt`) antes de trocar o primeiro arquivo.
 - Troca só o que difere, guarda a versão anterior em `/mnt/dados/Lampião/admin/antes/<data>/` e grava o commit em `/opt/lampiao/COMMIT`. Para voltar, rode de novo com o commit anterior, que ele mostra.
 - Depois: `daemon-reload`, `reload` do Caddy e `try-restart` só do que mudou e já estava ligado. Não liga nada e não reinicia o Qwen4 (avisa).
-- O lançador do Qwen4 (`ferramentas/qwen4.sh`) agora está no repositório e é instalado em `/mnt/dados/Hermes/qwen4/qwen4.sh`, onde o `lampiao-qwen4.service` o chama.
+- O lançador do Qwen4 (`ferramentas/qwen4.sh`) agora está no repositório e é instalado em `/mnt/dados/Lampião/apps/qwen4/qwen4.sh` (até 17/12/2026 em `/mnt/dados/Hermes/qwen4/`), onde o `lampiao-qwen4.service` o chama.
 - Todo PR passa pela [verificação automática](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, `caddy adapt` nos dois Caddyfiles (Caddy 2.10.2) e o `teste_chat.py`. O `teste_conhecimento.py` fica de fora porque baixa o modelo.
 - Fora do instalador: o venv e o `pip`, os links em `/usr/local/bin`, `enable`/`disable` de unidades, os dados de `/srv/lampiao` e a cópia do atalho na Área de trabalho.
 
@@ -467,9 +479,10 @@ Passos da troca:
 
 ### IA local: Qwen4 no lugar do Ollama
 
-Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `/mnt/dados/Hermes/qwen4/README.md`; instalado por `/mnt/dados/Lampião/admin/antigos/qwen4.sh`.
+Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `/mnt/dados/Lampião/apps/qwen4/README.md`; instalado por `/mnt/dados/Lampião/admin/antigos/qwen4.sh`.
 
 - [`lampiao-qwen4.service`](../sistema/systemd/lampiao-qwen4.service): conta `leocoradi` (dona dos arquivos do modelo), `127.0.0.1:8094`, `--alias qwen4`, `ProtectHome=read-only` (a tabela de n-gramas fica no SSD, em `~/.cache/qwen4`), `IPAddressAllow=localhost`. Não sobe no boot desde 11/12/2026 (sem `[Install]`) nem pelo ícone (desde a base, 11/12/2026): liga pelo interruptor do painel. Carregar leva 2 a 7 min: o `qwen4.sh` lê os 17 GB do shard 1 no HD para o cache antes de abrir a porta (no boot, disputando o disco, chegava a 7 min). Depois da leitura, o `llama-server` sobe em ~4 s (medido em `logs/server-cuda.log`).
+- Onde fica o modelo (11/12/2026, backup em 17/12/2026): os shards rodam do SSD, em `~/.cache/qwen4`, e os arquivos em `apps/qwen4/models/` são links para lá (no SSD o Qwen4 fica pronto em ~40 s; do HD levava ~6 min). A cópia no HD fica em `/mnt/dados/Lampião/apps/qwen4/backup-ssd/`, com `SHA256SUMS`; o serviço não usa essa cópia. Se o SSD falhar: `mkdir -p ~/.cache/qwen4; cp -a /mnt/dados/Lampião/apps/qwen4/backup-ssd/. ~/.cache/qwen4/; rm ~/.cache/qwen4/SHA256SUMS`. Depois de trocar o modelo no SSD, a cópia fica velha: rodar de novo o `juntar-apps.sh` (abaixo) copia só o que mudou de tamanho.
 - VRAM: `CTX=65536 CACHE=512` na unidade. 64k é o mínimo do Hermes, que usa o Qwen4 pelo apelido `qwen4` (`model_aliases` no `config.yaml`, `/model qwen4`). Com navegadores abertos o desktop usa até ~1,9 GB e um cache maior estoura (medido: `cudaMalloc failed: out of memory`); com 512 a geração ficou em ~16 t/s, igual à do 1024. O Qwen4 fica com ~4 GB da GPU enquanto ligado: para jogar, desligue pelo interruptor do painel. `StartLimitBurst=3` em 30 min impede tentar para sempre com a GPU cheia.
 - Hermes: o prompt dele tem ~13,5 mil tokens; a 1ª mensagem leva ~2 min (leitura do prompt) e as seguintes ~40 s, porque o llama-server reaproveita o prefixo. Uso com ferramentas testado (terminal).
 - Velocidade (GTX 1060): ~17 tokens/s de geração, ~185 tokens/s de leitura de prompt. No chat dos livros (prompt de 5 a 7 mil tokens): primeiro texto em ~45 s, resposta inteira em ~90 s. O `qwen3:4b-instruct` respondia em 15 s, mas o Qwen4 segue melhor as regras de citação.
