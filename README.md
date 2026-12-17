@@ -1,94 +1,122 @@
-# Lampião
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/capa-escuro.png">
+  <img alt="Lampião: a luz que continua acesa quando a rede apaga." src="docs/imagens/capa-claro.png">
+</picture>
 
-![Lampião](marca/lampiao/png/lampiao-horizontal-cor.png)
+**[Manual](docs/manual.md)** · **[Arquitetura](docs/arquitetura.md)** · **[Decisões](docs/decisoes.md)** · **[Histórico](docs/historico.md)**
 
-*A luz que continua acesa quando a rede apaga.*
+O **Lampião** transforma um PC com Linux num servidor de informação para a casa, feito para quando a internet cair. Ele guarda a Wikipedia, mapas com ruas e locais úteis, os seus livros em PDF e uma IA local, e entrega tudo aos celulares e computadores pela rede da casa. Depois de montado, nada dele depende de acesso externo.
 
-O **Lampião** é um sistema local de informação e serviços para quando a internet cair. Roda num PC com Linux (CachyOS) e atende os celulares e computadores da casa pela rede local: Wikipedia e outros livros de consulta, mapas com ruas e locais úteis, perguntas respondidas com trechos dos seus próprios PDFs, IA local e alguns apps de lazer. Depois de montado, nada dele depende de acesso externo.
+É para quem quer manter em casa, fora da nuvem, o que mais faz falta num apagão da internet: informação confiável em português e um jeito rápido de achá-la.
 
-É para quem quer manter em casa, longe da nuvem, o que mais faz falta num apagão da internet: informação confiável em português e um jeito de achá-la.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/painel-escuro.png">
+  <img alt="Painel do Lampião: cartões de Biblioteca, Mapas, Perguntar aos livros, IA local, 5eTools e Mangá, cada um com estado e interruptor." src="docs/imagens/painel-claro.png">
+</picture>
 
-O ponto de partida é o [Project N.O.M.A.D.](https://github.com/Crosstalk-Solutions/project-nomad): o Lampião aproveita as ideias e a curadoria dele, mas instala os programas direto no sistema, com systemd e Caddy, sem Docker, e troca o conteúdo americano por fontes brasileiras sempre que possível.
+## O que ele faz
 
-## Começar
+| | |
+|---|---|
+| **Biblioteca** | Wikipedia e outros livros de consulta do [Kiwix](https://kiwix.org/), com busca, sem internet. |
+| **Mapas** | Ruas e estradas das áreas que você escolher, com farmácias, hospitais e lojas de material de construção, "minha localização" pelo GPS do celular e impressão. |
+| **Perguntar aos livros** | Pergunte em português e receba a resposta com trechos dos seus PDFs, citando livro e página. PDFs escaneados passam por OCR. |
+| **IA local** | Um modelo de linguagem rodando na placa de vídeo do PC, para conversar sem internet. |
+| **Manutenção** | Diagnóstico do servidor numa página, com a IA explicando o que está errado a partir desta documentação. |
+| **Lazer** | 5eTools (D&D 5e) e Mango (mangás), opcionais. |
 
-O passo a passo completo, do computador vazio ao uso diário e à manutenção, está no **[Manual do Lampião](docs/manual.md)**. Em resumo, num CachyOS com o HD montado em `/mnt/hd`:
+Cada serviço liga e desliga pelo painel. Nada sobe sozinho com o PC: o ícone liga a base, e a placa de vídeo fica livre até você ligar a IA.
 
-```fish
-git clone https://github.com/leocoradi/Bunker /mnt/hd/Bunker
-sudo install -Dm644 /mnt/hd/Bunker/sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf
-sudo nano /etc/lampiao/lampiao.conf      # sua conta, pasta, IP e rede
-sudo bash /mnt/hd/Bunker/sistema/preparar.sh origin/main
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/chat-escuro.png">
+  <img alt="Página Perguntar aos livros: a pergunta, a resposta com citações numeradas e a lista de fontes com livro e página." src="docs/imagens/chat-claro.png">
+</picture>
+
+## Como funciona
+
+Programas consagrados, instalados direto no sistema e amarrados pelo systemd, com o Caddy como única porta de entrada. Sem Docker e sem nuvem.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#FBF8F2", "primaryBorderColor": "#1B2230", "primaryTextColor": "#1B2230", "lineColor": "#5B6170", "secondaryColor": "#F4EFE6", "tertiaryColor": "#F4EFE6", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart LR
+  aparelhos[Celulares e computadores da casa] -- HTTPS --> caddy[Caddy]
+  caddy --> painel[Painel] & kiwix[Biblioteca] & mapas[Mapas] & chat[Perguntar aos livros]
+  chat --> indice[(Índice dos PDFs)]
+  chat --> ia[IA local]
 ```
 
-Depois, clique no ícone **Lampião** no menu e siga o manual para pôr conteúdo (livros, mapas, biblioteca) e instalar o certificado nos aparelhos da casa.
+- HTTPS na rede local com certificado próprio da casa, instalado uma vez em cada aparelho.
+- Só a rede da casa entra. Ligar, desligar e mexer no servidor, só no próprio PC.
+- Funciona com o roteador desligado no próprio PC, e com o roteador ligado e sem internet para o resto da casa.
 
-| Requisito | |
+Detalhes na [arquitetura](docs/arquitetura.md).
+
+## Instalar
+
+Num PC com [CachyOS](https://cachyos.org/) ou outro Linux baseado no Arch, com internet durante a montagem:
+
+```fish
+git clone https://github.com/leocoradi/Bunker ~/lampiao
+sudo install -Dm644 ~/lampiao/sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf
+sudo nano /etc/lampiao/lampiao.conf         # sua conta, a pasta dos dados, o IP fixo e a rede da casa
+sudo bash ~/lampiao/sistema/preparar.sh     # pacotes, usuário, pastas, serviços e firewall
+```
+
+Saia e entre de novo na sua conta, clique em **Lampião** no menu e baixe o conteúdo:
+
+```fish
+lampiao-baixar biblioteca    # Wikipedia em português
+lampiao-mapas                # mapas (áreas em /etc/lampiao/mapas.conf)
+lampiao-baixar ia            # IA local, com placa NVIDIA (--vulkan para AMD ou Intel)
+```
+
+O passo a passo completo, com o IP fixo, o certificado nos celulares, os livros, o uso diário, a manutenção e a solução de problemas, está no **[Manual do Lampião](docs/manual.md)**.
+
+### Requisitos
+
+| | O que precisa | Na instalação de referência |
+|---|---|---|
+| Sistema | Linux com `pacman` e `systemd` (CachyOS, Arch, EndeavourOS) | CachyOS |
+| Disco | Espaço para o conteúdo escolhido: os mapas do Brasil com um estado e duas cidades ocupam cerca de 0,5 GB; a Wikipedia, de alguns a dezenas de GB conforme a versão (o `lampiao-baixar` mostra o tamanho antes) | HD separado para os dados |
+| IA local (opcional) | Placa de vídeo com 6 GB ou mais e cerca de 29 GB para o modelo, de preferência num SSD | GTX 1060 6 GB, Ryzen 5 5600, 32 GB de RAM |
+| Rede | Roteador da casa e um IP fixo para o PC | |
+
+## Documentação
+
+| Documento | Para quê |
 |---|---|
-| Sistema | CachyOS ou outro Linux baseado no Arch (`pacman`, `systemd`) |
-| Disco | HD ou partição com sistema de arquivos do Linux para os dados; o tamanho depende do conteúdo escolhido |
-| IA local (opcional) | Placa NVIDIA; a de referência é uma GTX 1060 de 6 GB, com 32 GB de RAM |
-| Rede | Roteador da casa e IP fixo para o PC |
-
-## Estado
-
-Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, 5eTools e Mangá. Kolibri, Calibre, ferramentas estáticas, rádio, Jellyfin, Vaultwarden e backup automático estão planejados e ainda não começaram ([ordem de montagem](docs/arquitetura.md#ordem-de-montagem-sugerida)). Os textos, as regiões dos mapas e os ajustes da IA vêm da casa de referência (interior de São Paulo, GTX 1060); o manual diz como trocar cada um.
-
-## Licença e uso
-
-O repositório ainda não tem licença: o código está aberto para leitura, mas todos os direitos ficam com o autor. Para reutilizar ou distribuir, fale com ele por uma issue. O nome e o logo do Lampião (`marca/`) são do autor. Os programas de terceiros que o Lampião instala (Caddy, Kiwix, llama.cpp, Mango, 5eTools e outros) seguem as licenças deles.
-
-## Contribuir
-
-Issues com problemas de instalação em outro computador são bem-vindas: diga o sistema, o comando e a mensagem de erro. Mudanças seguem as regras de [`AGENTS.md`](AGENTS.md): português do Brasil, nada de Docker, tudo funciona sem internet, e todo arquivo que vai para a máquina passa por [`sistema/instalar.sh`](sistema/instalar.sh). Todo PR passa pela [verificação automática](.github/workflows/verificar.yml).
-
-## Documentos
-
-| Documento | Conteúdo |
-|---|---|
-| [docs/manual.md](docs/manual.md) | Manual de instalação, uso e manutenção |
-| [docs/arquitetura.md](docs/arquitetura.md) | Arquitetura nativa: serviços, systemd, Caddy, painel, Hermes, RAG, Umbrel e decisões em aberto |
-| [docs/decisoes.md](docs/decisoes.md) | Decisões de projeto tomadas até agora |
-| [docs/bots.md](docs/bots.md) | Time de bots do Hermes: funções, roteamento por complexidade e como acionar |
-| [docs/referencias/](docs/referencias/) | Resumos do ponytail (lógica) e do taste-skill (visual) usados pelos bots |
-| [docs/nomad/mapa-do-nomad.md](docs/nomad/mapa-do-nomad.md) | As 27 funções do N.O.M.A.D., o que é código próprio e o que é de terceiros, o equivalente nativo no CachyOS, o papel do Hermes e do Umbrel, e as fontes brasileiras |
-| [docs/marca/manual-da-marca.md](docs/marca/manual-da-marca.md) | Manual da marca: voz, logo, cores, tipografia e iconografia |
-| [docs/marca/tokens.json](docs/marca/tokens.json) | Tokens de design (cores nos temas claro e escuro, tipos, espaçamentos, raios) |
-
-## Programas e configuração
-
-| Pasta | Conteúdo |
-|---|---|
-| [sistema/](sistema/) | Caddyfile, unidades systemd, `sysusers.d`, a configuração de exemplo ([`lampiao.conf.exemplo`](sistema/lampiao.conf.exemplo)), o preparo de um computador novo ([`preparar.sh`](sistema/preparar.sh)), o instalador ([`instalar.sh`](sistema/instalar.sh)), que leva tudo para a máquina a partir de um commit, e o modo sem rede ([`offline.sh`](sistema/offline.sh)) |
-| [painel/](painel/) | Página inicial do Lampião |
-| [ferramentas/](ferramentas/) | Base de conhecimento: indexador dos PDFs (`lampiao-indexar`), servidor MCP de busca (`lampiao-mcp`) e teste. Instalação em [docs/arquitetura.md](docs/arquitetura.md#instalar-e-testar-a-base-de-conhecimento) |
-| [docs/arquitetura.md#pastas](docs/arquitetura.md#pastas) | Onde cada coisa fica na máquina: tudo na pasta `BASE` do `lampiao.conf` (padrão `/mnt/hd/Lampião/`: `dados/`, `admin/` e `apps/` com 5eTools, Mango e Qwen4) |
-| [ferramentas/lampiao-mapas](ferramentas/lampiao-mapas) | Baixa a página de mapas e os recortes do Brasil e de São Paulo. Instalação em [docs/arquitetura.md](docs/arquitetura.md#instalar-os-mapas) |
-
-## Arquivos da marca
-
-| Pasta | Conteúdo |
-|---|---|
-| [marca/lampiao/](marca/lampiao/) | Kit final: SVG, PNG, favicon, ícones de app/PWA, `site.webmanifest` e guia de uso rápido |
-| [marca/conceitos/](marca/conceitos/) | As três rodadas de conceitos de logo que levaram ao Lampião |
+| [Manual](docs/manual.md) | Instalar, pôr conteúdo, usar, manter e resolver problemas |
+| [Arquitetura](docs/arquitetura.md) | Como cada peça funciona, onde fica e por quê |
+| [Decisões](docs/decisoes.md) | As escolhas de projeto, em uma tabela |
+| [Histórico](docs/historico.md) | O caminho até cada decisão, com datas e medições |
+| [Manual da marca](docs/marca/manual-da-marca.md) | Voz, logo, cores, tipografia e iconografia |
+| [Mapa do N.O.M.A.D.](docs/nomad/mapa-do-nomad.md) | As funções do Project N.O.M.A.D. e o equivalente nativo de cada uma |
+| [Time de bots](docs/bots.md) | Agentes que ajudam a desenvolver o projeto (opcional) |
 
 ## Estrutura
 
 ```
-AGENTS.md      regras do projeto para qualquer agente
-bots/          um arquivo por bot, regras comuns e instalar.sh
-ferramentas/   indexador, servidor MCP e teste da base de conhecimento
-painel/        página inicial
-sistema/       Caddyfile, unidades systemd, sysusers.d, lampiao.conf.exemplo, preparar.sh, instalar.sh, offline.sh
-docs/
-  manual.md      instalação, uso e manutenção
-  arquitetura.md
-  bots.md
-  decisoes.md
-  referencias/ resumos do ponytail e do taste-skill
-  marca/       manual da marca e tokens
-  nomad/       mapeamento do Project N.O.M.A.D.
-marca/
-  lampiao/     kit do logo (svg/, png/, web/)
-  conceitos/   rodadas de exploração
+sistema/        configuração de exemplo, preparo do computador, instalador,
+                unidades do systemd, Caddyfiles, polkit, modo sem rede
+ferramentas/    código próprio: chat dos livros, indexador, envio de PDF,
+                manutenção, mapas, downloads e testes
+painel/         página inicial, chat, mapas e manutenção (HTML, CSS e JS sem dependências)
+docs/           manual, arquitetura, decisões, histórico, marca
+marca/          logo em SVG e PNG, favicons e ícones de app
+bots/           perfis dos agentes de desenvolvimento
+AGENTS.md       regras para quem contribui, gente ou agente
 ```
+
+## Estado do projeto
+
+Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, manutenção, 5eTools e Mangá. Planejados e ainda não começados: cursos (Kolibri), livros (Calibre), ferramentas offline, rádio (Meshtastic), vídeos, senhas, inventário e backup automático ([próximos passos](docs/arquitetura.md#próximos-passos)).
+
+O Lampião parte das ideias e da curadoria do [Project N.O.M.A.D.](https://github.com/Crosstalk-Solutions/project-nomad), com os programas instalados direto no sistema e fontes brasileiras no lugar das americanas sempre que possível.
+
+## Contribuir
+
+Relatos de instalação em outro computador são o que mais ajuda: abra uma issue com o sistema, o comando e a mensagem de erro. Para mudar o código, leia o [`AGENTS.md`](AGENTS.md): português do Brasil, nada de Docker, tudo funciona sem internet, e todo arquivo que vai para a máquina passa pelo [instalador](sistema/instalar.sh). Todo PR passa pela [verificação automática](.github/workflows/verificar.yml).
+
+## Licença
+
+O repositório ainda não tem licença: o código está aberto para leitura, e todos os direitos ficam com o autor. Para reutilizar ou distribuir, abra uma issue. O nome e o logo do Lampião (`marca/`) são do autor. Os programas que o Lampião instala (Caddy, Kiwix, llama.cpp, Mango, 5eTools, MapLibre, Protomaps e outros) e os dados do OpenStreetMap seguem as próprias licenças.
