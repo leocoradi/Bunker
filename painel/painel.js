@@ -256,7 +256,9 @@ async function montar() {
   const pode = resposta.then(s => s >= 200 && s < 300);
   resposta.then(s => {
     podeControlar = s >= 200 && s < 300;
-    if (podeControlar) { botaoLigarTudo(); botaoDesligar(); } else explicarSemControle(s);
+    // A manutenção também é só do PC (mesma regra do Caddy): o link aparece junto com os botões.
+    if (podeControlar) { botaoLigarTudo(); botaoDesligar(); document.getElementById("manutencao").hidden = false; }
+    else explicarSemControle(s);
   });
   await Promise.all(cartoes.map(async c => {
     await conferir(c);

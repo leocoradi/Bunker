@@ -339,6 +339,8 @@ journalctl -u lampiao-indexar -f
 
 No próprio PC, o Cockpit em `http://127.0.0.1:9090` mostra os serviços (tela Serviços, filtro `lampiao`). Ligue com `sudo systemctl enable --now cockpit.socket` se quiser usar.
 
+Mais fácil: o botão **Manutenção**, no topo do painel (só no próprio PC), confere disco, memória, cada serviço, as portas, o índice dos livros e os erros recentes de cada serviço com problema. Embaixo, dá para perguntar ao Qwen4 o que fazer: ele lê o diagnóstico e este manual. Quando ligar, desligar ou reiniciar um serviço resolve, aparece um botão; o resto ele mostra como comando para você rodar.
+
 ### 8.4 Backup
 
 O que importa está em quatro lugares, os mesmos da [seção 4](#4-levar-o-lampião-para-outro-computador): `BASE`, `/etc/lampiao/lampiao.conf`, `/var/lib/caddy` e o modelo da IA. Com o Lampião desligado:

@@ -1,10 +1,10 @@
 [Unit]
 Description=Lampião: base (Caddy, nomes na rede e controle do painel)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
-# Só a base, para o painel abrir e mostrar o que está ligado (e o botão "Adicionar PDF"); o resto (kiwix, chat, 5eTools, Mango, Qwen4) liga pelos interruptores.
+# Só a base, para o painel abrir e mostrar o que está ligado (e os botões "Adicionar PDF" e "Manutenção"); o resto (kiwix, chat, 5eTools, Mango, Qwen4) liga pelos interruptores.
 # Kiwix, chat, 5eTools e Mango têm PartOf= este alvo: param junto com ele, mas ligar o alvo não os liga.
-Wants=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service lampiao-envio.service
-After=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service lampiao-envio.service
+Wants=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service lampiao-envio.service lampiao-manutencao.service
+After=caddy.service lampiao-mdns.service lampiao-nome@5etools.service lampiao-nome@5etools-2014.service lampiao-nome@mango.service lampiao-nome@qwen4.service lampiao-controle.service lampiao-envio.service lampiao-manutencao.service
 
 [Install]
 WantedBy=multi-user.target
