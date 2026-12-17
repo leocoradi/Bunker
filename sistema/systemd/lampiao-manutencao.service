@@ -1,0 +1,49 @@
+[Unit]
+Description=Lampião: manutenção (diagnóstico do servidor e conversa com o Qwen4 sobre a documentação)
+Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
+After=network.target
+# Faz parte da base: o diagnóstico precisa funcionar justamente quando o resto está quebrado ou desligado.
+# Não liga o Qwen4 sozinho (leva minutos e muita memória): a página oferece o botão.
+PartOf=lampiao-leve.target
+# O índice dos livros e o modelo de embedding ficam no HD, que monta com nofail.
+RequiresMountsFor=__BASE__/dados
+
+[Service]
+User=lampiao
+Group=lampiao
+# Lê o registro do systemd (journalctl) dos serviços do Lampião. Não muda nada no sistema: ligar e
+# desligar continua com o lampiao-controle, chamado pela página com o clique do usuário.
+SupplementaryGroups=systemd-journal
+# Escuta em 127.0.0.1:8096; o Caddy publica /manutencao/api/ só para o próprio PC.
+ExecStart=/opt/lampiao/ferramentas/lampiao-manutencao
+Environment=LAMPIAO_MANUTENCAO_PORTA=8096
+Environment=LAMPIAO_BASE=__BASE__
+Environment=HF_HUB_OFFLINE=1
+Restart=on-failure
+RestartSec=5
+
+# Só leitura. Sem ProcSubset=pid: o diagnóstico lê /proc/meminfo.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077

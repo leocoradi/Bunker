@@ -52,6 +52,7 @@ ITENS=(
 	"ferramentas/conhecimento.py|/opt/lampiao/ferramentas/conhecimento.py|644|root|lampiao-chat.service"
 	"ferramentas/lampiao-chat|/opt/lampiao/ferramentas/lampiao-chat|755|root|lampiao-chat.service"
 	"ferramentas/lampiao-envio|/opt/lampiao/ferramentas/lampiao-envio|755|root|lampiao-envio.service"
+	"ferramentas/lampiao-manutencao|/opt/lampiao/ferramentas/lampiao-manutencao|755|root|lampiao-manutencao.service"
 	"ferramentas/lampiao-mcp|/opt/lampiao/ferramentas/lampiao-mcp|755|root|-"
 	"ferramentas/lampiao-indexar|/opt/lampiao/ferramentas/lampiao-indexar|755|root|-"
 	"ferramentas/lampiao-reembutir|/opt/lampiao/ferramentas/lampiao-reembutir|755|root|-"
@@ -78,8 +79,8 @@ ITENS=(
 )
 # Unidades: cada uma reinicia a si mesma (só se já estiver ligada).
 for u in lampiao-5etools.service lampiao-chat.service lampiao-controle.service lampiao-envio.service lampiao-indexar.path \
-	lampiao-indexar.service lampiao-indexar.timer lampiao-kiwix.service lampiao-leve.target lampiao-mango.service \
-	lampiao-mdns.service lampiao-nome@.service lampiao-qwen4.service; do
+	lampiao-indexar.service lampiao-indexar.timer lampiao-kiwix.service lampiao-leve.target lampiao-manutencao.service \
+	lampiao-mango.service lampiao-mdns.service lampiao-nome@.service lampiao-qwen4.service; do
 	depois=$u
 	case $u in
 		*@.service | *.target | lampiao-indexar.service) depois=daemon ;; # modelo, alvo e oneshot: só daemon-reload
@@ -104,6 +105,10 @@ COMMIT=$(git_repo rev-parse --verify -q "$1^{commit}") || falha "o commit $1 nã
 while IFS= read -r arq; do
 	ITENS+=("$arq|/srv/lampiao/$arq|644|lampiao|-")
 done < <(git_repo ls-tree -r --name-only "$COMMIT" -- painel/)
+# Documentação: fonte do RAG da manutenção (lampiao-manutencao lê /opt/lampiao/docs/*.md e refaz os vetores sozinho).
+while IFS= read -r arq; do
+	case $arq in *.md) ITENS+=("$arq|/opt/lampiao/docs/${arq##*/}|644|root|-") ;; esac
+done < <(git_repo ls-tree --name-only "$COMMIT" -- README.md docs/)
 
 TMPF=$(mktemp -d)
 trap 'rm -rf "$TMPF"' EXIT
