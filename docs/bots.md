@@ -1,6 +1,6 @@
 # Time de bots do Lampião
 
-Catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`). Trabalham pelo Kanban do Hermes, no board `default`, tenant `lampiao`. Cada card de bot usa `--workspace worktree:/mnt/dados/Bunker`: o Hermes cria uma cópia de trabalho (git worktree) com branch própria por card, para dois bots em paralelo não trocarem a branch um do outro nem mexerem no que está aberto em `/mnt/dados/Bunker`. As regras comuns estão em [`bots/comum.md`](../bots/comum.md) e a função de cada um em `bots/<nome>.md`.
+Catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`). Trabalham pelo Kanban do Hermes, no board `default`, tenant `lampiao`. Cada card de bot usa `--workspace worktree:<repositório>`: o Hermes cria uma cópia de trabalho (git worktree) com branch própria por card, para dois bots em paralelo não trocarem a branch um do outro nem mexerem no que está aberto em `<repositório>`. As regras comuns estão em [`bots/comum.md`](../bots/comum.md) e a função de cada um em `bots/<nome>.md`.
 
 ## Modelos
 
@@ -74,13 +74,13 @@ hermes -p lampiao-orquestrador -z "O botão Parar do chat às vezes não para a 
 **Um bot direto**, para uma pergunta ou tarefa avulsa:
 
 ```fish
-cd /mnt/dados/Bunker; hermes -p lampiao-seguranca -z "Audite as permissões de /srv/lampiao/conhecimento."
+cd <repositório>; hermes -p lampiao-seguranca -z "Audite as permissões de /srv/lampiao/conhecimento."
 ```
 
 **Um card na mão**, para um bot específico:
 
 ```fish
-hermes kanban --board default create "Lampião · Revisar a branch bots" --assignee lampiao-revisor --tenant lampiao --workspace worktree:/mnt/dados/Bunker --body "Revisar o diff de main..bots."
+hermes kanban --board default create "Lampião · Revisar a branch bots" --assignee lampiao-revisor --tenant lampiao --workspace worktree:<repositório> --body "Revisar o diff de main..bots."
 ```
 
 **Acompanhar:**
@@ -108,7 +108,7 @@ O bot vem da função; o nível vem destas regras. Quando o nível do card é ma
 ## Instalar e atualizar os perfis
 
 ```fish
-bash /mnt/dados/Bunker/bots/instalar.sh
+bash <repositório>/bots/instalar.sh
 ```
 
 Sem sudo e idempotente. Cria os perfis que faltam (clonando o perfil `default`, sem canais de mensagem) e reaplica em todos: modelo, esforço, fallback, subagentes no mesmo modelo do bot (o `default` manda os subagentes para o Nemotron), a lista de comandos liberados sem aprovação (sem "reiniciar serviço"), o Opus como juiz de comandos perigosos (o `default` usa o Nemotron) e o `SOUL.md` (`comum.md` + `<bot>.md`). O nível de cada bot é lido da linha `- **Nível:**` do seu `.md`. Para um só: `bash bots/instalar.sh revisor`.
