@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Baixa tudo o que a página de mapas precisa para funcionar sem internet:
 # MapLibre, pmtiles e o estilo do Protomaps (npm), fontes e ícones do mapa
-# (basemaps-assets), os recortes do Brasil, do estado e da cidade de São Paulo e
-# de Itu tirados da build mundial do Protomaps com `pmtiles extract`, e os locais
-# úteis (farmácias, hospitais, material de construção) do OpenStreetMap, via Overpass.
+# (basemaps-assets), os recortes tirados da build mundial do Protomaps com
+# `pmtiles extract` e os locais úteis (farmácias, hospitais, material de construção)
+# do OpenStreetMap, via Overpass. As áreas vêm de /etc/lampiao/mapas.conf
+# (modelo em sistema/mapas.conf.exemplo); sem ele, só o Brasil, sem locais.
 #
 # Roda na conta do dono (grupo lampiao), sem sudo, com internet.
 # Pode rodar de novo: bibliotecas e fontes já conferidas são puladas; recortes e
@@ -30,18 +31,32 @@ PACOTES_NPM=(
 # Commit de github.com/protomaps/basemaps-assets (fontes e ícones); o git confere o conteúdo.
 ASSETS_COMMIT=028c18f713baecad011301ff7a69acc39bcc2ae7
 
-# arquivo|nome no painel|bbox (oeste,sul,leste,norte)|zoom máximo
-RECORTES=(
-  "brasil.pmtiles|Brasil|-74.0,-33.8,-34.8,5.3|10"
-  "sp-estado.pmtiles|Estado de São Paulo|-53.2,-25.4,-44.1,-19.7|13"
-  "sp-cidade.pmtiles|Cidade de São Paulo|-46.83,-24.01,-46.36,-23.36|15"
-  "itu.pmtiles|Itu e arredores|-47.50,-23.45,-47.10,-23.05|15"
-)
-# Locais úteis do OpenStreetMap (via Overpass), bbox (oeste,sul,leste,norte) de cada área.
-# Tudo vai para locais.json, que a página mostra por cima de qualquer recorte.
-LOCAIS_BBOX=(
-  "-47.50,-23.45,-47.10,-23.05"
-)
+# Áreas: recorte|arquivo|nome no painel|bbox (oeste,sul,leste,norte)|zoom máximo e locais|bbox, uma por linha.
+AREAS=${LAMPIAO_AREAS:-/etc/lampiao/mapas.conf}
+RECORTES=("brasil.pmtiles|Brasil|-74.0,-33.8,-34.8,5.3|10")
+LOCAIS_BBOX=()
+NUM='-?[0-9]{1,3}(\.[0-9]+)?'
+BBOX_RE="^$NUM,$NUM,$NUM,$NUM\$"
+if [[ -e $AREAS ]]; then
+  RECORTES=()
+  n=0
+  while IFS= read -r linha || [[ -n $linha ]]; do
+    n=$((n + 1))
+    [[ -z $linha || $linha == \#* ]] && continue
+    IFS='|' read -r tipo a b c d e <<<"$linha"
+    case $tipo in
+      recorte)
+        [[ $a =~ ^[a-z0-9][a-z0-9-]*\.pmtiles$ && -n $b && $b != *['"\\']* && $c =~ $BBOX_RE && $d =~ ^[0-9]{1,2}$ && -z $e ]] ||
+          { echo "$AREAS, linha $n: esperava recorte|arquivo.pmtiles|nome|oeste,sul,leste,norte|zoom" >&2; exit 2; }
+        RECORTES+=("$a|$b|$c|$d") ;;
+      locais)
+        [[ $a =~ $BBOX_RE && -z $b ]] || { echo "$AREAS, linha $n: esperava locais|oeste,sul,leste,norte" >&2; exit 2; }
+        LOCAIS_BBOX+=("$a") ;;
+      *) echo "$AREAS, linha $n: comece com recorte| ou locais|" >&2; exit 2 ;;
+    esac
+  done <"$AREAS"
+  ((${#RECORTES[@]})) || { echo "$AREAS não tem nenhuma linha recorte|." >&2; exit 2; }
+fi
 OVERPASS=https://overpass-api.de/api/interpreter
 CONVERTER=$(dirname "$(readlink -f "$0")")/lampiao-locais.py
 
@@ -75,6 +90,10 @@ mkdir -p "$CACHE"
 
 # Locais úteis (passo 5). Se falhar, o locais.json anterior continua.
 locais() {
+  if ((${#LOCAIS_BBOX[@]} == 0)); then
+    echo "== Locais úteis: nenhuma linha locais| em $AREAS, nada a baixar."
+    return 0
+  fi
   consulta="[out:json][timeout:120];("
   for bbox in "${LOCAIS_BBOX[@]}"; do
     IFS=, read -r oeste sul leste norte <<<"$bbox"
@@ -148,7 +167,7 @@ if ((!simular)); then
   fi
   mkdir -p "$DESTINO/fontes" "$DESTINO/sprites"
   for fonte in "Noto Sans Regular" "Noto Sans Medium" "Noto Sans Italic"; do
-    cp -r --no-preserve=mode "$assets/fonts/$fonte" "$DESTINO/fontes/"
+    cp -R --no-preserve=mode "$assets/fonts/$fonte" "$DESTINO/fontes/"
   done
   install -m 644 "$assets/fonts/OFL.txt" "$DESTINO/fontes/OFL.txt"
   install -m 644 -t "$DESTINO/sprites" "$assets"/sprites/v4/{light,dark}{,@2x}.{json,png}
