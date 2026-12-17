@@ -39,7 +39,7 @@ IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")
 MODELO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
 DOCS = Path(os.environ.get("LAMPIAO_DOCS", "/opt/lampiao/docs"))
 COMMIT = Path("/opt/lampiao/COMMIT")
-BASE = Path(os.environ.get("LAMPIAO_BASE", "/mnt/dados/Lampião"))  # BASE= de /etc/lampiao/lampiao.conf; a unidade preenche
+BASE = Path(os.environ.get("LAMPIAO_BASE") or Path("/srv/lampiao").resolve().parent)  # BASE= de /etc/lampiao/lampiao.conf; a unidade preenche
 TRECHOS = 6            # trechos da documentação por pergunta
 TRECHO_MAX = 1200      # caracteres por trecho da documentação
 MENSAGENS_MAX = 12     # iguais aos do lampiao-chat

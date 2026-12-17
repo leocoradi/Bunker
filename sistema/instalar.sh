@@ -38,7 +38,7 @@ octeto='([0-9]{1,3})'
 [[ $DONO =~ ^[a-z_][a-z0-9_-]*$ ]] || falha "DONO= em $CONF precisa ser a sua conta no Linux (hoje: '$DONO')."
 [[ $BASE == /?* && $BASE != *['|&\\']* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto, sem | & ou \\."
 [[ $IP =~ ^$octeto\.$octeto\.$octeto\.$octeto$ ]] || falha "IP= em $CONF não é um IPv4 (hoje: '$IP')."
-[[ $REDE =~ ^$octeto\.$octeto\.$octeto\.$octeto/[0-9]{1,2}$ ]] || falha "REDE= em $CONF não é uma faixa como <REDE>."
+[[ $REDE =~ ^$octeto\.$octeto\.$octeto\.$octeto/[0-9]{1,2}$ ]] || falha "REDE= em $CONF não é uma faixa como 192.168.1.0/24."
 if [ -n "$RAIZ" ]; then
 	CASA=/home/$DONO
 else
@@ -57,6 +57,7 @@ ITENS=(
 	"ferramentas/lampiao-indexar|/opt/lampiao/ferramentas/lampiao-indexar|755|root|-"
 	"ferramentas/lampiao-reembutir|/opt/lampiao/ferramentas/lampiao-reembutir|755|root|-"
 	"ferramentas/lampiao-mapas|/opt/lampiao/ferramentas/lampiao-mapas|755|root|-"
+	"ferramentas/lampiao-baixar|/opt/lampiao/ferramentas/lampiao-baixar|755|root|-"
 	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
 	"ferramentas/lampiao-abrir|/opt/lampiao/ferramentas/lampiao-abrir|755|root|-"
 	"ferramentas/qwen4.sh|$BASE/apps/qwen4/qwen4.sh|755|$DONO|qwen4"
@@ -130,7 +131,7 @@ for i in "${ITENS[@]}"; do
 	case $arq in
 		*.json | *.webmanifest) python3 -m json.tool "$novo" >/dev/null || falha "$arq não é JSON válido." ;;
 		*.py) python3 -m py_compile "$novo" || falha "$arq não compila." ;;
-		ferramentas/lampiao-abrir | ferramentas/lampiao-mapas | ferramentas/qwen4.sh) bash -n "$novo" || falha "$arq tem erro de sintaxe." ;;
+		ferramentas/lampiao-abrir | ferramentas/lampiao-mapas | ferramentas/lampiao-baixar | ferramentas/qwen4.sh) bash -n "$novo" || falha "$arq tem erro de sintaxe." ;;
 		ferramentas/lampiao-*) python3 -m py_compile "$novo" || falha "$arq não compila." ;;
 		*Caddyfile) [ -n "$RAIZ" ] || caddy adapt --config "$novo" --adapter caddyfile >/dev/null || falha "o Caddy recusa $arq." ;;
 	esac

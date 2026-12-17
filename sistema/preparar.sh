@@ -39,8 +39,13 @@ BASE=${BASE%/}
 IP=$(valor IP)
 REDE=$(valor REDE)
 id -u "$DONO" >/dev/null 2>&1 || falha "DONO=$DONO em $CONF não é uma conta deste computador."
+if [ -z "$IP" ] || [ -z "$REDE" ]; then
+	echo "Endereços deste computador agora:" >&2
+	ip -4 -o addr show scope global | awk '{print "  " $2 ": " $4}' >&2
+	falha "preencha IP= e REDE= em $CONF. Se o computador aparece como 192.168.1.23/24, use um IP fora da faixa que o roteador distribui (por exemplo IP=192.168.1.200) e REDE=192.168.1.0/24."
+fi
 [[ $BASE == /?* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto."
-[ -d "$(dirname "$BASE")" ] || falha "$(dirname "$BASE") não existe. O HD está montado? (BASE= em $CONF)"
+[ -d "$(dirname "$BASE")" ] || falha "$(dirname "$BASE") não existe. Se é um disco separado, ele está montado? (BASE= em $CONF)"
 runuser -u "$DONO" -- git -C "$REPO" rev-parse --verify -q "$COMMIT^{commit}" >/dev/null ||
 	falha "o commit $COMMIT não está em $REPO. Rode antes: git -C $REPO fetch origin"
 
@@ -76,7 +81,7 @@ runuser -u "$DONO" -- mkdir -p "$(getent passwd "$DONO" | cut -d: -f6)/.local/sh
 bash "$REPO/sistema/instalar.sh" "$COMMIT"
 
 passo "6. Atalhos, indexação automática e nomes na rede"
-ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp,mapas} /usr/local/bin/
+ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp,mapas,baixar} /usr/local/bin/
 systemctl enable --now avahi-daemon.service lampiao-indexar.path lampiao-indexar.timer
 # O Avahi publica os nomes .local; o systemd-resolved não pode disputar a porta 5353 com ele.
 if systemctl is-enabled --quiet systemd-resolved 2>/dev/null; then
@@ -98,4 +103,5 @@ else
 	echo "aviso: este computador não está com o IP $IP (IP= em $CONF). Os celulares não vão achar lampiao.local até fixar o IP (manual, \"IP fixo\")."
 fi
 grep -qw wheel <<<"$(id -nG "$DONO")" || echo "aviso: $DONO não está no grupo wheel; o ícone vai pedir senha para ligar o Lampião."
-echo "Pronto. Saia e entre de novo na sua conta (para valer o grupo lampiao) e clique no ícone Lampião no menu."
+echo "Pronto. Saia e entre de novo na sua conta (para valer o grupo lampiao), clique no ícone Lampião no menu"
+echo "e baixe o conteúdo com lampiao-baixar (veja lampiao-baixar --ajuda)."

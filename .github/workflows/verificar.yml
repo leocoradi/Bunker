@@ -46,7 +46,7 @@ jobs:
         # Configuração de exemplo com uma conta qualquer; confere que nenhum __CAMPO__ sobra e que o Caddy aceita o resultado.
         run: |
           mkdir -p /tmp/raiz/etc/lampiao
-          sed 's/^DONO=$/DONO=teste/' sistema/lampiao.conf.exemplo >/tmp/raiz/etc/lampiao/lampiao.conf
+          sed -e 's/^DONO=$/DONO=teste/' -e 's/^IP=$/IP=192.168.1.200/' -e 's/^REDE=$/REDE=192.168.1.0\/24/' sistema/lampiao.conf.exemplo >/tmp/raiz/etc/lampiao/lampiao.conf
           RAIZ=/tmp/raiz bash sistema/instalar.sh HEAD
           if grep -rE '__(DONO|CASA|BASE|IP|REDE)__' /tmp/raiz/etc; then exit 1; fi
           caddy adapt --config /tmp/raiz/etc/caddy/Caddyfile --adapter caddyfile >/dev/null

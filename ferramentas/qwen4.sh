@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Qwen4-35B-A3B no PC fraco (GTX 1060 6GB + 32GB RAM + HDD).
+# Qwen4-35B-A3B num PC modesto (ajustado numa GTX 1060 6 GB, 32 GB de RAM, Ryzen 5 5600).
 # Uso: ./qwen4.sh [server|cli] [flags extras do llama.cpp]   (padrão: server em http://127.0.0.1:8080)
 # Ajuste por variável de ambiente, ex.: CTX=32768 CACHE=1024 ./qwen4.sh
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 BIN="${BIN:-$D/bin/cuda}"                    # cuda (CUDA 12.8 ainda suporta Pascal) ou vulkan
+[[ -d "$BIN" || ! -d "$D/bin/vulkan" ]] || BIN="$D/bin/vulkan"   # sem a build CUDA, usa a Vulkan (AMD, Intel)
 QUANT="${QUANT:-UD-IQ3_XXS}"
 CTX="${CTX:-16384}"
 CACHE="${CACHE:-1536}"                       # MiB de VRAM p/ cache dos experts mais usados
@@ -22,7 +23,7 @@ args=(
                                              # NÃO usar --lazy-mode on: lê os experts direto do disco (0,4 t/s no HDD)
   -fa on -ctk q8_0 -ctv q8_0                 # KV cache pela metade
   -b 512 -ub 512
-  -t 6 -tb 12                                # Ryzen 5 5600: 6 núcleos físicos na geração
+  -t "$(( $(nproc) > 1 ? $(nproc) / 2 : 1 ))" -tb "$(nproc)"   # geração nos núcleos físicos (metade dos threads), leitura do prompt em todos
 )
 [[ "$MTP" == 1 ]] && args+=(--spec-type draft-mtp --spec-draft-n-max 2 -md "$D/models/MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf")
 
