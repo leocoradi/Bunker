@@ -30,7 +30,7 @@ ITENS=(
 	"ferramentas/lampiao-mapas|/opt/lampiao/ferramentas/lampiao-mapas|755|root|-"
 	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
 	"ferramentas/lampiao-abrir|/opt/lampiao/ferramentas/lampiao-abrir|755|root|-"
-	"ferramentas/qwen4.sh|/mnt/hd/Hermes/qwen4/qwen4.sh|755|$DONO_REPO|qwen4"
+	"ferramentas/qwen4.sh|/mnt/hd/Lampião/apps/qwen4/qwen4.sh|755|$DONO_REPO|qwen4"
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
 	"sistema/desktop/lampiao.desktop|$H/.local/share/applications/lampiao.desktop|644|$DONO_REPO|-"
 	"marca/lampiao/svg/lampiao-horizontal-cor.svg|/srv/lampiao/painel/lampiao-horizontal-cor.svg|644|lampiao|-"
