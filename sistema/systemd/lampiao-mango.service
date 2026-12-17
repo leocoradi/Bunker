@@ -10,17 +10,17 @@ RequiresMountsFor=/mnt/dados
 # Roda na conta do dono: a biblioteca (data/) é dele, com mango.db em modo 600.
 User=leocoradi
 Group=leocoradi
-WorkingDirectory=/mnt/dados/Mango - Mangá/app
-Environment="MANGO_DATA=/mnt/dados/Mango - Mangá/data" "HOME=/mnt/dados/Mango - Mangá/data"
+WorkingDirectory=/mnt/dados/Lampião/apps/mango/app
+Environment="MANGO_DATA=/mnt/dados/Lampião/apps/mango/data" "HOME=/mnt/dados/Lampião/apps/mango/data"
 Environment=MANGO_LISTEN=127.0.0.1:8787 MANGO_PROXIED=on MANGO_HOSTS=mango.local
-ExecStart="/mnt/dados/Mango - Mangá/app/mango"
+ExecStart=/mnt/dados/Lampião/apps/mango/app/mango
 Restart=on-failure
 RestartSec=5
 # As extensões rodam num processo Java; dá tempo para fechar limpo.
 TimeoutStopSec=30
 
 ProtectSystem=strict
-ReadWritePaths="/mnt/dados/Mango - Mangá/data"
+ReadWritePaths=/mnt/dados/Lampião/apps/mango/data
 ProtectHome=yes
 PrivateTmp=yes
 # Sem PrivateDevices: o Xvfb (xvfb-run, fontes com web view) aborta sem os dispositivos reais.
