@@ -1,387 +1,363 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="imagens/capa-escuro.png">
+  <img src="imagens/capa-claro.png" alt="Lampião. A luz que continua acesa quando a rede apaga." width="880">
+</picture>
+
 # Manual do Lampião
 
-![Lampião](../marca/lampiao/png/lampiao-horizontal-cor.png)
+Este manual leva um computador vazio até o Lampião funcionando, explica o uso do dia a dia e o que fazer para ele continuar de pé. Tudo o que ele pede está no repositório: os programas vêm dos pacotes do sistema e o conteúdo (biblioteca, mapas, IA) é baixado por comandos do próprio Lampião.
 
-*A luz que continua acesa quando a rede apaga.*
-
-Este manual leva um computador vazio até o Lampião funcionando, explica o uso do dia a dia e o que fazer para ele continuar de pé. Vale para quem monta o Lampião pela primeira vez e para quem leva um Lampião que já existe para outro computador.
-
-Os comandos estão no formato do shell **fish**, o padrão do CachyOS. Funcionam igual no bash, salvo onde está dito.
+Os comandos estão no formato do shell **fish**, o padrão do CachyOS. No bash funcionam igual, salvo onde o manual avisa. Onde aparece `BASE`, leia a pasta escolhida em `/etc/lampiao/lampiao.conf` (seção [3.3](#33-configurar-este-computador)).
 
 ## Sumário
 
 1. [O que é](#1-o-que-é)
-2. [Do que você precisa](#2-do-que-você-precisa)
-3. [Instalar do zero](#3-instalar-do-zero)
-4. [Levar o Lampião para outro computador](#4-levar-o-lampião-para-outro-computador)
-5. [Pôr conteúdo](#5-pôr-conteúdo)
-6. [Primeira vez em cada aparelho](#6-primeira-vez-em-cada-aparelho)
-7. [Uso do dia a dia](#7-uso-do-dia-a-dia)
-8. [Manutenção](#8-manutenção)
-9. [Quando algo não funciona](#9-quando-algo-não-funciona)
+2. [Antes de começar](#2-antes-de-começar)
+3. [Instalação](#3-instalação)
+4. [Conteúdo](#4-conteúdo)
+5. [Certificado em cada aparelho](#5-certificado-em-cada-aparelho)
+6. [Uso do dia a dia](#6-uso-do-dia-a-dia)
+7. [Manutenção](#7-manutenção)
+8. [Quando algo não funciona](#8-quando-algo-não-funciona)
+9. [Levar o Lampião para outro computador](#9-levar-o-lampião-para-outro-computador)
 10. [Personalizar](#10-personalizar)
 11. [Desinstalar](#11-desinstalar)
 
 ## 1. O que é
 
-O Lampião é um conjunto de programas que roda num PC da casa e atende os celulares e computadores pela rede local. Depois de montado, nada dele depende da internet. Você abre `https://lampiao.local/` em qualquer aparelho da casa e encontra:
+O Lampião é um conjunto de programas que roda num PC da casa e atende os celulares e computadores pela rede local. Depois de montado, nada dele depende da internet. Em qualquer aparelho da casa, `https://lampiao.local/` abre o painel:
 
-| No painel | O que faz | Precisa de |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="imagens/painel-escuro.png">
+  <img src="imagens/painel-claro.png" alt="Painel do Lampião com os cartões Biblioteca, Mapas, Perguntar aos livros, Qwen4, 5eTools e Mangá" width="880">
+</picture>
+
+| Cartão | O que faz | Precisa de |
 |---|---|---|
-| Biblioteca | Wikipedia e outros livros de consulta | Arquivos `.zim` baixados antes |
-| Mapas | Mapa com ruas, estradas e locais úteis (farmácias, hospitais, material de construção), com impressão e "minha localização" | Recortes baixados antes |
-| Perguntar aos livros | Pergunta em português, resposta com trechos dos seus PDFs e a página de cada um; botão para adicionar PDF | PDFs e a IA local |
-| Qwen4 | IA local para conversar | Placa de vídeo NVIDIA (opcional) |
+| Biblioteca | Wikipedia e outros livros de consulta (Kiwix) | Arquivos `.zim`, baixados com `lampiao-baixar biblioteca` |
+| Mapas | Ruas, estradas e locais úteis (farmácias, hospitais, material de construção), com impressão e "minha localização" | Áreas baixadas com `lampiao-mapas` |
+| Perguntar aos livros | Pergunta em português; a resposta cita o livro e a página de cada trecho. Tem botão para adicionar PDF | Seus PDFs e a IA local |
+| Qwen4 | IA local para conversar | Placa de vídeo com 6 GB ou mais |
 | 5eTools | Regras e ferramentas de D&D 5e | Opcional |
 | Mangá | Leitor de mangá (Mango) | Opcional |
 
-O PC liga só o que você pedir: o ícone abre o painel, e cada serviço tem um interruptor. Um botão desliga tudo.
+Nada sobe sozinho quando o PC liga. O ícone **Lampião** liga a base e abre o painel; cada cartão tem um interruptor, e um botão desliga tudo.
 
-## 2. Do que você precisa
+## 2. Antes de começar
 
-**Computador.** Um PC com [CachyOS](https://cachyos.org/) (ou outra distribuição baseada no Arch). O Lampião usa `pacman`, `systemd` e `polkit`; em outra família de Linux, os passos de [`sistema/preparar.sh`](../sistema/preparar.sh) valem como roteiro, com os nomes de pacote trocados.
+| | O que precisa | Observação |
+|---|---|---|
+| Sistema | [CachyOS](https://cachyos.org/) ou outro Linux baseado no Arch (`pacman`, `systemd`) | Em outra família de Linux, [`sistema/preparar.sh`](../sistema/preparar.sh) vale como roteiro, com os nomes dos pacotes trocados |
+| Conta | Sua conta no grupo `wheel` (administrador) | É o que deixa o ícone ligar o Lampião sem pedir senha |
+| Rede | Um roteador e um IP fixo para o PC | A internet só é necessária durante a montagem e nas atualizações |
+| Disco | Espaço para o conteúdo escolhido | Ver a tabela abaixo |
+| IA local | Opcional. Placa NVIDIA (CUDA) ou AMD/Intel (Vulkan) com 6 GB ou mais | Sem ela, o resto do Lampião funciona e o chat dos livros avisa que a IA está desligada |
 
-**Disco.** Um HD ou partição separada para os dados, montada sempre no mesmo lugar (o padrão é `/mnt/dados`). Medidas da máquina de referência:
+Espaço em disco de cada parte:
 
 | Conteúdo | Tamanho |
 |---|---|
-| Mapas do Brasil, do estado e da cidade de São Paulo e de Cidade, com bibliotecas e fontes | cerca de 0,5 GB |
+| Programas e o Python da base de conhecimento | cerca de 2 GB |
 | Modelo de busca dos livros (EmbeddingGemma) | cerca de 1,2 GB |
-| IA local Qwen4 (dois arquivos do modelo) | cerca de 29 GB no SSD, mais a cópia de segurança no HD |
-| Wikipedia em português | depende da versão escolhida no Kiwix |
+| Mapas de um país em zoom 10, um estado em 13 e duas cidades em 15 | cerca de 0,5 GB |
+| Wikipedia em português | de alguns GB (sem imagens) a dezenas de GB (completa); `lampiao-baixar` mostra o tamanho antes |
+| IA local (modelo Qwen4-35B-A3B) | cerca de 29 GB, de preferência num SSD |
 
-**IA local (opcional).** A máquina de referência tem GTX 1060 de 6 GB, Ryzen 5 5600 e 32 GB de RAM; a IA gera cerca de 17 tokens (pedaços de palavra) por segundo e leva cerca de 90 s numa resposta do chat dos livros. Sem placa NVIDIA, o resto do Lampião funciona; o chat dos livros avisa que a IA está desligada.
+Como referência de desempenho: com GTX 1060 de 6 GB, Ryzen 5 5600 e 32 GB de RAM, a IA gera cerca de 17 tokens (pedaços de palavra) por segundo e responde ao chat dos livros em cerca de 90 s.
 
-**Rede.** Um roteador para a casa e um IP fixo para o PC. A internet só é necessária durante a montagem, para baixar programas e conteúdo.
-
-**Conta.** Sua conta no Linux precisa estar no grupo `wheel` (administrador). É assim que o ícone liga o Lampião sem pedir senha.
-
-## 3. Instalar do zero
+## 3. Instalação
 
 Faça com internet. Leva de meia hora a algumas horas, quase tudo esperando download.
 
-### 3.1 Montar o HD
+### 3.1 Disco para os dados (opcional)
 
-Se o HD ainda não monta sozinho, descubra o identificador dele e acrescente uma linha ao `/etc/fstab`. O `nofail` deixa o PC ligar mesmo sem o HD; os serviços do Lampião esperam o HD e não sobem sem ele.
+Por padrão o Lampião guarda tudo em `/var/lib/lampiao`, no disco do sistema. Para usar um HD ou partição separada, monte-o sempre no mesmo lugar antes de continuar. Exemplo com `/mnt/dados`:
 
 ```fish
-lsblk -f
+lsblk -f                                    # anote o UUID do disco
 sudo mkdir -p /mnt/dados
-echo 'UUID=<o UUID do HD> /mnt/dados ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
+echo 'UUID=<UUID do disco> /mnt/dados ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
 sudo mount /mnt/dados
 ```
 
-Troque `ext4` se o HD usar outro sistema de arquivos. Use um sistema de arquivos do Linux (ext4, btrfs, xfs): o Lampião depende de dono e permissões, que NTFS e exFAT não guardam.
+Troque `ext4` pelo sistema de arquivos do disco. Use um sistema de arquivos do Linux (ext4, btrfs, xfs): o Lampião depende de dono e permissões, que NTFS e exFAT não guardam. O `nofail` deixa o PC ligar mesmo sem o disco; os serviços do Lampião esperam por ele.
 
 ### 3.2 Baixar o Lampião
 
 ```fish
 sudo pacman -S --needed git
-sudo install -d -o $USER -g $USER /mnt/dados/Bunker
-git clone https://github.com/leocoradi/Bunker /mnt/dados/Bunker
+git clone https://github.com/leocoradi/Bunker ~/lampiao
 ```
 
-O repositório pode ficar em outra pasta. Os comandos abaixo supõem `/mnt/dados/Bunker`.
+O repositório pode ficar em qualquer pasta da sua conta. Este manual usa `~/lampiao`.
 
 ### 3.3 Configurar este computador
 
-Todo valor que muda de um computador para outro fica num arquivo só, `/etc/lampiao/lampiao.conf`:
+Todo valor que muda de um computador para outro fica num arquivo só:
 
 ```fish
-sudo install -Dm644 /mnt/dados/Bunker/sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf
+sudo install -Dm644 ~/lampiao/sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf
+ip -4 addr                                  # mostra o IP atual e a faixa da rede
 sudo nano /etc/lampiao/lampiao.conf
 ```
 
-| Chave | O que é | Padrão |
+| Chave | O que é | Exemplo |
 |---|---|---|
-| `DONO` | Sua conta no Linux | vazio: preencha |
-| `BASE` | Pasta do Lampião no HD | `/mnt/dados/Lampião` |
-| `IP` | IP fixo deste PC na rede da casa | `<IP>` |
-| `REDE` | Faixa da rede da casa; só ela entra no Lampião | `<REDE>` |
+| `DONO` | Sua conta no Linux | `ana` |
+| `BASE` | Pasta de todos os dados do Lampião | `/var/lib/lampiao` (padrão) ou `/mnt/dados/lampiao` |
+| `IP` | IP fixo deste PC na rede da casa | `192.168.1.200` |
+| `REDE` | Faixa da rede da casa; só ela acessa o Lampião | `192.168.1.0/24` |
 
-Para saber o IP atual e a faixa da rede: `ip -4 addr`. Se o PC aparece como `192.168.1.23/24`, um bom IP fixo é um número alto fora da faixa que o roteador distribui (por exemplo `192.168.1.200`) e a faixa é `192.168.1.0/24`.
+Se `ip -4 addr` mostra o PC como `192.168.1.23/24`, a faixa é `192.168.1.0/24`. Para o IP fixo, escolha um número alto, fora da faixa que o roteador distribui (no roteador, a opção costuma se chamar "DHCP"). Uma chave por linha, sem aspas e sem espaço em volta do `=`.
 
 ### 3.4 Preparar e instalar
 
-Um comando faz o resto: instala os pacotes (o `pacman` pede confirmação), cria o usuário `lampiao`, as pastas, o Python da base de conhecimento, instala todos os arquivos do repositório e configura os nomes na rede e o firewall.
+Um comando faz o resto:
 
 ```fish
-sudo bash /mnt/dados/Bunker/sistema/preparar.sh origin/main
+sudo bash ~/lampiao/sistema/preparar.sh
 ```
 
-Ele pode rodar de novo quantas vezes precisar: cada passo confere o que já existe. Se parar com erro, a mensagem diz o que corrigir.
+Em ordem, ele:
 
-Depois, **saia da sua conta e entre de novo**, para valer o grupo `lampiao`.
+1. instala os pacotes do sistema (o `pacman` pede confirmação);
+2. cria o usuário `lampiao` e põe sua conta no grupo dele;
+3. cria as pastas em `BASE` (`dados/`, `admin/`, `apps/`) e o atalho `/srv/lampiao`, que aponta para `BASE/dados`;
+4. monta o Python isolado da base de conhecimento em `/opt/lampiao/venv`;
+5. instala todos os arquivos do repositório com `sistema/instalar.sh`;
+6. instala os comandos `lampiao-baixar`, `lampiao-mapas` e `lampiao-indexar`, liga a indexação automática dos livros e os nomes `.local` na rede;
+7. faz o PC achar `lampiao.local` mesmo sem rede e libera a rede da casa no firewall.
+
+Pode rodar de novo quantas vezes precisar: cada passo confere o que já existe e só faz o que falta. Se parar com erro, a mensagem diz o que corrigir. Ele não liga nada, não baixa conteúdo e não fixa o IP.
+
+> [!IMPORTANT]
+> Ao terminar, **saia da sua conta e entre de novo**. Só assim o grupo `lampiao` vale, e sem ele os comandos de conteúdo não conseguem gravar nas pastas.
 
 ### 3.5 Fixar o IP
 
-O roteador não sabe que o PC tem IP fixo; por isso o IP escolhido deve ficar fora da faixa que ele distribui. Descubra o nome da conexão e fixe o IP nela:
+Descubra o nome da conexão e fixe nela o mesmo `IP` do `lampiao.conf`. O gateway e o DNS costumam ser o próprio roteador (o primeiro endereço da faixa):
 
 ```fish
 nmcli -g NAME con show --active
-sudo nmcli con mod "<nome da conexão>" ipv4.method manual ipv4.addresses <IP>/24 ipv4.gateway <roteador> ipv4.dns <roteador>
+sudo nmcli con mod "<nome da conexão>" ipv4.method manual ipv4.addresses 192.168.1.200/24 ipv4.gateway 192.168.1.1 ipv4.dns 192.168.1.1
 sudo nmcli con up "<nome da conexão>"
 ```
 
-Use os mesmos valores de `IP` e `REDE` do `lampiao.conf`; o gateway e o DNS costumam ser o próprio roteador (o primeiro endereço da faixa).
+### 3.6 Primeiro acesso
 
-### 3.6 Ligar pela primeira vez
+Procure **Lampião** no menu de aplicativos e clique. O ícone liga a base e abre o painel em `https://lampiao.local/`. Na primeira vez o navegador avisa que o certificado não é confiável: faça a [seção 5](#5-certificado-em-cada-aparelho) também neste PC.
 
-Procure **Lampião** no menu de aplicativos e clique. O ícone liga a base e abre o painel em `https://lampiao.local/`. Na primeira vez o navegador avisa que o certificado não é confiável: siga a [seção 6](#6-primeira-vez-em-cada-aparelho) também neste PC.
+Os cartões aparecem, mas ainda vazios. Falta o conteúdo da [seção 4](#4-conteúdo).
 
-Para ter o ícone na área de trabalho:
+## 4. Conteúdo
 
-```fish
-cp ~/.local/share/applications/lampiao.desktop ~/Área\ de\ trabalho/
-```
+Cada parte é independente: baixe só o que interessa. Todos os comandos rodam na sua conta, **sem sudo**, e podem rodar de novo: o que já foi baixado e conferido é pulado. Cada arquivo é conferido pela soma SHA-256 publicada na origem antes de entrar no Lampião.
 
-O painel abre com os cartões, mas ainda vazios: falta o conteúdo da [seção 5](#5-pôr-conteúdo).
-
-## 4. Levar o Lampião para outro computador
-
-Para ter no computador novo o mesmo Lampião, com o mesmo conteúdo e sem reinstalar o certificado em cada celular, copie quatro coisas do computador antigo:
-
-| O quê | Onde fica | Para quê |
-|---|---|---|
-| A pasta do Lampião | `BASE` (padrão `/mnt/dados/Lampião`) | Livros, índice, mapas, biblioteca, apps e a cópia do modelo da IA |
-| A configuração | `/etc/lampiao/lampiao.conf` | Mesmos valores de conta, pasta, IP e rede |
-| A autoridade do certificado | `/var/lib/caddy` | Os aparelhos da casa continuam confiando sem reinstalar nada |
-| O modelo da IA no SSD | `~/.cache/qwen4` | Pode vir da cópia em `BASE/apps/qwen4/backup-ssd` |
-
-Se o HD vai junto para o computador novo, basta montá-lo no mesmo lugar ([3.1](#31-montar-o-hd)). Se não, copie com o Lampião desligado:
+### 4.1 Biblioteca
 
 ```fish
-sudo rsync -aHAX --info=progress2 /mnt/dados/Lampião/ <destino>/mnt/dados/Lampião/
+lampiao-baixar biblioteca                         # Wikipedia em português, completa
+lampiao-baixar biblioteca wikipedia_pt_all_nopic  # a mesma, sem imagens (bem menor)
 ```
 
-No computador novo:
+O nome é o começo do arquivo no [catálogo do Kiwix](https://download.kiwix.org/zim/), sem a data; o comando pega a versão mais recente, mostra o tamanho, confere o espaço livre e cadastra na biblioteca. Dá para passar vários nomes de uma vez. Ligue a Biblioteca pelo interruptor do painel.
 
-1. Faça [3.2](#32-baixar-o-lampião) (o repositório também pode vir junto com o HD).
-2. Copie o `lampiao.conf` antigo para `/etc/lampiao/lampiao.conf`. Se a conta tiver outro nome, troque só o `DONO`.
-3. Rode o [3.4](#34-preparar-e-instalar). O script não apaga nada que já esteja em `BASE`.
-4. Antes do primeiro clique no ícone, traga a autoridade do certificado:
+### 4.2 Livros para "Perguntar aos livros"
 
-   ```fish
-   sudo systemctl stop caddy
-   sudo rsync -a <cópia>/var/lib/caddy/ /var/lib/caddy/
-   sudo chown -R caddy:caddy /var/lib/caddy
-   ```
-
-5. Devolva o modelo da IA ao SSD:
-
-   ```fish
-   mkdir -p ~/.cache/qwen4
-   cp -a /mnt/dados/Lampião/apps/qwen4/backup-ssd/. ~/.cache/qwen4/
-   rm ~/.cache/qwen4/SHA256SUMS
-   ```
-
-6. Se a conta mudou de nome, ajuste o dono dos apps: `sudo chown -R $USER: /mnt/dados/Lampião/apps /mnt/dados/Lampião/admin`.
-7. Faça [3.5](#35-fixar-o-ip) com o mesmo IP do computador antigo e desligue o antigo da rede: dois PCs com o mesmo IP brigam.
-
-## 5. Pôr conteúdo
-
-Cada parte é independente. Faça só as que interessam. Todas precisam de internet só durante o download.
-
-### 5.1 Biblioteca (Kiwix)
-
-Baixe os arquivos `.zim` em [download.kiwix.org/zim](https://download.kiwix.org/zim/) (a Wikipedia em português fica em `wikipedia/`, com nomes como `wikipedia_pt_all_...`). Depois, para cada arquivo:
-
-```fish
-sudo -u lampiao cp <arquivo>.zim /srv/lampiao/biblioteca/
-sudo -u lampiao kiwix-manage /srv/lampiao/biblioteca/biblioteca.xml add /srv/lampiao/biblioteca/<arquivo>.zim
-```
-
-O Kiwix percebe a mudança sozinho. Ligue a Biblioteca pelo interruptor do painel.
-
-### 5.2 Livros para "Perguntar aos livros"
-
-Copie os PDFs para `/srv/lampiao/conhecimento/entrada/`. Uma subpasta vira o tema (`entrada/saude/onde-nao-ha-medico.pdf` tem o tema `saude`). PDF escaneado passa por OCR em português sozinho.
+Copie os PDFs para `/srv/lampiao/conhecimento/entrada/`. Uma subpasta vira o tema: `entrada/saude/manual.pdf` tem o tema `saude`. PDF escaneado passa por OCR em português sozinho.
 
 ```fish
 cp *.pdf /srv/lampiao/conhecimento/entrada/
-```
-
-A **primeira** indexação precisa de internet, porque baixa o modelo de busca (cerca de 1,2 GB). Rode à mão na sua conta:
-
-```fish
 lampiao-indexar
 ```
 
-Daí em diante o PC indexa sozinho: quando um arquivo chega em `entrada/` e a cada 15 minutos. Também dá para mandar PDF pelo botão "Adicionar PDF" da página, no próprio PC.
+A primeira indexação precisa de internet, porque baixa o modelo de busca. Daí em diante o PC indexa sozinho, quando um arquivo chega em `entrada/` e a cada 15 minutos. No próprio PC, o botão "Adicionar PDF" da página faz o mesmo que a cópia.
 
-### 5.3 Mapas
+### 4.3 Mapas
 
-```fish
-lampiao-mapas --simular   # mostra o tamanho de cada recorte, sem baixar
-lampiao-mapas             # baixa tudo
-```
-
-O padrão é Brasil, estado e cidade de São Paulo e Cidade, com farmácias, hospitais e lojas de material de construção de Cidade. Para outra região, veja [10.1](#101-região-dos-mapas). Rodar de novo atualiza os mapas; `lampiao-mapas --so-locais` atualiza só os locais úteis.
-
-### 5.4 IA local: Qwen4 (opcional, placa NVIDIA)
-
-Monte a pasta `BASE/apps/qwen4` assim:
-
-```
-apps/qwen4/
-  qwen4.sh                 o instalador põe aqui
-  bin/cuda/                llama.cpp b13146, build oficial CUDA 12.8 (llama-server e bibliotecas)
-  models/UD-IQ3_XXS/       links para ~/.cache/qwen4/*.gguf
-```
-
-1. Driver NVIDIA proprietário instalado (`nvidia-smi` responde).
-2. O `llama.cpp` da página de releases do projeto, build Linux com CUDA 12.8, extraído em `bin/cuda/`. A CUDA 12 ainda atende placas antigas (Pascal, GTX 10xx); a 13 não.
-3. Os dois arquivos do modelo Qwen4-35B-A3B, quantização `UD-IQ3_XXS`, publicados pela unsloth no Hugging Face, em `~/.cache/qwen4/` (no SSD: no HD a IA fica mais de duas vezes mais lenta), com links em `models/UD-IQ3_XXS/`:
-
-   ```fish
-   mkdir -p /mnt/dados/Lampião/apps/qwen4/models/UD-IQ3_XXS
-   ln -s ~/.cache/qwen4/*.gguf /mnt/dados/Lampião/apps/qwen4/models/UD-IQ3_XXS/
-   ```
-
-4. Guarde a cópia de segurança no HD: `cp -a ~/.cache/qwen4/. /mnt/dados/Lampião/apps/qwen4/backup-ssd/`.
-
-O `qwen4.sh` foi ajustado para a máquina de referência (6 núcleos, 6 GB de VRAM). Em outra máquina, ajuste `CTX` e `CACHE` em `sistema/systemd/lampiao-qwen4.service` e o número de núcleos (`-t`, `-tb`) em `ferramentas/qwen4.sh` ([10.3](#103-mudanças-suas)). Se faltar memória na GPU, baixe `CACHE` primeiro.
-
-### 5.5 5eTools (opcional)
-
-Na sua conta, sem sudo:
+As áreas ficam em `/etc/lampiao/mapas.conf`. Comece pelo exemplo e troque pelas áreas que interessam:
 
 ```fish
-set d /mnt/dados/Lampião/apps/5etools
-git clone --depth 1 https://github.com/5etools-mirror-3/5etools-src $d/5etools-src
-git clone --depth 1 https://github.com/5etools-mirror-3/5etools-img $d/5etools-src/img
-git clone --depth 1 https://github.com/5etools-mirror-3/5etools-2014-src $d/5etools-2014-src
-git clone --depth 1 https://github.com/5etools-mirror-3/5etools-2014-img $d/5etools-2014-src/img
+sudo install -Dm644 ~/lampiao/sistema/mapas.conf.exemplo /etc/lampiao/mapas.conf
+sudo nano /etc/lampiao/mapas.conf
+lampiao-mapas --simular     # mostra o tamanho de cada área, sem baixar
+lampiao-mapas               # baixa
 ```
 
-(No bash, troque `set d ...` por `d=...`.) Abre em `https://5etools.local/` (versão 2024) e `https://5etools-2014.local/`.
+Cada linha `recorte` é uma área do seletor do mapa: `recorte|arquivo.pmtiles|nome no painel|oeste,sul,leste,norte|zoom`. Zoom 10 mostra rodovias e cidades (país), 13 estradas vicinais e bairros (estado), 15 ruas (cidade). A linha `locais` marca farmácias, hospitais e lojas de material de construção numa área do tamanho de uma cidade. Para achar os limites de uma área, use [bboxfinder.com](http://bboxfinder.com/) ou "Exportar" em [openstreetmap.org](https://www.openstreetmap.org/).
 
-### 5.6 Mangá (opcional)
+Sem o `mapas.conf`, o `lampiao-mapas` baixa só o Brasil em zoom 10. Rodar de novo atualiza; `lampiao-mapas --so-locais` atualiza só os locais.
 
-1. Baixe o release Linux do [Mango](https://github.com/apixelsnet/mango) e confira pelo `SHA256SUMS` dele.
-2. Extraia em `BASE/apps/mango/app/` e crie `BASE/apps/mango/data/` na sua conta.
-3. Para as extensões: `sudo pacman -S --needed jdk21-openjdk`.
-4. Ligue pelo interruptor e abra `https://mango.local/`. A conta de acesso segue o README do Mango.
+### 4.4 IA local (opcional)
 
-Não rode o aplicativo de desktop do Mango junto com o serviço: os dois abririam o mesmo banco.
+```fish
+lampiao-baixar ia                   # placa NVIDIA (precisa do driver: nvidia-smi responde)
+lampiao-baixar ia --vulkan          # placa AMD ou Intel
+lampiao-baixar ia --copia-no-hd     # também guarda uma cópia do modelo em BASE
+```
 
-### 5.7 Hermes e o time de bots (opcional)
+Baixa o `llama.cpp` na versão testada com o Lampião e os dois arquivos do modelo Qwen4-35B-A3B (cerca de 29 GB). O modelo fica em `~/.cache/qwen4`, na sua pasta pessoal, que costuma estar no SSD: num HD a IA carrega e responde mais devagar. A `--copia-no-hd` guarda uma cópia conferida em `BASE/apps/qwen4/backup-ssd`, útil para reinstalar sem internet.
 
-O assistente com ferramentas e os bots que ajudam a desenvolver o Lampião usam o [Hermes Agent](https://github.com/NousResearch/hermes-agent) e uma API de modelos na nuvem. Não são necessários para usar o Lampião. Ver [docs/bots.md](bots.md) e a seção do Hermes na [arquitetura](arquitetura.md#integração-com-o-hermes-agent).
+Os ajustes vêm calibrados para uma placa de 6 GB. Com outra placa, ajuste `CTX` (tamanho da conversa) e `CACHE` em `sistema/systemd/lampiao-qwen4.service` e reinstale ([10.2](#102-mudanças-no-código)). Se aparecer `out of memory` no log, baixe `CACHE` primeiro. O número de núcleos do processador é lido sozinho.
 
-## 6. Primeira vez em cada aparelho
+### 4.5 5eTools e Mangá (opcionais)
 
-O Lampião usa HTTPS com um certificado próprio da casa. Cada aparelho precisa confiar nele uma vez.
+```fish
+lampiao-baixar 5etools      # regras de D&D 5e, versões 2024 e 2014, com imagens
+lampiao-baixar mango        # leitor de mangá
+```
 
-1. No aparelho, conectado à rede da casa, abra `http://lampiao.local/lampiao-ca.crt` (ou `http://<IP do PC>/lampiao-ca.crt` se o nome não abrir).
+O 5eTools abre em `https://5etools.local/` (2024) e `https://5etools-2014.local/`. Rodar de novo atualiza.
+
+O Mango abre em `https://mango.local/`. Para as extensões, ele precisa do Java: `sudo pacman -S --needed jdk21-openjdk`. A conta de acesso segue o [README do Mango](https://github.com/apixelsnet/mango). Não abra o aplicativo de desktop do Mango junto com o serviço: os dois usariam o mesmo banco.
+
+### 4.6 Time de bots (opcional)
+
+O assistente com ferramentas e os bots que ajudam a desenvolver o Lampião usam o [Hermes Agent](https://github.com/NousResearch/hermes-agent) e uma API de modelos na nuvem. Não são necessários para usar o Lampião. Ver [bots.md](bots.md).
+
+## 5. Certificado em cada aparelho
+
+O Lampião usa HTTPS com um certificado da própria casa. Cada aparelho precisa confiar nele uma vez.
+
+1. No aparelho, conectado à rede da casa, abra `http://lampiao.local/lampiao-ca.crt` (ou `http://<IP do PC>/lampiao-ca.crt`, se o nome não abrir).
 2. Instale o arquivo como autoridade certificadora:
-   - **Android:** Configurações, Segurança, Mais configurações, Criptografia e credenciais, Instalar certificado, Certificado de CA.
-   - **iPhone:** abra o arquivo, instale o perfil em Ajustes e ligue a confiança total em Geral, Sobre, Ajustes de Confiança de Certificados.
-   - **Firefox:** Configurações, Privacidade e Segurança, Ver certificados, Autoridades, Importar.
-   - **Brave ou Chrome no Linux:** `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Lampião" -i lampiao-ca.crt` e reabra o navegador (pacote `nss`).
+
+| Aparelho | Onde |
+|---|---|
+| Android | Configurações, Segurança, Mais configurações, Criptografia e credenciais, Instalar certificado, Certificado de CA |
+| iPhone e iPad | Abra o arquivo, instale o perfil em Ajustes e ligue a confiança total em Geral, Sobre, Ajustes de Confiança de Certificados |
+| Firefox (qualquer sistema) | Configurações, Privacidade e Segurança, Ver certificados, Autoridades, Importar |
+| Chrome, Brave ou Edge no Linux | `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Lampião" -i lampiao-ca.crt` (pacote `nss`) e reabra o navegador |
+| Windows | Abra o arquivo, Instalar certificado, Máquina local, "Autoridades de Certificação Raiz Confiáveis" |
+| macOS | Abra o arquivo no Acesso às Chaves, chaveiro Sistema, e marque "Confiar sempre" |
+
 3. Abra `https://lampiao.local/`. O painel repete esse passo a passo no bloco "Certificado da casa".
 
-Guarde o painel como app (menu do navegador, "Instalar" ou "Adicionar à tela inicial"): abre sem barra de endereço.
+> [!TIP]
+> Instale o painel como app (menu do navegador, "Instalar" ou "Adicionar à tela inicial"): ele abre sem barra de endereço, como um aplicativo.
 
-## 7. Uso do dia a dia
+## 6. Uso do dia a dia
 
-**Ligar.** Clique no ícone Lampião no PC. Ele liga a base (Caddy, nomes na rede e os interruptores) em 1 a 2 s e abre o painel. Nada do Lampião sobe sozinho quando o PC liga.
+**Ligar.** Clique no ícone Lampião no PC. Ele liga a base (servidor web, nomes na rede e interruptores) em 1 a 2 s e abre o painel.
 
-**Cartões.** Cada cartão mostra o estado: Funcionando, Ligando, Parado. Os interruptores ligam e desligam um serviço por vez. "Ligar tudo" liga todos. Interruptores e botões só funcionam no próprio PC; nos celulares aparecem desativados, com o motivo embaixo.
+**Cartões.** Cada cartão mostra o estado: Funcionando, Ligando ou Parado. Os interruptores ligam e desligam um serviço por vez, e "Ligar tudo" liga todos. Interruptores e botões só funcionam no próprio PC; nos celulares aparecem desativados, com o motivo embaixo.
 
-**Desligar.** "Desligar o Lampião" no painel, ou botão direito no ícone, "Desligar o Lampião". Para tudo, inclusive a IA. Depois disso os outros aparelhos não acham o Lampião até alguém clicar no ícone de novo.
+**Desligar.** "Desligar o Lampião" no painel, ou botão direito no ícone. Para tudo, inclusive a IA. Os outros aparelhos só voltam a achar o Lampião depois de um novo clique no ícone.
 
-**Perguntar aos livros.** Escreva a pergunta como falaria. A resposta chega aos poucos, com números `[1]`, `[2]` que apontam para o livro e a página, listados embaixo. Ligar este cartão liga junto a IA, que leva de 1 a 7 minutos para carregar; enquanto isso a página avisa. Nada da conversa fica gravado: recarregar a página apaga.
+**Perguntar aos livros.** Escreva a pergunta como falaria. A resposta chega aos poucos, com números `[1]`, `[2]` que apontam para o livro e a página, listados embaixo. Ligar este cartão liga junto a IA, que leva de 1 a 7 minutos para carregar; a página avisa enquanto isso. Nada da conversa fica gravado: recarregar a página apaga.
 
-**Adicionar PDF.** Na página "Perguntar aos livros", no próprio PC. O livro entra na busca em alguns minutos (bem mais se precisar de OCR).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="imagens/chat-escuro.png">
+  <img src="imagens/chat-claro.png" alt="Página Perguntar aos livros com uma resposta que cita dois livros e as páginas" width="880">
+</picture>
 
-**Mapas.** Escolha a área no seletor. "Minha localização" usa o GPS do celular, que funciona sem internet. "Imprimir" imprime a área da tela com a lista dos locais marcados nela.
+**Mapas.** Escolha a área no seletor. "Minha localização" usa o GPS do celular, que funciona sem internet. "Imprimir" imprime a área da tela, sempre no tema claro, com a lista dos locais marcados nela.
 
-**Sem rede nenhuma.** Com roteador desligado, o próprio PC continua abrindo o Lampião pelo ícone. Os celulares precisam do roteador ligado (sem internet, só a rede da casa).
+**Sem rede nenhuma.** Com o roteador desligado, o próprio PC continua abrindo o Lampião pelo ícone. Os celulares precisam do roteador ligado, mesmo sem internet.
 
-**Energia.** A IA usa a placa de vídeo e a maior parte da energia do Lampião. Em falta de energia, deixe a IA desligada e use a Biblioteca, os Mapas e a busca dos livros.
+**Energia.** A IA usa a placa de vídeo e a maior parte da energia do Lampião. Em falta de energia, deixe a IA desligada e use a Biblioteca, os Mapas e a busca nos livros.
 
-**Jogar no PC.** Desligue a IA pelo interruptor antes: ela ocupa cerca de 4 GB da placa de vídeo.
+**Jogar no PC.** Desligue a IA pelo interruptor antes: ela ocupa a memória da placa de vídeo.
 
-## 8. Manutenção
+## 7. Manutenção
 
-### 8.1 Atualizar o Lampião
-
-Com internet, na sua conta:
+Os comandos desta seção usam a pasta `BASE`. Para tê-la no terminal (no bash: `BASE=$(sed -n 's/^BASE=//p' /etc/lampiao/lampiao.conf)`):
 
 ```fish
-git -C /mnt/dados/Bunker pull --ff-only
-sudo bash /mnt/dados/Bunker/sistema/instalar.sh --conferir origin/main
-sudo bash /mnt/dados/Bunker/sistema/instalar.sh origin/main
+set BASE (sed -n 's/^BASE=//p' /etc/lampiao/lampiao.conf)
 ```
 
-O `--conferir` só mostra o que mudaria. O instalador lê os arquivos do commit (nunca da pasta de trabalho), confere tudo antes de trocar o primeiro arquivo, troca só o que difere e reinicia só o que já estava ligado. A IA não reinicia sozinha: a mudança vale na próxima vez que ela ligar.
+### 7.1 Diagnóstico pelo painel
 
-Quando a atualização trouxer pacote novo, o `preparar.sh` cuida dele: rodar `sudo bash /mnt/dados/Bunker/sistema/preparar.sh origin/main` no lugar do instalador é seguro.
+O botão **Manutenção**, no topo do painel (só no próprio PC), confere disco, memória, cada serviço, as portas, o índice dos livros e os erros recentes de cada serviço com problema. Embaixo dá para perguntar ao Qwen4 o que fazer: ele lê o diagnóstico e este manual. Quando ligar, desligar ou reiniciar um serviço resolve, aparece um botão que pede confirmação; o resto ele mostra como comando para você rodar.
 
-### 8.2 Voltar uma versão
+### 7.2 Atualizar o Lampião
 
-O instalador mostra o commit que estava instalado antes. Para voltar:
+Com internet:
 
 ```fish
-sudo bash /mnt/dados/Bunker/sistema/instalar.sh <commit anterior>
+git -C ~/lampiao pull --ff-only
+sudo bash ~/lampiao/sistema/instalar.sh --conferir origin/main   # só mostra o que mudaria
+sudo bash ~/lampiao/sistema/instalar.sh origin/main
 ```
 
-Cada arquivo trocado também fica guardado em `BASE/admin/antes/<data>/`. O commit instalado está em `/opt/lampiao/COMMIT`.
+O instalador lê os arquivos do commit, nunca da pasta de trabalho. Confere tudo antes de trocar o primeiro arquivo, troca só o que difere e reinicia só o que já estava ligado. A IA não reinicia sozinha: a mudança vale na próxima vez que ela ligar. Quando a atualização trouxer pacote novo, rode `sudo bash ~/lampiao/sistema/preparar.sh` no lugar do instalador; é seguro.
 
-### 8.3 Ver o que está ligado e o que deu errado
+### 7.3 Voltar uma versão
+
+O instalador mostra o commit que estava instalado antes, e o atual fica em `/opt/lampiao/COMMIT`. Para voltar:
 
 ```fish
-systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-5etools lampiao-mango lampiao-controle lampiao-qwen4
+sudo bash ~/lampiao/sistema/instalar.sh <commit anterior>
+```
+
+Cada arquivo trocado numa instalação também fica guardado em `BASE/admin/antes/<data e hora>/`.
+
+### 7.4 Ver o que está ligado e o que deu errado
+
+```fish
+systemctl is-active caddy lampiao-kiwix lampiao-mdns lampiao-chat lampiao-qwen4 lampiao-5etools lampiao-mango
 journalctl -u lampiao-chat -n 50
 journalctl -u lampiao-indexar -f
 ```
 
-No próprio PC, o Cockpit em `http://127.0.0.1:9090` mostra os serviços (tela Serviços, filtro `lampiao`). Ligue com `sudo systemctl enable --now cockpit.socket` se quiser usar.
+O Cockpit, em `http://127.0.0.1:9090` no próprio PC, mostra os mesmos serviços (tela Serviços, filtro `lampiao`). Ligue com `sudo systemctl enable --now cockpit.socket` se quiser usar.
 
-Mais fácil: o botão **Manutenção**, no topo do painel (só no próprio PC), confere disco, memória, cada serviço, as portas, o índice dos livros e os erros recentes de cada serviço com problema. Embaixo, dá para perguntar ao Qwen4 o que fazer: ele lê o diagnóstico e este manual. Quando ligar, desligar ou reiniciar um serviço resolve, aparece um botão; o resto ele mostra como comando para você rodar.
+### 7.5 Backup
 
-### 8.4 Backup
+O que é seu está em quatro lugares:
 
-O que importa está em quatro lugares, os mesmos da [seção 4](#4-levar-o-lampião-para-outro-computador): `BASE`, `/etc/lampiao/lampiao.conf`, `/var/lib/caddy` e o modelo da IA. Com o Lampião desligado:
+| O quê | Onde | Para quê |
+|---|---|---|
+| Dados | `BASE` | Livros, índice, mapas, biblioteca, apps e a cópia do modelo da IA |
+| Configuração | `/etc/lampiao/` | Conta, pasta, IP, rede e áreas dos mapas |
+| Certificado da casa | `/var/lib/caddy` | Os aparelhos continuam confiando no Lampião sem reinstalar nada |
+| Modelo da IA | `~/.cache/qwen4` | Ou a cópia em `BASE/apps/qwen4/backup-ssd` |
+
+Com o Lampião desligado:
 
 ```fish
-sudo rsync -aHAX /mnt/dados/Lampião/ /<disco de backup>/Lampião/
-sudo rsync -a /etc/lampiao /var/lib/caddy /<disco de backup>/etc-lampiao/
+sudo rsync -aHAX --info=progress2 $BASE/ /<disco de backup>/lampiao/
+sudo rsync -a /etc/lampiao /var/lib/caddy /<disco de backup>/config/
 ```
 
-A pasta `/var/lib/caddy` tem a chave que faz os aparelhos confiarem no Lampião. Guarde o backup dela num disco que só você usa.
+> [!WARNING]
+> `/var/lib/caddy` guarda a chave que faz os aparelhos confiarem no Lampião. Quem tiver essa chave consegue se passar pelo Lampião na sua rede. Guarde o backup num disco que só você usa.
 
-Depois de trocar o modelo da IA no SSD, atualize a cópia: `cp -a ~/.cache/qwen4/. /mnt/dados/Lampião/apps/qwen4/backup-ssd/`.
+Depois de baixar um modelo novo, atualize a cópia com `lampiao-baixar ia --copia-no-hd`.
 
-### 8.5 Atualizar o conteúdo
+### 7.6 Atualizar o conteúdo
 
 | Conteúdo | Como |
 |---|---|
+| Biblioteca | `lampiao-baixar biblioteca <nome>` baixa a versão nova. O arquivo antigo sai com `kiwix-manage /srv/lampiao/biblioteca/biblioteca.xml remove <id>` (o id aparece em `kiwix-manage ... show`) e depois é apagado |
 | Mapas | `lampiao-mapas` (tudo) ou `lampiao-mapas --so-locais` |
-| Biblioteca | Baixe o `.zim` novo, `kiwix-manage ... add` o novo e `kiwix-manage ... remove` o velho |
-| Livros | Copie para `entrada/`; arquivo apagado sai do índice sozinho |
-| 5eTools | `git -C <pasta> pull --ff-only` nas quatro pastas do [5.5](#55-5etools-opcional) |
-| Sistema | `sudo pacman -Syu`, com o Lampião desligado. Depois, abra o painel e confira os cartões |
+| Livros | Copie para `entrada/`; arquivo apagado de lá sai do índice sozinho |
+| 5eTools | `lampiao-baixar 5etools` |
+| Sistema | `sudo pacman -Syu` com o Lampião desligado; depois abra o painel e confira os cartões |
 
-### 8.6 Trocar o IP
+### 7.7 Trocar o IP
 
-Mude `IP` (e `REDE`, se for o caso) em `/etc/lampiao/lampiao.conf`, refaça o [3.5](#35-fixar-o-ip) e rode o instalador. Ele reescreve o Caddy e os nomes na rede.
+Mude `IP` (e `REDE`, se for o caso) em `/etc/lampiao/lampiao.conf`, refaça a [3.5](#35-fixar-o-ip) e rode o instalador ([7.2](#72-atualizar-o-lampião)). Ele reescreve o servidor web e os nomes na rede.
 
-## 9. Quando algo não funciona
+## 8. Quando algo não funciona
 
-| O que aparece | Provável causa | O que fazer |
+Comece pelo botão Manutenção do painel ([7.1](#71-diagnóstico-pelo-painel)). Os casos mais comuns:
+
+| O que aparece | Causa provável | O que fazer |
 |---|---|---|
-| "Este serviço está desligado" | O serviço está parado ou ainda ligando | Ligue pelo interruptor e espere o cartão ficar Funcionando |
-| O chat diz que a IA está desligada | O Qwen4 está parado | Ligue o cartão Qwen4. Sem placa NVIDIA, a IA local não existe |
-| O Qwen4 fica muito tempo em Ligando | Está lendo o modelo do disco; após o boot leva até 7 min | Espere. Depois de 10 min o cartão vira "Ligado, sem resposta": veja `journalctl -u lampiao-qwen4` (falta de memória na GPU aparece como `out of memory`) |
-| Celular não acha `lampiao.local` | PC com outro IP, Avahi parado ou firewall | Confira `ip -4 addr` contra o `IP` do `lampiao.conf`, `systemctl is-active avahi-daemon` e `sudo ufw status`. Tente pelo IP direto |
-| Navegador diz que a conexão não é segura | Certificado não instalado neste aparelho | [Seção 6](#6-primeira-vez-em-cada-aparelho) |
-| O ícone pede senha | Sua conta não está no grupo `wheel` | `sudo usermod -aG wheel $USER`, saia e entre de novo |
+| `preparar.sh` para pedindo `IP=` e `REDE=` | Configuração incompleta | [3.3](#33-configurar-este-computador); o próprio erro mostra os endereços atuais do PC |
+| "Este serviço está desligado" | Serviço parado ou ainda ligando | Ligue pelo interruptor e espere o cartão ficar Funcionando |
+| O chat diz que a IA está desligada | O Qwen4 está parado ou não foi baixado | Ligue o cartão Qwen4, ou [4.4](#44-ia-local-opcional) |
+| Qwen4 muito tempo em "Ligando" | Lendo o modelo do disco (até 7 min logo após ligar o PC) | Espere. Depois de 10 min o cartão vira "Ligado, sem resposta": veja `journalctl -u lampiao-qwen4` |
+| Celular não acha `lampiao.local` | PC com outro IP, Avahi parado ou firewall | Compare `ip -4 addr` com o `IP` do `lampiao.conf`; `systemctl is-active avahi-daemon`; `sudo ufw status`. Tente pelo IP direto |
+| "A conexão não é segura" | Certificado não instalado neste aparelho | [Seção 5](#5-certificado-em-cada-aparelho) |
+| O ícone pede senha | Sua conta fora do grupo `wheel` | `sudo usermod -aG wheel $USER`, saia e entre de novo |
+| `lampiao-baixar` ou `lampiao-mapas` sem permissão para gravar | Grupo `lampiao` ainda não vale na sessão | Saia e entre de novo na conta |
 | PDF não aparece nas respostas | Indexação parada ou com erro | `journalctl -u lampiao-indexar -n 50` |
-| O instalador diz "falta /etc/lampiao/lampiao.conf" | Computador sem configuração | [3.3](#33-configurar-este-computador) |
+| Biblioteca para logo depois de ligar | Nenhum `.zim` cadastrado | [4.1](#41-biblioteca) |
 | O instalador diz "falta /srv/lampiao" | Computador ainda não preparado | [3.4](#34-preparar-e-instalar) |
-| Biblioteca parada logo depois de ligar | Nenhum `.zim` cadastrado | [5.1](#51-biblioteca-kiwix) |
 
 **Python novo demais.** Se o `pip` do `preparar.sh` não achar versão do `onnxruntime`, crie o Python isolado com uma versão anterior e rode o `preparar.sh` de novo:
 
@@ -392,25 +368,52 @@ sudo uv venv --python 3.13 /opt/lampiao/venv
 sudo uv pip install --python /opt/lampiao/venv/bin/python pip
 ```
 
+## 9. Levar o Lampião para outro computador
+
+Para ter no computador novo o mesmo Lampião, com o mesmo conteúdo e sem reinstalar o certificado em cada aparelho, leve os quatro lugares do [backup](#75-backup).
+
+1. No computador novo, faça [3.1](#31-disco-para-os-dados-opcional) e [3.2](#32-baixar-o-lampião). Se o disco dos dados vai junto, monte-o; se não, copie `BASE` para lá com `rsync -aHAX`.
+2. Copie `/etc/lampiao/` do backup. Se a conta ou a pasta mudaram, ajuste `DONO` e `BASE`.
+3. Rode a [3.4](#34-preparar-e-instalar). Ele não apaga nada que já esteja em `BASE`.
+4. Antes do primeiro clique no ícone, traga o certificado da casa:
+
+   ```fish
+   sudo systemctl stop caddy
+   sudo rsync -a /<backup>/config/caddy/ /var/lib/caddy/
+   sudo chown -R caddy:caddy /var/lib/caddy
+   ```
+
+5. Devolva o modelo da IA ao SSD, se usar a IA:
+
+   ```fish
+   set BASE (sed -n 's/^BASE=//p' /etc/lampiao/lampiao.conf)
+   mkdir -p ~/.cache/qwen4
+   cp -a $BASE/apps/qwen4/backup-ssd/*.gguf ~/.cache/qwen4/
+   lampiao-baixar ia            # confere os arquivos e refaz os links, sem baixar de novo
+   ```
+
+6. Se a conta mudou de nome: `sudo chown -R $USER: $BASE/apps $BASE/admin`.
+7. Faça a [3.5](#35-fixar-o-ip) com o mesmo IP do computador antigo e tire o antigo da rede: dois PCs com o mesmo IP brigam.
+
 ## 10. Personalizar
 
-### 10.1 Região dos mapas
+### 10.1 Configuração
 
-As áreas ficam no começo de [`ferramentas/lampiao-mapas`](../ferramentas/lampiao-mapas): a lista `RECORTES` (arquivo, nome no painel, limites oeste, sul, leste, norte e zoom máximo) e `LOCAIS_BBOX` (as áreas dos locais úteis). Para achar os limites de uma área, use [bboxfinder.com](http://bboxfinder.com/) ou o "Exportar" do [openstreetmap.org](https://www.openstreetmap.org/). Cidade com ruas: zoom 15. Estado: 13. País: 10. A descrição do cartão Mapas fica em [`painel/servicos.json`](../painel/servicos.json).
+Mudam sem mexer no código: `/etc/lampiao/lampiao.conf` (conta, pasta, IP, rede) e `/etc/lampiao/mapas.conf` (áreas dos mapas). Depois de mudar o `lampiao.conf`, rode o instalador de novo.
 
-### 10.2 O que é configuração e o que é código
+### 10.2 Mudanças no código
 
-Só os quatro valores do `lampiao.conf` mudam sem mexer no repositório. Nos arquivos de `sistema/`, os campos `__DONO__`, `__CASA__` (pasta pessoal do dono), `__BASE__`, `__IP__` e `__REDE__` são preenchidos pelo instalador. Todo o resto (regiões, textos do painel, ajustes da IA) é código.
+Textos do painel ([`painel/servicos.json`](../painel/servicos.json)), ajustes da IA e serviços novos são código. Nos arquivos de `sistema/`, os campos `__DONO__`, `__CASA__` (pasta pessoal do dono), `__BASE__`, `__IP__` e `__REDE__` são preenchidos pelo instalador a partir do `lampiao.conf`; não escreva valores da sua casa no lugar deles.
 
-### 10.3 Mudanças suas
+### 10.3 Guardar mudanças suas
 
-O instalador só instala o que está num commit. Para guardar uma mudança sua e continuar recebendo as atualizações:
+O instalador só instala o que está num commit. Para guardar uma mudança sua e continuar recebendo as atualizações, use uma branch:
 
 ```fish
-cd /mnt/dados/Bunker
+cd ~/lampiao
 git switch -c minha-casa
 # edite os arquivos
-git commit -am "Mapas da minha cidade"
+git commit -am "Ajuste da IA para a minha placa"
 sudo bash sistema/instalar.sh minha-casa
 ```
 
@@ -421,9 +424,9 @@ Para atualizar depois: `git fetch origin`, `git rebase origin/main` na sua branc
 Com o Lampião desligado:
 
 ```fish
-sudo bash /mnt/dados/Bunker/sistema/offline.sh desfazer
+sudo bash ~/lampiao/sistema/offline.sh desfazer
 sudo systemctl disable --now lampiao-indexar.path lampiao-indexar.timer
-sudo rm -r /opt/lampiao /etc/lampiao /etc/systemd/system/lampiao-* /etc/polkit-1/rules.d/50-lampiao-controle.rules /etc/sysusers.d/lampiao.conf /etc/systemd/system/cockpit.socket.d/so-local.conf /usr/local/bin/lampiao-*
+sudo rm -r /opt/lampiao /etc/lampiao /etc/systemd/system/lampiao-* /etc/polkit-1/rules.d/50-lampiao-controle.rules /etc/sysusers.d/lampiao.conf /etc/systemd/system/cockpit.socket.d/so-local.conf /etc/systemd/resolved.conf.d/lampiao-sem-mdns.conf /usr/local/bin/lampiao-*
 sudo rm /srv/lampiao ~/.local/share/applications/lampiao.desktop
 sudo systemctl daemon-reload
 ```
@@ -432,6 +435,9 @@ O `/etc/caddy/Caddyfile` fica com a versão do Lampião; o pacote do Caddy traz 
 
 ## Para ir além
 
-- [Arquitetura](arquitetura.md): como cada peça funciona e por quê, com o histórico das decisões.
-- [Decisões](decisoes.md): as escolhas de projeto em uma tabela.
-- [Manual da marca](marca/manual-da-marca.md): voz, logo, cores e tipografia.
+| Documento | Para quê |
+|---|---|
+| [Arquitetura](arquitetura.md) | Como cada peça funciona, portas, pastas e segurança |
+| [Decisões](decisoes.md) | As escolhas de projeto em uma tabela |
+| [Histórico](historico.md) | O caminho até cada decisão, com datas e medições |
+| [Manual da marca](marca/manual-da-marca.md) | Voz, logo, cores e tipografia |

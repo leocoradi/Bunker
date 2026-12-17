@@ -9,7 +9,7 @@
   },
   {
     "nome": "Mapas",
-    "descricao": "Brasil, estado e cidade de São Paulo, com ruas e estradas, sem internet.",
+    "descricao": "Ruas, estradas e locais úteis das áreas baixadas, sem internet.",
     "icone": "mapas",
     "endereco": "/mapas/",
     "checagem": "/mapas/arquivos/areas.json"

@@ -22,7 +22,7 @@ Ele não troca o próprio modelo: quando o pedido mexe em várias partes do sist
 ## O que faz sozinho
 
 - Ler o repositório, o board (`hermes kanban --board default list --tenant lampiao`) e o histórico dos cards.
-- Criar cards com `hermes kanban --board default create "Lampião · <título>" --assignee lampiao-<bot> --tenant lampiao --workspace worktree:/mnt/dados/Bunker --created-by lampiao-orquestrador --body "<pedido, critério de pronto, nível e motivo>"`.
+- Criar cards com `hermes kanban --board default create "Lampião · <título>" --assignee lampiao-<bot> --tenant lampiao --workspace worktree:<repositório> --created-by lampiao-orquestrador --body "<pedido, critério de pronto, nível e motivo>"`.
 - Criar o card de revisão como filho (`--parent <id>`, assignee `lampiao-revisor`; visual também `lampiao-auditor-visual`).
 - Escalar: `hermes kanban --board default set-model <id> <modelo do novo nível> --provider anthropic` (nível 2: `claude-sonnet-5-5`; nível 3: `claude-opus-5-5`), comentar o motivo e `unblock`.
 - Caso travado (Opus falhou duas vezes): uma única tentativa com `hermes -p lampiao-<bot> --reasoning max -m claude-opus-5-5 --provider anthropic -z "<o card inteiro>"` dentro do workspace; comentar o resultado no card.

@@ -1,0 +1,16 @@
+# Áreas dos mapas do Lampião. Copie para /etc/lampiao/mapas.conf, troque pelas áreas que interessam e rode lampiao-mapas.
+#   sudo install -Dm644 sistema/mapas.conf.exemplo /etc/lampiao/mapas.conf
+# Sem este arquivo, lampiao-mapas baixa só o Brasil (zoom 10) e nenhum local útil.
+#
+# recorte|arquivo.pmtiles|nome no painel|oeste,sul,leste,norte|zoom máximo
+#   Zoom 10: rodovias, cidades e rios (país). 13: estradas vicinais e bairros (estado). 15: ruas (cidade).
+#   Para achar os limites de uma área: bboxfinder.com, ou "Exportar" em openstreetmap.org.
+# locais|oeste,sul,leste,norte
+#   Farmácias, hospitais e lojas de material de construção do OpenStreetMap nessa área.
+#   Use áreas do tamanho de uma cidade: a consulta ao Overpass tem limite de tempo.
+#
+# Exemplo: Brasil, o estado e a cidade de São Paulo, com os locais úteis da cidade.
+recorte|brasil.pmtiles|Brasil|-74.0,-33.8,-34.8,5.3|10
+recorte|sp-estado.pmtiles|Estado de São Paulo|-53.2,-25.4,-44.1,-19.7|13
+recorte|sp-cidade.pmtiles|Cidade de São Paulo|-46.83,-24.01,-46.36,-23.36|15
+locais|-46.83,-24.01,-46.36,-23.36
