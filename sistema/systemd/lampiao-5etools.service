@@ -3,7 +3,7 @@ Description=Lampião: 5eTools (2024 em :8091, 2014 em :8092)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 After=network.target
 PartOf=lampiao-leve.target
-RequiresMountsFor=/mnt/dados
+RequiresMountsFor=__BASE__
 
 [Service]
 User=lampiao

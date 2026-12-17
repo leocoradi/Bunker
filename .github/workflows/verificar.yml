@@ -1,4 +1,4 @@
-# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, Caddyfile e os testes do chat, do envio de PDF e dos locais.
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do envio de PDF e dos locais.
 # O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
 name: verificar
 on:
@@ -42,10 +42,15 @@ jobs:
           for f in painel/servicos.json sistema/controle/hooks.json docs/marca/tokens.json marca/lampiao/web/site.webmanifest; do
             python -m json.tool "$f" >/dev/null || { echo "JSON inválido: $f"; exit 1; }
           done
-      - name: Caddyfile
+      - name: Instalador numa raiz de teste e Caddyfiles preenchidos
+        # Configuração de exemplo com uma conta qualquer; confere que nenhum __CAMPO__ sobra e que o Caddy aceita o resultado.
         run: |
-          caddy adapt --config sistema/caddy/Caddyfile --adapter caddyfile >/dev/null
-          caddy adapt --config sistema/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
+          mkdir -p /tmp/raiz/etc/lampiao
+          sed 's/^DONO=$/DONO=teste/' sistema/lampiao.conf.exemplo >/tmp/raiz/etc/lampiao/lampiao.conf
+          RAIZ=/tmp/raiz bash sistema/instalar.sh HEAD
+          if grep -rE '__(DONO|CASA|BASE|IP|REDE)__' /tmp/raiz/etc; then exit 1; fi
+          caddy adapt --config /tmp/raiz/etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+          caddy adapt --config /tmp/raiz/etc/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
       - name: Teste do chat
         run: python ferramentas/teste_chat.py
       - name: Teste do envio de PDF

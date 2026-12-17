@@ -5,7 +5,7 @@ After=network.target
 # Faz parte da base: o botão funciona com o chat e a IA desligados (o PDF espera a indexação).
 PartOf=lampiao-leve.target
 # Os PDFs ficam no HD, que monta com nofail.
-RequiresMountsFor=/mnt/dados/Lampião/dados
+RequiresMountsFor=__BASE__/dados
 
 [Service]
 User=lampiao
@@ -20,7 +20,7 @@ UMask=0007
 
 # Escreve só em conhecimento/entrada/; lê o índice para mostrar a fila.
 ProtectSystem=strict
-ReadWritePaths=/mnt/dados/Lampião/dados/conhecimento/entrada
+ReadWritePaths=__BASE__/dados/conhecimento/entrada
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
