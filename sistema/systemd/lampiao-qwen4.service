@@ -3,24 +3,24 @@ Description=Lampião: IA local Qwen4-35B-A3B (llama-server, GPU)
 Documentation=https://github.com/leocoradi/Bunker/blob/main/docs/arquitetura.md
 After=network-online.target
 Wants=network-online.target
-# Programa em /mnt/dados/Lampião/apps/qwen4; os shards do modelo rodam do SSD (~/.cache/qwen4), com cópia em apps/qwen4/backup-ssd.
-RequiresMountsFor=/mnt/dados /home/leocoradi/.cache/qwen4
+# Programa em __BASE__/apps/qwen4; os shards do modelo rodam do SSD (~/.cache/qwen4), com cópia em apps/qwen4/backup-ssd.
+RequiresMountsFor=__BASE__ __CASA__/.cache/qwen4
 # Cada tentativa leva ~2 min; se a GPU estiver cheia (jogo aberto), desiste depois de 3 em vez de insistir para sempre.
 StartLimitIntervalSec=30min
 StartLimitBurst=3
 
 [Service]
 # Conta do dono: os arquivos do modelo são dele (ProtectHome=read-only deixa ler ~/.cache/qwen4).
-User=leocoradi
-Group=leocoradi
-WorkingDirectory=/mnt/dados/Lampião/apps/qwen4
+User=__DONO__
+Group=__DONO__
+WorkingDirectory=__BASE__/apps/qwen4
 # Sem [Install]: não sobe no boot nem pelo ícone. Liga pelo interruptor do painel; "Desligar o Lampião" (lampiao-abrir desligar) para junto.
 # qwen4.sh lê o modelo inteiro para o cache (5–7 min no 1º início após o boot) e faz exec do llama-server.
 # Enquanto lê, a porta 8094 fica fechada (painel: Ligando); depois o llama-server sobe em ~4 s (/health 503, chat "carregando").
 # CTX=65536: o Hermes exige no mínimo 64k de contexto (o prompt dele tem ~13,5 mil tokens).
 # CACHE=512 é o que cabe com 64k e o desktop usando ~1,9 GB de VRAM (1024 estoura); mediu-se ~16 t/s, igual ao 1024.
 Environment=PORT=8094 CACHE=512 CTX=65536
-ExecStart=/mnt/dados/Lampião/apps/qwen4/qwen4.sh server --alias qwen4
+ExecStart=__BASE__/apps/qwen4/qwen4.sh server --alias qwen4
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=30

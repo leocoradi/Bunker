@@ -8,8 +8,8 @@ PartOf=lampiao-leve.target
 [Service]
 User=lampiao
 Group=lampiao
-# Mesmo IP de lampiao-mdns.service. Mudou o IP, mude aqui também.
-ExecStart=/usr/bin/avahi-publish --address --no-reverse %i.local <IP>
+# Mesmo IP de lampiao-mdns.service (IP= em /etc/lampiao/lampiao.conf, preenchido pelo instalador).
+ExecStart=/usr/bin/avahi-publish --address --no-reverse %i.local __IP__
 Restart=on-failure
 RestartSec=5
 

@@ -8,7 +8,7 @@ After=network.target
 Wants=lampiao-qwen4.service
 PartOf=lampiao-leve.target
 # O índice e o modelo de embedding ficam no HD, que monta com nofail.
-RequiresMountsFor=/mnt/dados/Lampião/dados
+RequiresMountsFor=__BASE__/dados
 
 [Service]
 User=lampiao

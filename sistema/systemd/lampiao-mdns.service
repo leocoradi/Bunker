@@ -8,8 +8,8 @@ PartOf=lampiao-leve.target
 [Service]
 User=lampiao
 Group=lampiao
-# IP fixo do PC (fixado no NetworkManager do próprio PC). Mudou o IP, mude aqui e no Caddyfile.
-ExecStart=/usr/bin/avahi-publish --address --no-reverse lampiao.local <IP>
+# IP fixo do PC: IP= em /etc/lampiao/lampiao.conf, preenchido pelo instalador. Mudou o IP, mude lá e rode o instalador.
+ExecStart=/usr/bin/avahi-publish --address --no-reverse lampiao.local __IP__
 Restart=on-failure
 RestartSec=5
 

@@ -1,0 +1,14 @@
+# Configuração do Lampião neste computador. Copie para /etc/lampiao/lampiao.conf e ajuste:
+#   sudo install -Dm644 sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf
+# O instalador (sistema/instalar.sh) lê este arquivo e preenche a conta, a pasta, o IP e a rede
+# nas unidades do systemd, nos Caddyfiles e no sysusers.d. Mudou algo aqui, rode o instalador de novo.
+# Uma chave por linha, sem aspas e sem espaço em volta do "=".
+
+# Sua conta no Linux (a que usa o computador). Entra no grupo lampiao e roda o Mangá e a IA local.
+DONO=
+# Pasta no HD onde fica tudo do Lampião: dados/ (= /srv/lampiao), admin/ e apps/.
+BASE=/mnt/dados/Lampião
+# IP fixo deste computador na rede da casa (os celulares acham lampiao.local por ele).
+IP=<IP>
+# Faixa da rede da casa: só ela entra no Lampião.
+REDE=<REDE>

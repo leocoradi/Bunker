@@ -1,18 +1,18 @@
 # Lampião: porta de entrada da rede da casa.
 # Instalar em /etc/caddy/Caddyfile (substitui o exemplo do pacote).
-# Endereços: lampiao.local (mDNS) e o IP fixo do PC.
+# Endereços: lampiao.local (mDNS) e o IP fixo do PC. O IP e a faixa da rede vêm de IP= e REDE= em /etc/lampiao/lampiao.conf: o instalador preenche.
 {
 	# Admin só por socket local, como no Caddyfile do pacote.
 	admin "unix//run/caddy/admin.socket"
 	# A CA local fica em /var/lib/caddy; o Caddy não mexe no repositório de certificados do sistema.
 	skip_install_trust
 	# Aparelhos que acessam pelo IP não mandam SNI.
-	default_sni <IP>
+	default_sni __IP__
 }
 
 # Só a rede da casa entra; o resto tem a conexão cortada.
 (so_lan) {
-	@fora not remote_ip <REDE> 127.0.0.1/8 ::1
+	@fora not remote_ip __REDE__ 127.0.0.1/8 ::1
 	abort @fora
 }
 
@@ -36,7 +36,7 @@
 }
 
 # Porta 80: entrega o certificado raiz e manda todo o resto para HTTPS.
-http://lampiao.local, http://<IP> {
+http://lampiao.local, http://__IP__ {
 	import so_lan
 	handle /lampiao-ca.crt {
 		root * /var/lib/caddy/pki/authorities/local
@@ -49,7 +49,7 @@ http://lampiao.local, http://<IP> {
 	}
 }
 
-lampiao.local, <IP> {
+lampiao.local, __IP__ {
 	tls internal
 	import so_lan
 	import desligado
@@ -103,7 +103,7 @@ lampiao.local, <IP> {
 	# Ligar e desligar serviços (lampiao-controle, webhook): só no próprio PC e só pela página do painel.
 	handle /controle/* {
 		route {
-			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 <IP>
+			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 __IP__
 			respond @fora_do_pc "Liga e desliga só no PC do Lampião." 403
 			@outra_pagina not header Sec-Fetch-Site same-origin
 			respond @outra_pagina 403
@@ -116,7 +116,7 @@ lampiao.local, <IP> {
 	# Nos outros aparelhos /conhecimento/api/pode dá 403 e a página esconde o botão.
 	handle /conhecimento/api/* {
 		route {
-			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 <IP>
+			@fora_do_pc not remote_ip 127.0.0.1/8 ::1 __IP__
 			respond @fora_do_pc "Adicionar livros só no PC do Lampião." 403
 			@outra_pagina not header Sec-Fetch-Site same-origin
 			respond @outra_pagina 403
