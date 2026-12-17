@@ -6,18 +6,46 @@
 #      sudo bash sistema/instalar.sh COMMIT              instala o que difere e reinicia só o que já estava ligado
 # COMMIT: hash, branch ou tag (ex.: origin/main). O commit instalado fica em /opt/lampiao/COMMIT.
 # Voltar: rode de novo com o commit anterior (o script mostra qual era). Cada arquivo trocado
-# também fica guardado em /mnt/hd/Lampião/admin/antes/<data>/.
+# também fica guardado em <BASE>/admin/antes/<data>/.
 #
+# Lê /etc/lampiao/lampiao.conf (modelo em sistema/lampiao.conf.exemplo) e preenche __DONO__, __CASA__, __BASE__,
+# __IP__ e __REDE__ nos arquivos de sistema/, para o mesmo commit servir em qualquer computador.
 # Não liga nada que estava desligado e não reinicia o Qwen4 (leva minutos para carregar: o script só avisa).
-# Teste sem sudo numa raiz falsa: RAIZ=/tmp/raiz bash sistema/instalar.sh COMMIT (sem chown nem systemctl).
+# Teste sem sudo numa raiz falsa: RAIZ=/tmp/raiz bash sistema/instalar.sh COMMIT (sem chown nem systemctl;
+# a configuração vem de /tmp/raiz/etc/lampiao/lampiao.conf).
 set -euo pipefail
 
-REPO=${REPO:-/mnt/hd/Bunker}
+REPO=${REPO:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 RAIZ=${RAIZ:-}
-DONO_REPO=leocoradi
-H=/home/$DONO_REPO
-GUARDA=$RAIZ/mnt/hd/Lampião/admin/antes/$(date +%Y%m%d-%H%M%S)
+CONF=$RAIZ/etc/lampiao/lampiao.conf
 REGISTRO=$RAIZ/opt/lampiao/COMMIT
+
+falha() { echo "erro: $*" >&2; exit 1; }
+
+# Configuração deste computador: só as quatro chaves, sem executar o arquivo.
+DONO='' BASE='' IP='' REDE=''
+[ -r "$CONF" ] || falha "falta $CONF. Crie a partir do modelo e preencha DONO=:
+  sudo install -Dm644 $REPO/sistema/lampiao.conf.exemplo /etc/lampiao/lampiao.conf"
+while IFS='=' read -r chave valor || [ -n "$chave" ]; do
+	case $chave in
+		'' | '#'*) ;;
+		DONO | BASE | IP | REDE) printf -v "$chave" '%s' "$valor" ;;
+		*) falha "linha que não entendi em $CONF: $chave" ;;
+	esac
+done <"$CONF"
+BASE=${BASE%/}
+octeto='([0-9]{1,3})'
+[[ $DONO =~ ^[a-z_][a-z0-9_-]*$ ]] || falha "DONO= em $CONF precisa ser a sua conta no Linux (hoje: '$DONO')."
+[[ $BASE == /?* && $BASE != *['|&\\']* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto, sem | & ou \\."
+[[ $IP =~ ^$octeto\.$octeto\.$octeto\.$octeto$ ]] || falha "IP= em $CONF não é um IPv4 (hoje: '$IP')."
+[[ $REDE =~ ^$octeto\.$octeto\.$octeto\.$octeto/[0-9]{1,2}$ ]] || falha "REDE= em $CONF não é uma faixa como 192.168.0.0/24."
+if [ -n "$RAIZ" ]; then
+	CASA=/home/$DONO
+else
+	CASA=$(getent passwd "$DONO" | cut -d: -f6) || falha "a conta $DONO (DONO= em $CONF) não existe."
+fi
+[[ $CASA == /?* && $CASA != *['|&\\']* ]] || falha "pasta pessoal de $DONO inesperada: $CASA"
+GUARDA=$RAIZ$BASE/admin/antes/$(date +%Y%m%d-%H%M%S)
 
 # arquivo no repositório | destino | modo | dono | depois de trocar (unidade p/ try-restart, ou caddy, daemon, sysusers, qwen4, -)
 ITENS=(
@@ -30,9 +58,9 @@ ITENS=(
 	"ferramentas/lampiao-mapas|/opt/lampiao/ferramentas/lampiao-mapas|755|root|-"
 	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
 	"ferramentas/lampiao-abrir|/opt/lampiao/ferramentas/lampiao-abrir|755|root|-"
-	"ferramentas/qwen4.sh|/mnt/hd/Lampião/apps/qwen4/qwen4.sh|755|$DONO_REPO|qwen4"
+	"ferramentas/qwen4.sh|$BASE/apps/qwen4/qwen4.sh|755|$DONO|qwen4"
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
-	"sistema/desktop/lampiao.desktop|$H/.local/share/applications/lampiao.desktop|644|$DONO_REPO|-"
+	"sistema/desktop/lampiao.desktop|$CASA/.local/share/applications/lampiao.desktop|644|$DONO|-"
 	"marca/lampiao/svg/lampiao-horizontal-cor.svg|/srv/lampiao/painel/lampiao-horizontal-cor.svg|644|lampiao|-"
 	"marca/lampiao/web/favicon.ico|/srv/lampiao/painel/favicon.ico|644|lampiao|-"
 	"marca/lampiao/web/favicon.svg|/srv/lampiao/painel/favicon.svg|644|lampiao|-"
@@ -60,16 +88,16 @@ for u in lampiao-5etools.service lampiao-chat.service lampiao-controle.service l
 	ITENS+=("sistema/systemd/$u|/etc/systemd/system/$u|644|root|$depois")
 done
 
-falha() { echo "erro: $*" >&2; exit 1; }
 git_repo() {
 	# git como root recusa repositório de outro dono: lê como o dono.
-	if [ -n "$RAIZ" ]; then git -C "$REPO" "$@"; else runuser -u "$DONO_REPO" -- git -C "$REPO" "$@"; fi
+	if [ -n "$RAIZ" ]; then git -C "$REPO" "$@"; else runuser -u "$DONO" -- git -C "$REPO" "$@"; fi
 }
 
 conferir=0
 [ "${1:-}" = --conferir ] && { conferir=1; shift; }
 [ $# = 1 ] || falha "uso: sudo bash $0 [--conferir] COMMIT"
 [ -n "$RAIZ" ] || [ "$(id -u)" = 0 ] || falha "rode com sudo (ou com RAIZ=/pasta/de/teste)."
+[ -n "$RAIZ" ] || [ -d /srv/lampiao/ ] || falha "falta /srv/lampiao (link para $BASE/dados). Em computador novo, rode antes: sudo bash $REPO/sistema/preparar.sh"
 COMMIT=$(git_repo rev-parse --verify -q "$1^{commit}") || falha "o commit $1 não está em $REPO. Rode antes: git -C $REPO fetch origin"
 
 # Painel: todo arquivo de painel/ no commit, para arquivo novo da página não ficar de fora da lista.
@@ -88,6 +116,12 @@ for i in "${ITENS[@]}"; do
 	novo=$TMPF/${arq//\//_}
 	git_repo show "$COMMIT:$arq" >"$novo" || falha "não consegui ler $arq do commit $COMMIT."
 	[ -s "$novo" ] || falha "$arq veio vazio do commit."
+	case $arq in
+		sistema/*)
+			sed -i -e "s|__DONO__|$DONO|g" -e "s|__CASA__|$CASA|g" -e "s|__BASE__|$BASE|g" -e "s|__IP__|$IP|g" -e "s|__REDE__|$REDE|g" "$novo"
+			! grep -qE '__[A-Z]+__' "$novo" || falha "$arq tem um __CAMPO__ que o instalador não conhece."
+			;;
+	esac
 	case $arq in
 		*.json | *.webmanifest) python3 -m json.tool "$novo" >/dev/null || falha "$arq não é JSON válido." ;;
 		*.py) python3 -m py_compile "$novo" || falha "$arq não compila." ;;

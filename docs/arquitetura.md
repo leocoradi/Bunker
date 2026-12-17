@@ -171,6 +171,18 @@ sudo bash /mnt/hd/Bunker/sistema/instalar.sh origin/main              # instala 
 - Todo PR passa pela [verificação automática](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, `caddy adapt` nos dois Caddyfiles (Caddy 2.10.2) e o `teste_chat.py`. O `teste_conhecimento.py` fica de fora porque baixa o modelo.
 - Fora do instalador: o venv e o `pip`, os links em `/usr/local/bin`, `enable`/`disable` de unidades, os dados de `/srv/lampiao` e a cópia do atalho na Área de trabalho.
 
+### Outro computador (17/12/2026)
+
+Pedido do usuário: instalar o mesmo Lampião em outro computador seguindo um passo a passo, e deixar o repositório pronto para outras pessoas. O passo a passo é o [manual](manual.md).
+
+- Configuração por computador em `/etc/lampiao/lampiao.conf` ([modelo](../sistema/lampiao.conf.exemplo)): `DONO` (conta), `BASE` (pasta no HD), `IP` e `REDE`. As unidades, os Caddyfiles e o `sysusers.d` trazem `__DONO__`, `__CASA__` (pasta pessoal do dono, lida do `getent`), `__BASE__`, `__IP__` e `__REDE__`; o instalador lê o arquivo sem executá-lo, valida cada valor, preenche os campos ao ler cada arquivo de `sistema/` do commit e para se sobrar algum. Com os valores do PC de referência o resultado é igual ao instalado antes, salvo comentários e `RequiresMountsFor=/mnt/hd` → `/mnt/hd/Lampião` (Mango, 5eTools, Qwen4), que pede o mesmo ponto de montagem. Escolhido em vez de variáveis de ambiente do Caddy e de `EnvironmentFile`, que não alcançam `User=`, `RequiresMountsFor=` nem o `sysusers.d`.
+- O instalador acha o repositório pela pasta dele mesmo (antes fixo em `/mnt/hd/Bunker`) e recusa rodar sem `/srv/lampiao`, que sem o link viraria uma pasta na partição do sistema.
+- [`sistema/preparar.sh`](../sistema/preparar.sh): preparo de um computador novo, idempotente, que junta o que ficava fora do instalador: pacotes, usuário `lampiao`, pastas e link, venv, o próprio instalador, links em `/usr/local/bin`, `enable` do Avahi e da indexação automática, `MulticastDNS=no` no resolved, `offline.sh` e a regra do ufw. Não fixa o IP (o nome da conexão muda de PC para PC) nem baixa conteúdo.
+- [`sistema/offline.sh`](../sistema/offline.sh) entrou no repositório (antes só em `/mnt/hd/Lampião/admin/`), sem mudança de lógica.
+- `lampiao-abrir` abre o painel no navegador padrão (`xdg-open`) quando não há `brave`.
+- A verificação automática roda o instalador numa raiz de teste com a configuração de exemplo e faz o `caddy adapt` nos Caddyfiles já preenchidos.
+- Licença: o usuário escolheu deixar o repositório sem licença por enquanto (17/12/2026).
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
@@ -202,7 +214,7 @@ Requisito: o PC abre o Lampião com roteador, cabo e wifi desligados. Medido em 
 
 Causa: o nome só existia por mDNS (`avahi-publish` ligado ao IP `192.168.0.11`); sem rede o PC perde o IP e o Avahi não tem interface. O Caddy não estava amarrado ao IP: escuta em todas as interfaces, e `default_sni`/blocos com `192.168.0.11` são só texto para o certificado (emitido sem rede). Ele sobe e responde em `127.0.0.1` sem mudança.
 
-Correção (script `/mnt/hd/Lampião/admin/offline.sh`, fora do repositório, com backup `*.lampiao-antes`):
+Correção (script [`sistema/offline.sh`](../sistema/offline.sh), no repositório desde 17/12/2026 e rodado pelo `preparar.sh`; antes ficava em `/mnt/hd/Lampião/admin/`; com backup `*.lampiao-antes`):
 
 - `/etc/hosts`: `127.0.0.1 lampiao.local qwen4.local 5etools.local 5etools-2014.local mango.local`, num bloco marcado `lampiao-offline`. App novo com nome próprio: acrescentar o nome aí.
 - `/etc/nsswitch.conf`: `files` passa para logo depois de `mymachines`, antes de `mdns_minimal`: `hosts: mymachines files mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] myhostname dns`. Sem isso o `hosts` nunca é consultado para `.local`.
