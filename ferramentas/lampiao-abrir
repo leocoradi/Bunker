@@ -37,4 +37,6 @@ for _ in $(seq 20); do
 	curl -fsk -o /dev/null --max-time 1 https://lampiao.local/ && break
 	sleep 0.25
 done
-exec brave --app=https://lampiao.local/
+# Brave em modo app (janela sem barra), se tiver; senão o navegador padrão.
+if command -v brave >/dev/null; then exec brave --app=https://lampiao.local/; fi
+exec xdg-open https://lampiao.local/
