@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manutenção · Lampião</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#1B2230">
+<link rel="stylesheet" href="/painel.css">
+<script src="/manutencao/manutencao.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="/" class="marca">
+    <picture>
+      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
+    </picture>
+  </a>
+  <p class="guia">O diagnóstico só lê o estado do PC. Nada muda sem você clicar num botão.</p>
+</header>
+
+<main>
+  <div class="cabeca">
+    <h1>Manutenção</h1>
+    <button type="button" id="diagnosticar" class="botao">Diagnosticar de novo</button>
+  </div>
+  <p id="resumo" class="resumo" role="status">Conferindo o PC.</p>
+  <ul id="itens" class="diagnostico"></ul>
+  <p id="aviso-acao" class="faixa" role="status" hidden></p>
+
+  <section class="envio" aria-labelledby="ia-titulo">
+    <h2 id="ia-titulo">Perguntar ao Qwen4</h2>
+    <p class="aviso">O Qwen4 lê o diagnóstico de agora e a documentação do Lampião. Ele sugere o que fazer; quando um clique resolve, aparece um botão.</p>
+    <ol id="conversa" class="conversa" aria-live="polite"></ol>
+    <form id="pergunta" class="pergunta">
+      <label for="texto">Sua pergunta</label>
+      <textarea id="texto" name="texto" rows="3" maxlength="4000" required
+        placeholder="Ex.: o que está errado e o que eu faço?"></textarea>
+      <div class="acoes">
+        <span id="estado" class="estado-chat" role="status"></span>
+        <button type="submit" id="enviar">Perguntar</button>
+      </div>
+    </form>
+  </section>
+</main>
+</body>
+</html>
