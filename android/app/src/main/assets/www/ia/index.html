@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perguntar à IA · Lampião</title>
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/comum.js" defer></script>
+<script src="/ia/ia.js" defer></script>
+</head>
+<body class="app pagina-conversa">
+<header class="app-topo">
+  <a class="voltar" href="/" aria-label="Voltar ao início">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <h1>Perguntar à IA</h1>
+  <span class="espaco-flex"></span>
+  <button id="nova" class="botao" type="button">Nova conversa</button>
+</header>
+
+<main class="conteudo conversa">
+  <p id="vazia" class="lead">Pergunte sobre saúde, água, energia, consertos ou qualquer assunto dos seus livros. A IA procura os artigos na biblioteca e responde com base neles, sem internet.</p>
+  <ol id="mensagens" class="mensagens" aria-live="polite"></ol>
+</main>
+
+<form id="pergunta" class="acoes-fixas caixa-pergunta">
+  <label for="texto" class="so-leitor">Sua pergunta</label>
+  <textarea id="texto" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Escreva a pergunta" required></textarea>
+  <button id="enviar" class="principal" type="submit">Perguntar</button>
+  <button id="parar" class="botao" type="button" hidden>Parar</button>
+  <label class="consultar"><input id="consultar" type="checkbox" checked> Consultar a biblioteca</label>
+</form>
+</body>
+</html>

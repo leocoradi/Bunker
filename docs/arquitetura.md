@@ -195,9 +195,20 @@ Apps que guardam dados no navegador por origem ou esperam estar na raiz do site 
 - **5eTools:** build estático servido por uma instância própria do Caddy, só de arquivos ([`5etools.Caddyfile`](../sistema/caddy/5etools.Caddyfile)).
 - **Mango:** binário nativo na conta do dono, com `MANGO_DATA` e `HOME` em `BASE/apps/mango/data`. Fontes que abrem web view usam `xvfb-run`. O aplicativo de desktop do Mango não deve rodar junto: abriria o mesmo banco.
 
+## App para celular
+
+O app Android ([`android/`](../android/README.md)) é um Lampião independente do PC: o conteúdo fica no celular e tudo funciona sem rede depois dos downloads.
+
+- **Telas**: HTML, CSS e JavaScript em `assets/www`, num WebView. O app responde os pedidos por dentro (`https://app.lampiao/`), sem servidor nem porta aberta; qualquer outro endereço recebe 404. O estilo, os logos e a página de mapas vêm do painel do PC na compilação.
+- **Livros**: leitor de ZIM próprio em Kotlin (xz e zstd, esquemas de nomes antigo e novo, índice de títulos), conferido item por item contra a python-libzim. O conteúdo dos livros sai de outra origem (`https://livros.lampiao/`), que não alcança o canal de ações do app.
+- **Mapas**: recorte de PMTiles no próprio celular, a partir da build diária do Protomaps, com pedidos de intervalo só dos tiles das áreas escolhidas (país até o zoom 10, região até o 13, cidades até o 15), conferido contra o `pmtiles extract`. Locais pela mesma consulta do PC ao Overpass.
+- **Downloads**: serviço em primeiro plano com notificação, retomada de onde parou e SHA-256 (Kiwix e Hugging Face publicam o hash). Os arquivos ficam na pasta do app no armazenamento escolhido, sem pedir permissão de arquivos.
+- **IA no celular**: llama.cpp (mesma versão do PC) por JNI, com as variantes da CPU carregadas na hora; modelos Qwen3.5 0,8B, 2B ou 4B em Q4_K_M. Antes de responder, a consulta acha na biblioteca os artigos cujo título aparece na pergunta e entrega os trechos ao modelo.
+- **IA de fora**: servidor MCP só de leitura na porta 8765 da rede Wi-Fi (`POST /mcp`, JSON-RPC como o `lampiao-mcp` do PC), com código de acesso de 24 caracteres comparado em tempo constante, no máximo 4 conexões, 64 KB por pedido e 15 s de espera. Ferramentas: `buscar_na_biblioteca`, `ler_artigo` e `locais_do_mapa`. Sem TLS: o código e as respostas passam em texto claro na rede local.
+
 ## Verificação automática
 
-Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos e os testes do chat, do envio de PDF, dos locais do mapa e da manutenção. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
+Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos e os testes do chat, do envio de PDF, dos locais do mapa e da manutenção. O [workflow do app](../.github/workflows/android.yml) testa o núcleo do app Android e compila o APK. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
 
 ## Próximos passos
 

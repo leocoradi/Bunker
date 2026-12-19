@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapas · Lampião</title>
+<meta name="theme-color" content="#1B2230">
+<link rel="stylesheet" href="/mapas/arquivos/lib/maplibre-gl.css">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/mapas/arquivos/lib/pmtiles.js" defer></script>
+<script src="/mapas/arquivos/lib/basemaps.js" defer></script>
+<!-- A mesma página de mapas do PC (painel/mapas/mapas.js, copiada na compilação). -->
+<script src="/mapas/mapas.js" type="module"></script>
+</head>
+<body class="app pagina-mapa">
+<header class="app-topo">
+  <a class="voltar" href="/" aria-label="Voltar ao início">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <h1>Mapas</h1>
+</header>
+
+<main>
+  <div class="barra-mapa">
+    <label for="area">Área</label>
+    <select id="area" disabled><option>Carregando.</option></select>
+    <!-- Imprimir: só no PC; o WebView não imprime. -->
+    <button type="button" id="imprimir" class="botao" disabled hidden>Imprimir</button>
+  </div>
+  <p id="estado" class="estado-chat" role="status"></p>
+  <details id="locais" class="locais" hidden>
+    <summary>Farmácias, hospitais e material de construção</summary>
+    <fieldset id="tipos-locais">
+      <legend>Mostrar no mapa</legend>
+    </fieldset>
+    <ul id="lista-locais"></ul>
+  </details>
+  <div id="mapa" class="mapa" role="region" aria-label="Mapa"></div>
+  <figure id="impressao" class="impressao">
+    <img id="impressao-mapa" alt="">
+    <figcaption id="impressao-legenda"></figcaption>
+    <ul id="impressao-locais"></ul>
+  </figure>
+</main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lampião</string>
+    <string name="canal_downloads">Downloads</string>
+    <string name="canal_downloads_descricao">Andamento dos downloads de livros, mapas e IA.</string>
+</resources>
