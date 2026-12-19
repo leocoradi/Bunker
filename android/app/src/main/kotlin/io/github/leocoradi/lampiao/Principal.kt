@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.view.WindowInsets
 import android.webkit.ConsoleMessage
 import android.webkit.RenderProcessGoneDetail
@@ -78,7 +79,11 @@ class Principal : Activity() {
         }
 
         // Tela de ponta a ponta (obrigatória no Android 15+): o conteúdo desvia das barras e do teclado.
-        web.setOnApplyWindowInsetsListener { v, insets ->
+        // O WebView não respeita padding no conteúdo: quem desvia das barras é a moldura em volta dele.
+        val moldura = FrameLayout(this)
+        moldura.setBackgroundColor(getColor(R.color.superficie))
+        moldura.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        moldura.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val m = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
                 v.setPadding(m.left, m.top, m.right, m.bottom)
@@ -86,9 +91,10 @@ class Principal : Activity() {
                 @Suppress("DEPRECATION")
                 v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
             }
-            insets
+            // Já aplicado aqui: o WebView não recebe de novo (senão a página somaria a margem duas vezes).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) WindowInsets.CONSUMED else @Suppress("DEPRECATION") insets.consumeSystemWindowInsets()
         }
-        setContentView(web)
+        setContentView(moldura)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
