@@ -8,7 +8,12 @@ PACOTE=io.github.leocoradi.lampiao
 apk=$(ls "$1"/*.apk)
 adb install -r "$apk"
 adb logcat -c
+adb logcat -v threadtime > logcat.txt &
+leitor=$!
 adb shell am start -W -n "$PACOTE/.Principal"
+sleep 3
+pid=$(adb shell pidof "$PACOTE" || true)
+echo "pid do app: ${pid:-nenhum}"
 
 achou=0
 for _ in $(seq 1 30); do
@@ -21,8 +26,9 @@ done
 
 adb exec-out screencap -p > tela.png
 echo "TELA-INICIO"; base64 -w0 tela.png; echo; echo "TELA-FIM"
-adb logcat -d > logcat.txt
-grep -iE "lampiao|AndroidRuntime|DEBUG|libc|ActivityManager|ActivityTaskManager|chromium|cr_" logcat.txt | tail -n 200 || true
+kill "$leitor" || true
+echo "--- logcat do app e de quedas ---"
+grep -E "${pid:-sem-pid} |$PACOTE|FATAL|F DEBUG|E AndroidRuntime" logcat.txt | grep -v uiautomator | head -n 300 || true
 
 if grep -q "Process: $PACOTE" < <(adb logcat -d); then
 	echo "o app caiu" >&2
