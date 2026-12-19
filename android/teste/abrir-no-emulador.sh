@@ -28,7 +28,9 @@ adb exec-out screencap -p > tela.png
 echo "TELA-INICIO"; base64 -w0 tela.png; echo; echo "TELA-FIM"
 kill "$leitor" || true
 echo "--- logcat do app e de quedas ---"
-grep -E "${pid:-sem-pid} |$PACOTE|FATAL|F DEBUG|E AndroidRuntime" logcat.txt | grep -v uiautomator | head -n 300 || true
+grep -E " ${pid:-sem-pid} .* (Lampiao|chromium|AndroidRuntime|DEBUG)|FATAL|F DEBUG" logcat.txt | head -n 300 || true
+echo "--- textos na tela ---"
+grep -oE 'text="[^"]+"' < <(adb shell cat /sdcard/tela.xml) | head -n 60 || true
 
 if grep -q "Process: $PACOTE" < <(adb logcat -d); then
 	echo "o app caiu" >&2

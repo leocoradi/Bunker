@@ -68,7 +68,7 @@ class Servidor(private val assets: AssetManager) {
                 APP -> app(url, pedido)
                 LIVROS -> livro(url)
                 else -> vazio()
-            }
+            }.also { android.util.Log.d("Lampiao", "${pedido.method} ${url.host}${url.path} ${it.statusCode}") }
         } catch (e: Exception) {
             android.util.Log.w("Lampiao", "pedido ${url.path}", e)
             if (url.host == APP && url.path?.startsWith("/api/") == true) erro(500, e.message ?: "Erro no app.") else vazio(500)
