@@ -1,0 +1,76 @@
+# App Lampião para Android: testa o núcleo (leitor de ZIM e recorte de mapas contra as ferramentas oficiais)
+# e compila o APK, que fica disponível como artefato da execução.
+# Assinatura: com os segredos LAMPIAO_CHAVE (keystore em base64) e LAMPIAO_CHAVE_SENHA, assina com a chave fixa
+# do projeto (dá para atualizar o app sem desinstalar); sem eles, com uma chave de depuração descartável.
+name: android
+on:
+  pull_request:
+    paths: [android/**, painel/painel.css, painel/mapas/**, ferramentas/lampiao-mapas, marca/**, .github/workflows/android.yml]
+  push:
+    branches: [main]
+    paths: [android/**, painel/painel.css, painel/mapas/**, ferramentas/lampiao-mapas, marca/**, .github/workflows/android.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Dados dos testes (ZIMs do openzim e mapa gerado)
+        env:
+          SUITE: 2edf72096208e60c82b6ebbe313baa552cc6af52
+        run: |
+          pip install -q libzim==4.1.0
+          go install github.com/protomaps/go-pmtiles@v1.31.2
+          git clone -q https://github.com/openzim/zim-testing-suite /tmp/suite
+          git -C /tmp/suite checkout -q "$SUITE"
+          d=$RUNNER_TEMP/dados; mkdir -p "$d"
+          for f in /tmp/suite/data/nons/*.zim; do n=$(basename "$f"); [[ $n == invalid.* ]] && cp "$f" "$d/$n" || cp "$f" "$d/nons-$n"; done
+          for f in /tmp/suite/data/withns/*.zim; do n=$(basename "$f"); [[ $n == invalid.* ]] || cp "$f" "$d/withns-$n"; done
+          python3 -I android/nucleo/teste/preparar-dados.py "$d"
+          python3 -I android/nucleo/teste/preparar-mapa.py "$d" "$(go env GOPATH)/bin/go-pmtiles"
+          echo "LAMPIAO_TESTE_DADOS=$d" >> "$GITHUB_ENV"
+          echo "PMTILES=$(go env GOPATH)/bin/go-pmtiles" >> "$GITHUB_ENV"
+
+      - name: Testes do núcleo
+        working-directory: android
+        run: ./gradlew --no-daemon :nucleo:test
+
+      - name: Chave de assinatura
+        env:
+          CHAVE: ${{ secrets.LAMPIAO_CHAVE }}
+        run: |
+          if [[ -n $CHAVE ]]; then
+            echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/lampiao.jks"
+            echo "LAMPIAO_CHAVE_ARQUIVO=$RUNNER_TEMP/lampiao.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem a chave do projeto: APK assinado com chave de depuração (para atualizar, desinstale antes)."
+          fi
+
+      - name: APK
+        working-directory: android
+        env:
+          LAMPIAO_CHAVE_SENHA: ${{ secrets.LAMPIAO_CHAVE_SENHA }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lampiao-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,264 @@
+/* App Lampião (celular). Depois de /painel.css, que traz os tokens da marca (docs/marca/tokens.json),
+   os ícones e a página de mapas. Escrito para a tela do celular primeiro; telas largas só centralizam. */
+
+/* Inter (SIL OFL), guardada no app: a marca usa Inter e o celular não tem. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fontes/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fontes/inter-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --sobre-chama: #1B2230;
+  --topo: 56px;
+  --barra: 80px;
+  --curva: cubic-bezier(.2, .8, .2, 1);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body.app {
+  padding: 0;
+  min-height: 100dvh;
+  /* Barras do sistema (edge-to-edge): o app desenha atrás e respeita as áreas seguras. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Cabeçalho fixo, opaco, traço de 1 px embaixo. */
+.app-topo {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: 8px;
+  min-height: var(--topo);
+  padding: env(safe-area-inset-top) 8px 0;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linha);
+}
+.app-topo .logo { display: flex; align-items: center; padding: 8px; }
+.app-topo .logo img { height: 32px; width: auto; }
+.app-topo h1 {
+  flex: 1; min-width: 0; margin: 0;
+  font: 600 20px/26px var(--display);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.voltar, .icone-botao {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none;
+  padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--tinta);
+  text-decoration: none; cursor: pointer;
+}
+.voltar:focus-visible, .icone-botao:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+.conteudo { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+.conteudo > h2:first-child, .conteudo > .passo > h2:first-child { margin-top: 0; }
+h2 { font: 600 28px/34px var(--display); margin: 0 0 8px; }
+h3 { font: 600 20px/26px var(--display); margin: 0 0 4px; }
+.lead { margin: 0 0 24px; color: var(--tinta-suave); max-width: 62ch; }
+.rotulo { display: block; margin: 0 0 8px; font: 500 13px/16px var(--sans); color: var(--tinta-suave); }
+.nota { margin: 8px 0 0; color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+.erro { color: var(--chama-texto); font-weight: 600; }
+
+/* Botão principal: o único preenchido da tela. O secundário é o .botao do painel. */
+.principal {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 24px;
+  background: var(--chama); color: var(--sobre-chama);
+  border: 0; border-radius: 8px;
+  font: 600 16px/24px var(--sans);
+  text-decoration: none; cursor: pointer;
+}
+.principal:disabled { opacity: .5; cursor: default; }
+.principal:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.botao, .principal { width: 100%; }
+@media (min-width: 600px) { .botao, .principal { width: auto; } }
+
+/* Lista de linhas (livros, áreas, passos): traço de 1 px fechando cada linha. */
+.linhas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
+.linhas > li { border-bottom: 1px solid var(--linha); }
+.linha {
+  display: flex; align-items: center; gap: 16px;
+  min-height: 64px; padding: 12px 4px;
+  color: var(--tinta); text-decoration: none;
+}
+a.linha:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; border-radius: 8px; }
+.linha .texto { flex: 1; min-width: 0; }
+.linha .titulo { display: block; font-weight: 600; }
+.linha .detalhe { display: block; color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+.linha img.miniatura { width: 40px; height: 40px; border-radius: 8px; flex: none; }
+.linha .icone { color: var(--tinta-suave); }
+
+/* Início: cartões das partes do app. */
+.partes { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.parte a {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 16px;
+  padding: 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha); border-radius: 8px;
+  color: var(--tinta); text-decoration: none;
+}
+.parte .icone { width: 32px; height: 32px; grid-row: span 2; color: var(--chama-texto); }
+.parte .nome { font: 600 20px/26px var(--display); }
+.parte .descricao { grid-column: 2; color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+.parte .seta { grid-row: 1 / span 2; grid-column: 3; color: var(--tinta-suave); }
+.parte a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.parte[aria-disabled="true"] a { pointer-events: none; }
+.parte[aria-disabled="true"] .icone { color: var(--tinta-suave); }
+.frase { margin: 32px 0 0; color: var(--tinta-suave); text-align: center; font-size: 14px; }
+
+/* Instalação: um passo por tela, barra de ações fixa embaixo (ao alcance do polegar). */
+.progresso-passos { display: flex; gap: 4px; margin: 0 0 24px; padding: 0; list-style: none; }
+.progresso-passos li { flex: 1; height: 4px; border-radius: 2px; background: var(--linha); }
+.progresso-passos li[data-feito] { background: var(--chama); }
+.passo-numero { margin: 0 0 4px; font: 500 13px/16px var(--sans); color: var(--tinta-suave); }
+.passo { padding-bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 24px); }
+.acoes-fixas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: flex; gap: 8px;
+  padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--superficie);
+  border-top: 1px solid var(--linha);
+}
+.acoes-fixas > * { flex: 1; width: auto; }
+.acoes-fixas .botao { flex: 0 0 auto; }
+@media (min-width: 600px) {
+  .acoes-fixas { justify-content: center; }
+  .acoes-fixas > * { flex: 0 0 auto; min-width: 160px; }
+}
+
+/* Escolhas: cada opção é um cartão inteiro clicável (rótulo envolve o campo). */
+.opcoes { display: grid; gap: 8px; margin: 0 0 24px; padding: 0; border: 0; }
+.opcoes legend { padding: 0; margin: 0 0 8px; font: 600 20px/26px var(--display); }
+.opcao {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; align-items: start;
+  padding: 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha); border-radius: 8px;
+  cursor: pointer;
+}
+.opcao:has(input:checked) { border-color: var(--chama-texto); box-shadow: inset 0 0 0 1px var(--chama-texto); }
+.opcao:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
+.opcao:has(input:disabled) { cursor: default; opacity: .6; }
+.opcao input { grid-row: span 2; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--chama-texto); }
+.opcao .titulo { font-weight: 600; }
+.opcao .tamanho { font: 500 13px/24px var(--sans); color: var(--tinta-suave); white-space: nowrap; }
+.opcao .detalhe { grid-column: 2 / span 2; color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+.opcao .etiqueta {
+  display: inline-block; margin-left: 4px; padding: 0 6px;
+  border: 1px solid var(--linha); border-radius: 4px;
+  font: 500 12px/18px var(--sans); color: var(--tinta-suave); vertical-align: 1px;
+}
+
+/* Campos: 48 px, texto 16 px (o celular não dá zoom ao focar). */
+.campo { display: grid; gap: 8px; margin: 0 0 16px; }
+.campo label { font: 500 13px/16px var(--sans); color: var(--tinta-suave); }
+.campo select, .campo input, .busca input {
+  width: 100%; min-height: 48px; padding: 0 12px;
+  background: var(--superficie-elevada); color: var(--tinta);
+  border: 1px solid var(--tinta-suave); border-radius: 8px;
+  font: 400 16px/24px var(--sans);
+}
+.campo select:focus-visible, .campo input:focus-visible, .busca input:focus-visible {
+  outline: 2px solid var(--foco); outline-offset: 2px;
+}
+.busca { display: flex; gap: 8px; margin: 0 0 8px; }
+.busca input { flex: 1; min-width: 0; }
+.busca .botao { width: auto; flex: none; }
+
+.resultados { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.resultados button {
+  display: block; width: 100%; padding: 12px 16px; text-align: left;
+  background: var(--superficie-elevada); color: var(--tinta);
+  border: 1px solid var(--linha); border-radius: 8px;
+  font: 600 16px/24px var(--sans); cursor: pointer;
+}
+.resultados button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.resultados .detalhe { display: block; font-weight: 400; font-size: 14px; line-height: 20px; color: var(--tinta-suave); }
+.escolhidas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.escolhidas li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--linha); border-radius: 8px;
+}
+.escolhidas .nome { flex: 1; font-weight: 600; }
+
+/* Resumo e espaço. */
+.resumo-lista { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.resumo-lista li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.resumo-lista .valor { color: var(--tinta-suave); white-space: nowrap; }
+.medidor { height: 8px; margin: 8px 0; border-radius: 4px; background: var(--linha); overflow: hidden; }
+.medidor span { display: block; height: 100%; background: var(--chama); }
+
+/* Progresso dos downloads. */
+.tarefas { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.tarefa { padding: 16px; border: 1px solid var(--linha); border-radius: 8px; }
+.tarefa .cabeca-tarefa { display: flex; justify-content: space-between; gap: 16px; }
+.tarefa .nome { font-weight: 600; }
+.tarefa .situacao { color: var(--tinta-suave); font: 500 13px/24px var(--sans); white-space: nowrap; }
+.tarefa progress { display: block; width: 100%; height: 8px; margin: 8px 0 0; accent-color: var(--chama); }
+.tarefa progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--linha); }
+.tarefa progress::-webkit-progress-bar { background: var(--linha); }
+.tarefa progress::-webkit-progress-value { background: var(--chama); }
+.tarefa progress::-moz-progress-bar { background: var(--chama); }
+.tarefa .detalhe { margin: 4px 0 0; color: var(--tinta-suave); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.tarefa[data-estado="erro"] { border-color: var(--chama-texto); }
+.tarefa[data-estado="erro"] .situacao, .tarefa[data-estado="erro"] .detalhe { color: var(--chama-texto); }
+.tarefa[data-estado="pronto"] .situacao::before { content: "✓ "; }
+
+.faixa-app {
+  margin: 0 0 24px; padding: 12px 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha); border-left: 4px solid var(--chama); border-radius: 8px;
+}
+.faixa-app p { margin: 0; }
+.faixa-app p + p { margin-top: 8px; }
+
+/* Leitura de um livro: o artigo ocupa a tela toda abaixo do cabeçalho. */
+.pagina-leitura { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.pagina-leitura iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.sugestoes {
+  position: absolute; left: 0; right: 0; top: 100%;
+  max-height: 60dvh; overflow-y: auto;
+  margin: 0; padding: 0; list-style: none;
+  background: var(--superficie); border-bottom: 1px solid var(--linha);
+}
+.sugestoes a { display: block; padding: 12px 16px; color: var(--tinta); text-decoration: none; border-top: 1px solid var(--linha); }
+.sugestoes a:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+.sugestoes .livro { display: block; color: var(--tinta-suave); font-size: 13px; line-height: 16px; }
+
+/* Mapas no app: o cabeçalho do painel vira o cabeçalho do app. */
+.pagina-mapa.app main { padding: 0 16px; }
+.pagina-mapa.app .mapa { height: calc(100dvh - var(--topo) - 140px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .opcao, .parte a, .principal, .botao { transition: border-color 140ms var(--curva), transform 90ms var(--curva); }
+  .principal:active, .botao:active { transform: translateY(1px) scale(.985); }
+}
+@media (forced-colors: active) {
+  .opcao:has(input:checked) { outline: 2px solid Highlight; }
+  .progresso-passos li[data-feito], .medidor span { background: Highlight; }
+}
+.nota.antes-da-lista { margin: 0 0 8px; }
+.opcao.separada { margin-top: 8px; }
+#ram { margin: 0 0 4px; }
+.espaco-flex { flex: 1; }
+.titulo-secao { margin: 32px 0 8px; font: 600 20px/26px var(--display); }
+.app-topo { position: sticky; }
+.pagina-leitura .app-topo { position: relative; }
+.busca-topo { flex: 1; min-width: 0; margin: 0; }
+.busca-topo input {
+  width: 100%; min-height: 44px; padding: 0 12px;
+  background: var(--superficie-elevada); color: var(--tinta);
+  border: 1px solid var(--tinta-suave); border-radius: 8px;
+  font: 400 16px/24px var(--sans);
+}
+.busca-topo input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.sugestoes .nota { margin: 0; padding: 12px 16px; }

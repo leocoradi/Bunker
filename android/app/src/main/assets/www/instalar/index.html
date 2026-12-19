@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conteúdo do Lampião</title>
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/comum.js" defer></script>
+<script src="/instalar/instalar.js" defer></script>
+</head>
+<body class="app">
+<header class="app-topo">
+  <a id="voltar-inicio" class="voltar" href="/" aria-label="Voltar ao início" hidden>
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <span class="logo">
+    <picture>
+      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="/lampiao-horizontal-cor.svg" alt="Lampião" width="92" height="32">
+    </picture>
+  </span>
+</header>
+
+<main class="conteudo">
+  <ol id="trilha" class="progresso-passos" aria-hidden="true"></ol>
+
+  <!-- 1. Boas-vindas e onde guardar -->
+  <section class="passo" data-passo="inicio" aria-labelledby="t-inicio">
+    <p class="passo-numero">Passo 1 de 5</p>
+    <h2 id="t-inicio">Lampião no celular</h2>
+    <p class="lead">Wikipédia, mapas e uma IA que funcionam sem internet. Escolha o que guardar neste celular. Dá para mudar depois, na tela Conteúdo.</p>
+    <fieldset class="opcoes" id="armazenamento">
+      <legend>Onde guardar</legend>
+    </fieldset>
+    <div class="faixa-app">
+      <p>Os downloads somam alguns GB. Use Wi-Fi e deixe o celular carregando: o download continua com a tela apagada.</p>
+    </div>
+  </section>
+
+  <!-- 2. Biblioteca -->
+  <section class="passo" data-passo="biblioteca" aria-labelledby="t-biblioteca" hidden>
+    <p class="passo-numero">Passo 2 de 5</p>
+    <h2 id="t-biblioteca">Biblioteca</h2>
+    <p class="lead">Livros de consulta que abrem sem internet, com busca pelo título.</p>
+    <p id="catalogo-estado" class="nota" role="status">Conferindo o tamanho de cada livro.</p>
+    <fieldset class="opcoes" id="wikipedia">
+      <legend>Wikipédia</legend>
+    </fieldset>
+    <fieldset class="opcoes" id="extras">
+      <legend>Outros livros</legend>
+    </fieldset>
+  </section>
+
+  <!-- 3. Mapas -->
+  <section class="passo" data-passo="mapas" aria-labelledby="t-mapas" hidden>
+    <p class="passo-numero">Passo 3 de 5</p>
+    <h2 id="t-mapas">Mapas</h2>
+    <p class="lead">O país com rodovias e cidades, o estado com estradas e bairros, e as cidades com todas as ruas, farmácias e hospitais.</p>
+    <fieldset class="opcoes" id="quer-mapas">
+      <legend class="so-leitor">Baixar mapas</legend>
+      <label class="opcao"><input type="radio" name="quer-mapas" value="sim" checked>
+        <span class="titulo">Baixar mapas</span><span class="tamanho"></span>
+        <span class="detalhe">Recortes tirados do mapa-múndi do OpenStreetMap.</span></label>
+      <label class="opcao"><input type="radio" name="quer-mapas" value="nao">
+        <span class="titulo">Sem mapas</span><span class="tamanho"></span>
+        <span class="detalhe">Dá para baixar depois.</span></label>
+    </fieldset>
+    <div id="escolha-mapas">
+      <div class="campo">
+        <label for="pais">País</label>
+        <select id="pais"></select>
+      </div>
+      <div class="campo">
+        <label for="regiao">Estado ou região</label>
+        <select id="regiao"></select>
+      </div>
+      <h3>Cidades</h3>
+      <p class="nota antes-da-lista">Ruas, farmácias, hospitais e lojas de material de construção. Até 6 cidades.</p>
+      <ul id="cidades" class="escolhidas"></ul>
+      <form id="busca-cidade" class="busca" role="search">
+        <label for="cidade" class="so-leitor">Nome da cidade</label>
+        <input id="cidade" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nome da cidade" minlength="2" maxlength="100">
+        <button type="submit" class="botao">Procurar</button>
+      </form>
+      <p id="cidade-estado" class="nota" role="status"></p>
+      <ul id="resultados" class="resultados"></ul>
+      <label class="opcao separada"><input type="checkbox" id="locais" checked>
+        <span class="titulo">Marcar farmácias, hospitais e material de construção</span><span class="tamanho"></span>
+        <span class="detalhe">Com endereço, telefone e horário, quando o OpenStreetMap tiver.</span></label>
+      <p class="nota">Busca de cidades: Nominatim, dados © colaboradores do OpenStreetMap.</p>
+    </div>
+  </section>
+
+  <!-- 4. IA -->
+  <section class="passo" data-passo="ia" aria-labelledby="t-ia" hidden>
+    <p class="passo-numero">Passo 4 de 5</p>
+    <h2 id="t-ia">IA</h2>
+    <p class="lead">A IA responde perguntas usando os artigos da biblioteca e mostra de onde tirou cada resposta.</p>
+    <fieldset class="opcoes" id="tipo-ia">
+      <legend class="so-leitor">Tipo de IA</legend>
+      <label class="opcao"><input type="radio" name="ia" value="celular">
+        <span class="titulo">IA no celular</span><span class="tamanho"></span>
+        <span class="detalhe">Funciona sem internet. Gasta bateria e responde mais devagar que uma IA na nuvem.</span></label>
+      <label class="opcao"><input type="radio" name="ia" value="fora">
+        <span class="titulo">IA de fora, por MCP</span><span class="tamanho">0 GB</span>
+        <span class="detalhe">Quando houver internet, uma IA como o Claude consulta a biblioteca e os mapas deste celular. Sem internet, não responde.</span></label>
+      <label class="opcao"><input type="radio" name="ia" value="nenhuma">
+        <span class="titulo">Sem IA</span><span class="tamanho">0 GB</span>
+        <span class="detalhe">Só biblioteca e mapas.</span></label>
+    </fieldset>
+    <fieldset class="opcoes" id="modelos" hidden>
+      <legend>Tamanho da IA</legend>
+      <p id="ram" class="nota"></p>
+    </fieldset>
+  </section>
+
+  <!-- 5. Resumo -->
+  <section class="passo" data-passo="resumo" aria-labelledby="t-resumo" hidden>
+    <p class="passo-numero">Passo 5 de 5</p>
+    <h2 id="t-resumo">Conferir e baixar</h2>
+    <ul id="resumo" class="resumo-lista"></ul>
+    <div id="espaco"></div>
+    <div id="apagar" class="faixa-app" hidden></div>
+    <p id="erro-comecar" class="erro" role="alert" hidden></p>
+  </section>
+
+  <!-- Downloads -->
+  <section class="passo" data-passo="baixando" aria-labelledby="t-baixando" hidden>
+    <h2 id="t-baixando">Baixando</h2>
+    <p id="baixando-resumo" class="lead" role="status"></p>
+    <ul id="tarefas" class="tarefas"></ul>
+  </section>
+</main>
+
+<nav class="acoes-fixas" aria-label="Passos">
+  <button type="button" id="anterior" class="botao">Voltar</button>
+  <button type="button" id="seguinte" class="principal">Continuar</button>
+</nav>
+</body>
+</html>
