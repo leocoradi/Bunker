@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -55,6 +57,13 @@ class Principal : Activity() {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, false)
         }
         web.webViewClient = Cliente()
+        // Erros de JavaScript das telas vão para o logcat (adb logcat -s Lampiao), para achar defeito sem depurador.
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                android.util.Log.i("Lampiao", "tela: ${m.messageLevel()} ${m.message()} (${m.sourceId()}:${m.lineNumber()})")
+                return true
+            }
+        }
 
         // Canal das ações (começar downloads, parar...). Só a origem do app recebe o objeto; os livros, não.
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -91,7 +100,8 @@ class Principal : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { voltar() }
         }
 
-        if (salvo != null) web.restoreState(salvo) else web.loadUrl(Servidor.INICIO)
+        // Recriada antes de a página carregar, o estado salvo vem vazio: aí começa do início.
+        if (salvo == null || web.restoreState(salvo) == null) web.loadUrl(Servidor.INICIO)
     }
 
     private fun voltar() {
