@@ -18,6 +18,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: KVM para o emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -88,6 +93,28 @@ jobs:
         env:
           LAMPIAO_CHAVE_SENHA: ${{ secrets.LAMPIAO_CHAVE_SENHA }}
         run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Conferir o APK
+        working-directory: android/app/build/outputs/apk/release
+        run: |
+          apk=$(ls *.apk)
+          unzip -l "$apk" > conteudo.txt
+          for f in lib/arm64-v8a/liblampiao_ia.so lib/x86_64/liblampiao_ia.so lib/arm64-v8a/libllama.so \
+                   assets/www/index.html assets/www/instalar/regioes.json assets/www/ia/index.html assets/www/ia/fora.html \
+                   assets/www/mapas/arquivos/lib/maplibre-gl.mjs assets/www/painel.css assets/www/fontes/inter-latin.woff2; do
+            grep -q " $f$" conteudo.txt || { echo "falta no APK: $f"; exit 1; }
+          done
+          grep -E 'lib/arm64-v8a/libggml' conteudo.txt
+          ls -la "$apk"
+
+      - name: Abrir no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash android/teste/abrir-no-emulador.sh android/app/build/outputs/apk/release
 
       - uses: actions/upload-artifact@v4
         with:
