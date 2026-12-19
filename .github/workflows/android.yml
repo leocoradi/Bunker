@@ -31,7 +31,16 @@ jobs:
           cache: false
       - uses: gradle/actions/setup-gradle@v4
 
+      # Gerar os dados leva uns 20 minutos (o go-pmtiles convert do mapa de teste); só se repete quando os scripts mudam.
+      - name: Cache dos dados dos testes
+        id: cache-dados
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/dados
+          key: dados-teste-${{ hashFiles('android/nucleo/teste/*.py') }}-2edf7209-pmtiles1.31.2
+
       - name: Dados dos testes (ZIMs do openzim e mapa gerado)
+        if: steps.cache-dados.outputs.cache-hit != 'true'
         env:
           SUITE: 2edf72096208e60c82b6ebbe313baa552cc6af52
         run: |
@@ -43,8 +52,20 @@ jobs:
           for f in /tmp/suite/data/nons/*.zim; do n=$(basename "$f"); [[ $n == invalid.* ]] && cp "$f" "$d/$n" || cp "$f" "$d/nons-$n"; done
           for f in /tmp/suite/data/withns/*.zim; do n=$(basename "$f"); [[ $n == invalid.* ]] || cp "$f" "$d/withns-$n"; done
           python3 -I android/nucleo/teste/preparar-dados.py "$d"
-          python3 -I android/nucleo/teste/preparar-mapa.py "$d" "$(go env GOPATH)/bin/go-pmtiles"
-          echo "LAMPIAO_TESTE_DADOS=$d" >> "$GITHUB_ENV"
+          python3 -I android/nucleo/teste/preparar-mapa.py "$d" "$(go env GOPATH)/bin/go-pmtiles" 2>&1 | tail -n 20
+
+      # Salvo logo aqui, para valer mesmo se a compilação falhar depois.
+      - name: Guardar os dados dos testes
+        if: steps.cache-dados.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/dados
+          key: ${{ steps.cache-dados.outputs.cache-primary-key }}
+
+      - name: Ambiente dos testes
+        run: |
+          go install github.com/protomaps/go-pmtiles@v1.31.2
+          echo "LAMPIAO_TESTE_DADOS=$RUNNER_TEMP/dados" >> "$GITHUB_ENV"
           echo "PMTILES=$(go env GOPATH)/bin/go-pmtiles" >> "$GITHUB_ENV"
 
       - name: Testes do núcleo
