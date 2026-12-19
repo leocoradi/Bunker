@@ -18,6 +18,7 @@ Registro das decisões de projeto, a partir de 27/10/2026. O detalhamento técni
 | Mapas | Recortes da build do Protomaps, um por área (país até o zoom 10, estado até o 13, cidade até o 15), escolhidos em `/etc/lampiao/mapas.conf`, com seletor de área na página `/mapas/`. Bibliotecas, fontes e ícones servidos pelo próprio Lampião, em versões fixas. Decidido em 30/11/2026. Detalhes na [arquitetura](historico.md#mapas). |
 | Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
 | Apps fora do painel (5eTools, Mango) | Atrás do mesmo Caddy, cada um com nome `.local` próprio, serviço systemd e Cockpit (só local) para ligar e desligar. Securo removido. Decidido em 10/12/2026. Detalhes na [arquitetura](historico.md#apps-com-nome-próprio-e-painel-de-serviços-10122026). |
+| App para celular | APK Android próprio que funciona sem o PC (biblioteca, mapas e IA no aparelho), com instalação guiada na primeira abertura. O painel web do PC continua como está. Escolhido em 19/12/2026 no lugar de um PWA, porque o app precisa guardar dezenas de GB e baixar com a tela apagada. Detalhes na [arquitetura](arquitetura.md#app-para-celular). |
 
 ## Pendências
 
