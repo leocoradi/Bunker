@@ -21,7 +21,8 @@ done
 
 adb exec-out screencap -p > tela.png
 echo "TELA-INICIO"; base64 -w0 tela.png; echo; echo "TELA-FIM"
-adb logcat -d -s Lampiao:* AndroidRuntime:E chromium:E | tail -n 50
+adb logcat -d > logcat.txt
+grep -iE "lampiao|AndroidRuntime|DEBUG|libc|ActivityManager|ActivityTaskManager|chromium|cr_" logcat.txt | tail -n 200 || true
 
 if grep -q "Process: $PACOTE" < <(adb logcat -d); then
 	echo "o app caiu" >&2
