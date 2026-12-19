@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitura · Lampião</title>
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/comum.js" defer></script>
+<script src="/biblioteca/ler.js" defer></script>
+</head>
+<body class="app pagina-leitura">
+<header class="app-topo">
+  <a class="voltar" href="/biblioteca/" aria-label="Voltar à biblioteca">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <h1 id="titulo">Biblioteca</h1>
+  <form id="busca" class="busca-topo" role="search" hidden>
+    <label for="texto" class="so-leitor">Título do artigo</label>
+    <input id="texto" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar neste livro" maxlength="200">
+  </form>
+  <button type="button" id="abrir-busca" class="icone-botao" aria-label="Buscar neste livro" aria-expanded="false" aria-controls="busca">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#busca"></use></svg>
+  </button>
+  <ul id="sugestoes" class="sugestoes" hidden></ul>
+</header>
+<iframe id="artigo" title="Artigo"></iframe>
+</body>
+</html>

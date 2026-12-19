@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens da marca (docs/marca/tokens.json). -->
+<resources>
+    <color name="noite">#1B2230</color>
+    <color name="papel">#F4EFE6</color>
+    <color name="chama">#F2A83B</color>
+    <color name="superficie">#F4EFE6</color>
+</resources>

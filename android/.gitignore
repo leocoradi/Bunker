@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# Baixados por baixar-web.sh (MapLibre, pmtiles, fontes e ícones do mapa): conferidos por hash, não versionados.
+app/src/main/assets/www/mapas/arquivos/
+app/src/main/assets/www/fontes/
+app/src/main/assets/www/painel.css
+app/src/main/assets/www/mapas/mapas.js
+app/src/main/assets/www/lampiao-horizontal-cor*.svg
