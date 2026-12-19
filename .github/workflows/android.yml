@@ -120,8 +120,10 @@ jobs:
         with:
           name: lampiao-apk
           path: apk
-      - name: KVM para o emulador
+      - name: Espaço e KVM para o emulador
         run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
+          df -h /
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -132,5 +134,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          disk-size: 3000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: bash android/teste/abrir-no-emulador.sh apk
 
