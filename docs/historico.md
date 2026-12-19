@@ -186,6 +186,17 @@ Pedido do usuário: instalar o mesmo Lampião em outro computador seguindo um pa
 - A verificação automática roda o instalador numa raiz de teste com a configuração de exemplo e faz o `caddy adapt` nos Caddyfiles já preenchidos.
 - Licença: o usuário escolheu deixar o repositório sem licença por enquanto (17/12/2026).
 
+### App para celular (19/12/2026)
+
+Pedido do usuário: uma versão mobile first, com tela de instalação que deixe escolher o que baixar de cada coisa, país, região e cidade do mapa, e IA local ou MCP. Na conversa ficou claro que é um app para quem quer usar o Lampião no celular ou tablet sem o PC; o painel web do PC continua como está.
+
+- APK em vez de PWA: o conteúdo passa de dezenas de GB, os downloads precisam continuar com a tela apagada e a IA precisa de código nativo. O usuário escolheu o APK.
+- Leitor de ZIM e recorte de PMTiles escritos em Kotlin no próprio app: a libkiwix e o java-libkiwix são GPL-3 e o repositório não tem licença; o `go-pmtiles` não roda no Android. Os dois são testados contra as ferramentas oficiais no Actions.
+- Telas em HTML no WebView, servidas por dentro do app: reaproveitam o estilo e a página de mapas do painel e seguem a marca, sem framework.
+- "MCP" no celular: uma IA de fora (como o Claude) consulta os livros e os mapas do celular quando há rede, confirmado pelo usuário. Como o Claude Desktop e o Claude Code alcançam o celular só pela rede local, o app abre um servidor MCP por HTTP na Wi-Fi, com código de acesso.
+- IA no celular: Qwen3.5 (0,8B, 2B ou 4B, Q4_K_M) com o llama.cpp na mesma versão do PC. A instalação recomenda pelo tamanho da memória, sem passar do modelo equilibrado.
+- O APK é compilado no GitHub Actions porque o ambiente de desenvolvimento não alcança o SDK do Android.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.

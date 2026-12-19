@@ -22,6 +22,7 @@ Os comandos estão no formato do shell **fish**, o padrão do CachyOS. No bash f
 9. [Levar o Lampião para outro computador](#9-levar-o-lampião-para-outro-computador)
 10. [Personalizar](#10-personalizar)
 11. [Desinstalar](#11-desinstalar)
+12. [App para celular](#12-app-para-celular)
 
 ## 1. O que é
 
@@ -432,6 +433,40 @@ sudo systemctl daemon-reload
 ```
 
 O `/etc/caddy/Caddyfile` fica com a versão do Lampião; o pacote do Caddy traz o exemplo original. Os dados em `BASE` e o modelo em `~/.cache/qwen4` ficam até você apagar.
+
+## 12. App para celular
+
+O app Lampião para Android leva a biblioteca, os mapas e a IA para o celular ou tablet e funciona sem o PC. Precisa de Android 8 ou mais novo e de internet só para os downloads.
+
+### 12.1 Instalar
+
+1. Baixe o APK: na página do repositório, Actions, execução mais recente do workflow **android**, artefato `lampiao-apk` (vem num .zip; o APK está dentro).
+2. Abra o arquivo no celular e permita instalar apps dessa origem quando o Android pedir.
+
+### 12.2 Primeira abertura
+
+Uma instalação guiada pergunta, em cinco passos:
+
+| Passo | O que escolher |
+|---|---|
+| Onde guardar | Memória do celular ou cartão de memória, com o espaço livre de cada um |
+| Biblioteca | Uma Wikipédia em português (completa sem imagens, completa com imagens ou só os artigos principais) e os extras: Wikipédia médica, Wikilivros, iFixit. Cada um mostra o tamanho atual no Kiwix |
+| Mapas | País, região (estado) e até seis cidades em detalhe de rua, e se quer farmácias, hospitais e lojas de material de construção dessas cidades |
+| IA | No celular (modelo leve, equilibrado ou melhor, com a memória recomendada), de fora (outra IA consulta o celular pela rede) ou nenhuma |
+| Resumo | Quanto vai ocupar, quanto há livre e o que será apagado |
+
+Os downloads seguem com a tela apagada, com o andamento na notificação. Dá para parar e continuar depois: o que já baixou fica guardado e cada arquivo é conferido pelo SHA-256 antes de valer. Para mudar as escolhas, abra a instalação de novo pela tela inicial; o que sair da lista é apagado.
+
+### 12.3 Uso
+
+- **Biblioteca**: busca pelo título em todos os livros e leitura dentro do app. Links para fora abrem no navegador.
+- **Mapas**: a mesma página de mapas do PC, com as áreas baixadas e os locais úteis.
+- **Perguntar à IA** (IA no celular): procura na biblioteca artigos com o assunto da pergunta, responde com base neles e mostra as fontes.
+- **IA de fora**: liga um servidor MCP na rede Wi-Fi para uma IA de outro aparelho (como o Claude Code ou o Claude Desktop num computador) consultar a biblioteca e os locais do mapa. A tela mostra o endereço, o código de acesso e o comando para configurar. Fica ligado enquanto o app estiver aberto. O tráfego na rede local não é criptografado: use só em redes de confiança e troque o código se ele vazar.
+
+### 12.4 Atualizar e desinstalar
+
+Uma versão nova instala por cima só se tiver a mesma assinatura (ver [android/README.md](../android/README.md#assinatura)). Desinstalar o app apaga todo o conteúdo baixado.
 
 ## Para ir além
 
