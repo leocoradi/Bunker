@@ -68,10 +68,13 @@ class Principal : Activity() {
 
         // Tela de ponta a ponta (obrigatória no Android 15+): o conteúdo desvia das barras e do teclado.
         web.setOnApplyWindowInsetsListener { v, insets ->
-            val tipos = WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout()
-            val m = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) insets.getInsets(tipos) else null
-            if (m != null) v.setPadding(m.left, m.top, m.right, m.bottom)
-            else @Suppress("DEPRECATION") v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val m = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
+                v.setPadding(m.left, m.top, m.right, m.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
             insets
         }
         setContentView(web)
