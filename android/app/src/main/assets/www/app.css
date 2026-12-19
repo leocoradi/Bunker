@@ -262,3 +262,33 @@ a.linha:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; bo
 }
 .busca-topo input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .sugestoes .nota { margin: 0; padding: 12px 16px; }
+
+/* Conversa com a IA */
+.conversa { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+.app-topo .botao { width: auto; }
+.mensagens { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mensagem { max-width: 88%; padding: 12px 16px; border-radius: 16px; }
+.mensagem .texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mensagem.usuario { justify-self: end; background: var(--chama); color: #1B2230; border-bottom-right-radius: 4px; }
+.mensagem.ia { justify-self: start; background: var(--superficie-elevada); border: 1px solid var(--linha); border-bottom-left-radius: 4px; }
+.mensagem[aria-busy="true"] .texto:only-child, .mensagem[aria-busy="true"] .texto { color: var(--tinta-suave); }
+.fontes { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--linha); }
+.fontes .rotulo { margin: 0 0 4px; }
+.fontes ul { margin: 0; padding: 0 0 0 18px; }
+.fontes a { color: var(--chama-texto); }
+.caixa-pergunta { flex-wrap: wrap; align-items: flex-end; }
+.caixa-pergunta textarea {
+  flex: 1 1 60%; min-width: 0; min-height: 48px; max-height: 160px; padding: 12px;
+  background: var(--superficie-elevada); color: var(--tinta);
+  border: 1px solid var(--tinta-suave); border-radius: 8px; resize: none;
+  font: 400 16px/24px var(--sans);
+}
+.caixa-pergunta textarea:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.caixa-pergunta .principal, .caixa-pergunta .botao { flex: 0 0 auto; width: auto; }
+.caixa-pergunta .consultar { flex: 1 0 100%; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--tinta-suave); }
+.caixa-pergunta .consultar input { width: 20px; height: 20px; accent-color: var(--chama-texto); }
+.codigo {
+  margin: 0; padding: 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--superficie-elevada); border: 1px solid var(--linha); border-radius: 8px;
+  font: 400 13px/20px ui-monospace, monospace; user-select: all;
+}

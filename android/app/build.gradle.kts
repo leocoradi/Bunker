@@ -14,6 +14,17 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // IA no celular (llama.cpp): só ARM de 64 bits, que é quase todo celular de 2017 em diante.
+        ndk { abiFilters += "arm64-v8a" }
+    }
+
+    externalNativeBuild {
+        cmake { path = file("src/main/cpp/CMakeLists.txt") }
+    }
+
+    packaging {
+        // O llama.cpp carrega as variantes da CPU de uma pasta: as bibliotecas precisam sair do APK na instalação.
+        jniLibs.useLegacyPackaging = true
     }
 
     // Chave do projeto (CI, segredo LAMPIAO_CHAVE). Sem ela, a de depuração: instala, mas não atualiza por cima.

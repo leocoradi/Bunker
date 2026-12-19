@@ -38,6 +38,7 @@ object Lampiao {
     }
 
     private val config get() = File(app.filesDir, "estado").apply { mkdirs() }
+    fun pastaEstado(): File = config
 
     var volumeEscolhido: Int
         get() = File(config, "armazenamento").takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: 0
@@ -98,6 +99,15 @@ object Lampiao {
         return synchronized(abertos) {
             abertos[id]?.zim ?: Zim(f).also { abertos[id] = Aberto(it, f.lastModified()) }
         }
+    }
+
+    /** Todos os livros baixados (id → Zim), na ordem do catálogo: a Wikipédia médica antes da geral. */
+    fun livrosAbertos(): Map<String, Zim> {
+        val ordem = listOf("wikipedia_pt_medicine") + Kiwix.CATALOGO.map { it.id }
+        return arquivosZim().map { it.name.removeSuffix(".zim") }
+            .sortedBy { id -> ordem.indexOfFirst { id.startsWith(it + "_") }.let { if (it < 0) Int.MAX_VALUE else it } }
+            .mapNotNull { id -> runCatching { zim(id) }.getOrNull()?.let { id to it } }
+            .toMap(LinkedHashMap())
     }
 
     /** Fecha os livros abertos (antes de apagar ou trocar arquivos). */

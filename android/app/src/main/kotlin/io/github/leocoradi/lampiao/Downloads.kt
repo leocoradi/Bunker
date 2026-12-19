@@ -66,6 +66,8 @@ class Downloads : Service() {
             val escolhas = Escolhas.ler(bruto, Lampiao.regioes)
             val base = Lampiao.base()
             Lampiao.fecharLivros()
+            IALocal.parar.set(true)
+            IALocal.fechar()
             val inst = Instalador(base, Lampiao.regioes, ::mudou)
             atual = inst
             fim = inst.rodar(escolhas)
