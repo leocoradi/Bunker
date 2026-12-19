@@ -22,6 +22,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import lampiao.nucleo.Escolhas
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
 
@@ -103,6 +104,7 @@ class Principal : Activity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) IAFora.desligar()
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
@@ -134,6 +136,16 @@ class Principal : Activity() {
                 val r: Any = when (pedido.optString("acao")) {
                     "comecar" -> comecar(pedido)
                     "parar" -> { Downloads.parar(); true }
+                    "perguntar" -> {
+                        if (Downloads.rodando) throw IllegalStateException("Espere os downloads terminarem para usar a IA.")
+                        IALocal.perguntar(this, pedido.optJSONArray("mensagens") ?: JSONArray(), pedido.optBoolean("consultar", true)) { p ->
+                            responder(JSONObject().put("parcial", p))
+                        }
+                    }
+                    "parar-ia" -> { IALocal.parar.set(true); true }
+                    "fora-ligar" -> { IAFora.ligar(); IAFora.estado() }
+                    "fora-desligar" -> { IAFora.desligar(); IAFora.estado() }
+                    "fora-trocar-codigo" -> { IAFora.trocarCodigo(); IAFora.estado() }
                     else -> throw IllegalArgumentException("Ação desconhecida.")
                 }
                 responder(JSONObject().put("resposta", r))

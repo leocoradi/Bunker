@@ -138,6 +138,7 @@ class Servidor(private val assets: AssetManager) {
 
     private fun api(nome: String, url: Uri): WebResourceResponse = when (nome) {
         "estado" -> json(200, Lampiao.estado())
+        "fora" -> json(200, IAFora.estado())
         "catalogo" -> json(200, catalogo())
         "cidades" -> cidades(url.getQueryParameter("q").orEmpty(), url.getQueryParameter("pais").orEmpty())
         "livros" -> json(200, JSONObject().put("livros", Lampiao.livros()))

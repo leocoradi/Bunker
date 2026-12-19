@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IA de fora · Lampião</title>
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/comum.js" defer></script>
+<script src="/ia/fora.js" defer></script>
+</head>
+<body class="app">
+<header class="app-topo">
+  <a class="voltar" href="/" aria-label="Voltar ao início">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <h1>IA de fora</h1>
+</header>
+
+<main class="conteudo">
+  <p class="lead">Uma IA de outro aparelho na mesma rede Wi-Fi (por exemplo, o Claude num computador) consulta os livros e os locais do mapa deste celular. Ela só lê; não muda nada aqui.</p>
+
+  <label class="opcao">
+    <input id="ligado" type="checkbox" role="switch">
+    <span class="titulo">Deixar a IA de fora consultar</span>
+    <span class="detalhe" id="situacao">Desligado.</span>
+  </label>
+
+  <section id="dados" hidden>
+    <h2 class="titulo-secao">Endereço e código</h2>
+    <ul class="resumo-lista">
+      <li><span>Endereço</span><span class="valor" id="endereco"></span></li>
+      <li><span>Código de acesso</span><span class="valor" id="codigo"></span></li>
+    </ul>
+    <p class="nota antes-da-lista">Quem tiver o código e estiver na mesma rede consegue ler a biblioteca. Use só em redes de confiança e troque o código se ele vazar.</p>
+    <button id="trocar" class="botao" type="button">Trocar o código</button>
+
+    <h2 class="titulo-secao">Claude Code</h2>
+    <p class="nota antes-da-lista">No computador, rode:</p>
+    <pre class="codigo" id="cmd-code"></pre>
+
+    <h2 class="titulo-secao">Claude Desktop</h2>
+    <p class="nota antes-da-lista">Em Configurações, Desenvolvedor, Editar configuração, junte em <code>mcpServers</code> (precisa do Node.js no computador):</p>
+    <pre class="codigo" id="cmd-desktop"></pre>
+  </section>
+  <p id="erro" class="erro" role="alert" hidden></p>
+</main>
+</body>
+</html>
