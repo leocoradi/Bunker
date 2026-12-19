@@ -29,6 +29,8 @@ echo "TELA-INICIO"; base64 -w0 tela.png; echo; echo "TELA-FIM"
 kill "$leitor" || true
 echo "--- logcat do app e de quedas ---"
 grep -E " ${pid:-sem-pid} .* (Lampiao|chromium|AndroidRuntime|DEBUG)|FATAL|F DEBUG" logcat.txt | head -n 300 || true
+echo "--- fim do processo e do WebView ---"
+grep -iE "lampiao.*(died|kill|anr|crash|finish|remov|low ?mem)|(died|kill|anr|crash|finish|lowmemory|lmkd).*lampiao|sandboxed_process|render(er)? process|cr_AwBrowserTerm|cr_.*crash|lowmemorykiller|lmkd" logcat.txt | head -n 80 || true
 echo "--- textos na tela ---"
 grep -oE 'text="[^"]+"' < <(adb shell cat /sdcard/tela.xml) | head -n 60 || true
 

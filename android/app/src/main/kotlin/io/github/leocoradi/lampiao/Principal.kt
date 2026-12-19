@@ -10,8 +10,10 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.ConsoleMessage
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -113,17 +115,26 @@ class Principal : Activity() {
 
     override fun onSaveInstanceState(estado: Bundle) {
         super.onSaveInstanceState(estado)
-        if (::web.isInitialized) web.saveState(estado)
+        if (::web.isInitialized) runCatching { web.saveState(estado) }
     }
 
     override fun onDestroy() {
         if (isFinishing) IAFora.desligar()
-        if (::web.isInitialized) web.destroy()
+        if (::web.isInitialized) runCatching { web.destroy() }
         super.onDestroy()
     }
 
     private inner class Cliente : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, pedido: WebResourceRequest): WebResourceResponse = servidor.responder(pedido)
+
+        /** O processo que desenha a página caiu (falta de memória, por exemplo): sem isto, o Android fecha o app junto. */
+        override fun onRenderProcessGone(view: WebView, detalhe: RenderProcessGoneDetail): Boolean {
+            android.util.Log.w("Lampiao", "WebView caiu (travou: ${detalhe.didCrash()}); recriando a tela")
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.destroy()
+            recreate()
+            return true
+        }
 
         /** Links para fora (fonte de um livro, site de um mapa) abrem no navegador, nunca dentro do app. */
         override fun shouldOverrideUrlLoading(view: WebView, pedido: WebResourceRequest): Boolean {
