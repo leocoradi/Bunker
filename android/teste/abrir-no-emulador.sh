@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Teste de fumaça do APK no emulador (Actions): instala, abre, espera a primeira tela da instalação aparecer
-# e confere que o app não caiu. A captura de tela vai para o log em base64 (entre as marcas TELA-INICIO/FIM).
+# Teste do APK no emulador (Actions): instala, abre e anda pelos três primeiros passos da instalação
+# (início, biblioteca com o catálogo do Kiwix, mapas), sem começar downloads. Confere que o app não caiu.
+# As capturas de tela vão para o log em base64, entre as marcas TELA-INICIO <nome> e TELA-FIM.
 # Uso: bash abrir-no-emulador.sh PASTA_DO_APK
 set -euo pipefail
 
@@ -10,34 +11,63 @@ adb install -r "$apk"
 adb logcat -c
 adb logcat -v threadtime > logcat.txt &
 leitor=$!
+
+tela() { adb shell uiautomator dump /sdcard/tela.xml >/dev/null 2>&1 && adb shell cat /sdcard/tela.xml; }
+
+# esperar TEXTO [SEGUNDOS]: espera um elemento cujo texto contém TEXTO.
+esperar() {
+	local fim=$((SECONDS + ${2:-60}))
+	while ((SECONDS < fim)); do
+		if grep -qF "$1" < <(tela || true); then return 0; fi
+		sleep 2
+	done
+	echo "não apareceu na tela: $1" >&2
+	return 1
+}
+
+# tocar TEXTO: toca no centro do elemento com esse texto exato.
+tocar() {
+	local caixa
+	caixa=$(grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" < <(tela) | head -n 1 | grep -oE '[0-9]+' | tail -n 4 | tr '\n' ' ')
+	[[ -n $caixa ]] || { echo "não achei para tocar: $1" >&2; return 1; }
+	read -r x1 y1 x2 y2 <<< "$caixa"
+	adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+
+foto() {
+	adb exec-out screencap -p > "$1.png"
+	echo "TELA-INICIO $1"; base64 -w0 "$1.png"; echo; echo "TELA-FIM"
+}
+
+relatorio() {
+	kill "$leitor" 2>/dev/null || true
+	echo "--- logcat do app e de quedas ---"
+	grep -E " ${pid:-sem-pid} .* (Lampiao|chromium|AndroidRuntime|DEBUG)|FATAL|F DEBUG" logcat.txt | head -n 300 || true
+	echo "--- fim do processo e do WebView ---"
+	grep -iE "lampiao.*(died|kill|anr|crash|remov|low ?mem)|(died|kill|anr|crash|lowmemory).*lampiao|render(er)? process|cr_.*crash|lowmemorykiller" logcat.txt | head -n 80 || true
+	echo "--- textos na tela ---"
+	grep -oE 'text="[^"]+"' < <(tela || true) | head -n 60 || true
+}
+trap relatorio EXIT
+
 adb shell am start -W -n "$PACOTE/.Principal"
 sleep 3
 pid=$(adb shell pidof "$PACOTE" || true)
 echo "pid do app: ${pid:-nenhum}"
 
-achou=0
-for _ in $(seq 1 30); do
-	sleep 2
-	if adb shell uiautomator dump /sdcard/tela.xml >/dev/null 2>&1 && grep -q 'Lampião no celular' < <(adb shell cat /sdcard/tela.xml); then
-		achou=1
-		break
-	fi
-done
+esperar "Lampião no celular" 90
+foto inicio
+tocar "Continuar"
+esperar "Passo 2 de 5"
+esperar " GB" 90 # tamanhos vindos do catálogo do Kiwix (precisa de internet no emulador)
+foto biblioteca
+tocar "Continuar"
+esperar "Passo 3 de 5"
+foto mapas
 
-adb exec-out screencap -p > tela.png
-echo "TELA-INICIO"; base64 -w0 tela.png; echo; echo "TELA-FIM"
-kill "$leitor" || true
-echo "--- logcat do app e de quedas ---"
-grep -E " ${pid:-sem-pid} .* (Lampiao|chromium|AndroidRuntime|DEBUG)|FATAL|F DEBUG" logcat.txt | head -n 300 || true
-echo "--- fim do processo e do WebView ---"
-grep -iE "lampiao.*(died|kill|anr|crash|finish|remov|low ?mem)|(died|kill|anr|crash|finish|lowmemory|lmkd).*lampiao|sandboxed_process|render(er)? process|cr_AwBrowserTerm|cr_.*crash|lowmemorykiller|lmkd" logcat.txt | head -n 80 || true
-echo "--- textos na tela ---"
-grep -oE 'text="[^"]+"' < <(adb shell cat /sdcard/tela.xml) | head -n 60 || true
-
-if grep -q "Process: $PACOTE" < <(adb logcat -d); then
+if grep -q "Process: $PACOTE" logcat.txt; then
 	echo "o app caiu" >&2
 	exit 1
 fi
 adb shell pidof "$PACOTE" >/dev/null || { echo "o app não está rodando" >&2; exit 1; }
-((achou)) || { echo "a primeira tela da instalação não apareceu" >&2; exit 1; }
-echo "ok: a instalação abriu"
+echo "ok: a instalação abriu e os passos 1 a 3 funcionaram"
