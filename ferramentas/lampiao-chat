@@ -15,20 +15,18 @@ import json
 import os
 import sqlite3
 import sys
-import urllib.error
-import urllib.request
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import conhecimento as c
+import servico
+from servico import ErroPedido
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_CHAT_PORTA", "8090")))
 IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")  # lampiao-qwen4.service; contexto definido lá
 MODELO_PADRAO = os.environ.get("LAMPIAO_CHAT_MODELO", "qwen4")
-TRECHOS = 5            # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
-MENSAGENS_MAX = 12     # histórico que o navegador pode mandar
-TEXTO_MAX = 4000       # caracteres por mensagem
-CORPO_MAX = 64 * 1024  # bytes do pedido
+TRECHOS = 5  # mais próximos da pergunta; cada um vai com os vizinhos da página (~1.500 caracteres)
+DESLIGADA = "A IA está desligada ou ainda lendo o modelo do disco (leva alguns minutos depois de ligar o chat). Tente de novo já já."
 
 SISTEMA = """Você é o assistente do Lampião, um acervo offline para tempos sem internet.
 Responda em português do Brasil, de forma direta e prática, em passos quando for um procedimento.
@@ -46,26 +44,8 @@ Trechos:
 LEMBRETE = "\n\n(Responda só com o que está escrito nos trechos. Se faltar um passo ou número, diga que os livros não trazem.)"
 
 
-class ErroPedido(Exception):
-    def __init__(self, status, mensagem):
-        super().__init__(mensagem)
-        self.status = status
-
-
 def ia(caminho, corpo=None, tempo=10):
-    pedido = urllib.request.Request(
-        IA + caminho,
-        data=None if corpo is None else json.dumps(corpo).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        return urllib.request.urlopen(pedido, timeout=tempo)
-    except urllib.error.HTTPError as e:
-        if e.code == HTTPStatus.SERVICE_UNAVAILABLE:  # llama-server responde 503 enquanto carrega o modelo
-            raise ErroPedido(e.code, "A IA está carregando (leva uns minutos depois de ligar). Tente de novo já já.") from e
-        raise ErroPedido(HTTPStatus.BAD_GATEWAY, f"A IA recusou o pedido ({e.code}).") from e
-    except (urllib.error.URLError, OSError) as e:
-        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE, "A IA está desligada ou ainda lendo o modelo do disco (leva alguns minutos depois de ligar o chat). Tente de novo já já.") from e
+    return servico.ia(IA + caminho, corpo, tempo, desligada=DESLIGADA)
 
 
 def modelos():
@@ -75,50 +55,21 @@ def modelos():
 
 
 def ler_pedido(corpo):
-    try:
-        pedido = json.loads(corpo)
-    except ValueError:
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, "JSON inválido.") from None
-    if not isinstance(pedido, dict):
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, "O pedido precisa ser um objeto.")
-    modelo, mensagens = pedido.get("modelo"), pedido.get("mensagens")
-    if not isinstance(modelo, str) or not isinstance(mensagens, list) or not 1 <= len(mensagens) <= MENSAGENS_MAX:
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Mande 'modelo' e de 1 a {MENSAGENS_MAX} 'mensagens'.")
-    papeis = {"usuario": "user", "assistente": "assistant"}
-    convertidas = []
-    for m in mensagens:
-        if (not isinstance(m, dict) or m.get("papel") not in papeis or not isinstance(m.get("texto"), str)
-                or not m["texto"].strip() or len(m["texto"]) > TEXTO_MAX):
-            raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Cada mensagem precisa de 'papel' e de um 'texto' de até {TEXTO_MAX} caracteres.")
-        convertidas.append({"role": papeis[m["papel"]], "content": m["texto"].strip()})
-    if convertidas[-1]["role"] != "user":
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, "A última mensagem precisa ser do usuário.")
+    pedido, mensagens = servico.ler_mensagens(corpo)
+    modelo = pedido.get("modelo")
+    if not isinstance(modelo, str):
+        raise ErroPedido(HTTPStatus.BAD_REQUEST, "Mande o 'modelo'.")
     if modelo not in modelos():
         raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Modelo não disponível: {modelo}")
-    return modelo, convertidas
+    return modelo, mensagens
 
 
-class Chat(BaseHTTPRequestHandler):
+class Chat(servico.Handler):
     server_version = "lampiao-chat"
-    sys_version = ""
-
-    def log_message(self, formato, *args):
-        print(f"{self.address_string()} {formato % args}", file=sys.stderr, flush=True)
-
-    def json(self, status, dados):
-        corpo = json.dumps(dados, ensure_ascii=False).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(corpo)
 
     def do_GET(self):
         if self.path == "/chat/api/vivo":
-            self.send_response(HTTPStatus.NO_CONTENT)
-            self.send_header("Cache-Control", "no-store")
-            return self.end_headers()
+            return self.vivo()
         if self.path != "/chat/api/modelos":
             return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
         try:
@@ -132,17 +83,11 @@ class Chat(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/chat/api/perguntar":
             return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
-        # Só JSON: um formulário de outro site não passa daqui sem a permissão de CORS, que este serviço não dá.
-        if self.headers.get_content_type() != "application/json":
-            return self.json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"erro": "Mande JSON."})
+        corpo = self.ler_corpo_json()
+        if corpo is None:
+            return
         try:
-            tamanho = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            return self.json(HTTPStatus.LENGTH_REQUIRED, {"erro": "Falta o tamanho do pedido."})
-        if not 0 < tamanho <= CORPO_MAX:
-            return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "Pedido grande demais."})
-        try:
-            modelo, mensagens = ler_pedido(self.rfile.read(tamanho))
+            modelo, mensagens = ler_pedido(corpo)
             # A anterior entra na busca com peso menor, para "e quanto tempo?" ainda achar o assunto.
             perguntas = [m["content"] for m in mensagens if m["role"] == "user"][-2:]
             linhas = c.buscar(perguntas[-1], limite=TRECHOS, anterior=perguntas[-2] if len(perguntas) > 1 else None)
@@ -152,7 +97,7 @@ class Chat(BaseHTTPRequestHandler):
             return self.json(e.status, {"erro": str(e)})
         except (c.Erro, sqlite3.Error) as e:
             # O detalhe (caminhos do disco) fica no registro; quem pergunta pode ser qualquer aparelho da rede.
-            print(f"lampiao-chat: base de conhecimento: {e}", file=sys.stderr, flush=True)
+            self.registrar(f"base de conhecimento: {e}")
             return self.json(HTTPStatus.SERVICE_UNAVAILABLE,
                              {"erro": "A base de conhecimento está indisponível agora. No PC do Lampião, a página Manutenção mostra o motivo."})
 
@@ -165,45 +110,9 @@ class Chat(BaseHTTPRequestHandler):
         conversa = [{"role": "system", "content": SISTEMA.format(trechos="\n\n".join(partes) or "(nenhum trecho encontrado)")}]
         conversa += mensagens[:-1] + [{**mensagens[-1], "content": mensagens[-1]["content"] + LEMBRETE}]
 
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Accel-Buffering", "no")
-        self.end_headers()
-
-        def enviar(dados):
-            self.wfile.write(json.dumps(dados, ensure_ascii=False).encode() + b"\n")
-            self.wfile.flush()
-
-        try:
-            enviar({"fontes": fontes})
-            # reasoning_effort off: responde direto, sem a fase de pensar (que gastaria minutos nesta GPU).
-            corpo = {"model": modelo, "messages": conversa, "stream": True, "reasoning_effort": "off",
-                     "temperature": 0.2}
-            with ia("/v1/chat/completions", corpo, tempo=300) as r:
-                for linha in r:  # SSE: "data: {...}", por fim "data: [DONE]"
-                    if not linha.startswith(b"data: "):
-                        continue
-                    if linha.strip() == b"data: [DONE]":
-                        return enviar({"fim": True})
-                    pedaco = json.loads(linha[6:])
-                    if "error" in pedaco:
-                        erro = pedaco["error"]
-                        return enviar({"erro": f"O modelo falhou: {erro.get('message', erro) if isinstance(erro, dict) else erro}"})
-                    texto = (pedaco.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
-                    if texto:
-                        enviar({"texto": texto})
-            enviar({"erro": "A resposta do modelo parou no meio."})
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # o navegador cancelou; fechar a conexão com a IA interrompe a geração
-        except ErroPedido as e:
-            enviar({"erro": str(e)})
-        except (OSError, ValueError) as e:
-            print(f"lampiao-chat: falha falando com a IA: {e!r}", file=sys.stderr, flush=True)
-            try:
-                enviar({"erro": "A conversa com o modelo caiu. Tente de novo."})
-            except OSError:
-                pass
+        # reasoning_effort off: responde direto, sem a fase de pensar (que gastaria minutos nesta GPU).
+        corpo = {"model": modelo, "messages": conversa, "stream": True, "reasoning_effort": "off", "temperature": 0.2}
+        self.conversar(lambda: ia("/v1/chat/completions", corpo, tempo=300), {"fontes": fontes})
 
 
 def main():

@@ -1,9 +1,8 @@
 // Manutenção: mostra o diagnóstico de /manutencao/api/diagnostico e conversa com o Qwen4 sobre ele.
 // Ações (ligar, desligar, reiniciar) só com o clique do usuário, pelo mesmo /controle/ dos interruptores do painel.
+// A conversa em si está em /conversa.js.
 "use strict";
 
-const MENSAGENS_MAX = 12;  // iguais aos limites do lampiao-manutencao
-const TEXTO_MAX = 4000;
 const unidade = /^lampiao-[a-z0-9-]+\.service$/;
 const VERBOS = ["ligar", "desligar", "reiniciar"];
 const NOMES = { ok: "OK", atencao: "Atenção", falha: "Falha" };
@@ -12,27 +11,6 @@ const lista = document.getElementById("itens");
 const resumo = document.getElementById("resumo");
 const avisoAcao = document.getElementById("aviso-acao");
 const botaoDiag = document.getElementById("diagnosticar");
-const conversa = document.getElementById("conversa");
-const form = document.getElementById("pergunta");
-const campo = document.getElementById("texto");
-const botao = document.getElementById("enviar");
-const estado = document.getElementById("estado");
-
-const historico = [];
-let emCurso = null;
-
-async function lerErro(r) {
-  if (r.status === 403) return "A manutenção só funciona no PC do Lampião.";
-  try { return (await r.json()).erro ?? `Erro ${r.status}.`; } catch { return `Erro ${r.status}.`; }
-}
-
-function el(tag, classe, texto) {
-  const e = document.createElement(tag);
-  if (classe) e.className = classe;
-  if (texto !== undefined) e.textContent = texto;
-  return e;
-}
-
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
 async function controle(verbo, servico) {
@@ -107,15 +85,6 @@ async function diagnosticar() {
   }
 }
 
-function balao(papel, texto) {
-  const li = el("li", `mensagem ${papel}`);
-  const p = el("p", "texto", texto);
-  li.append(p);
-  conversa.append(li);
-  li.scrollIntoView({ block: "end" });
-  return { li, p };
-}
-
 function mostrarFontes(li, fontes) {
   if (!Array.isArray(fontes) || !fontes.length) return;
   const det = el("details", "fontes");
@@ -129,84 +98,21 @@ function mostrarFontes(li, fontes) {
   li.append(det);
 }
 
-function ocupado(sim) {
-  botao.textContent = sim ? "Parar" : "Perguntar";
-  botao.type = sim ? "button" : "submit";
-  campo.disabled = sim;
-}
-
-async function perguntar(texto) {
-  const pedido = [...historico, { papel: "usuario", texto }].slice(-(MENSAGENS_MAX - 1));
-  balao("usuario", texto);
-  const { li, p } = balao("assistente", "Conferindo o PC e lendo a documentação.");
-  li.dataset.estado = "esperando";
-  emCurso = new AbortController();
-  ocupado(true);
-  let resposta = "", terminou = false;
-  try {
-    const r = await fetch("/manutencao/api/perguntar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensagens: pedido }),
-      signal: emCurso.signal,
-    });
-    if (!r.ok) throw new Error(await lerErro(r));
-    const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
-    let resto = "";
-    for (;;) {
-      const { value, done } = await leitor.read();
-      if (done) break;
-      resto += value;
-      const linhas = resto.split("\n");
-      resto = linhas.pop();
-      for (const linha of linhas) {
-        if (!linha.trim()) continue;
-        const d = JSON.parse(linha);
-        if (d.erro) throw new Error(d.erro);
-        if (d.fontes) { mostrarFontes(li, d.fontes); p.textContent = "Escrevendo."; }
-        if (d.texto) {
-          resposta += d.texto;
-          p.textContent = resposta;
-          li.dataset.estado = "escrevendo";
-        }
-        if (d.acoes) { const div = botoesDeAcao(d.acoes); if (div) li.append(div); }
-        if (d.fim) terminou = true;
-      }
-    }
-    if (!terminou) throw new Error("A resposta parou no meio.");
-    historico.push({ papel: "usuario", texto }, { papel: "assistente", texto: resposta.slice(0, TEXTO_MAX) || "…" });
-  } catch (e) {
-    const motivo = e.name === "AbortError" ? "Você parou a resposta."
-      : e instanceof TypeError ? "A manutenção não respondeu. Confira se o Lampião está ligado." : e.message;
-    if (!resposta) p.remove();
-    li.append(el("p", "erro", motivo));
-    // Sem o Qwen4: oferece ligar, em vez de só dizer que está desligado.
-    if (/Qwen4 está desligado/.test(motivo)) {
-      const div = botoesDeAcao([{ verbo: "ligar", servico: "lampiao-qwen4.service", rotulo: "Ligar Qwen4 (IA local)" }]);
-      if (div) li.append(div);
-    }
-    if (e.name !== "AbortError") campo.value = texto;
-  } finally {
-    delete li.dataset.estado;
-    emCurso = null;
-    ocupado(false);
-    campo.focus();
-  }
-}
-
-form.addEventListener("submit", ev => {
-  ev.preventDefault();
-  const texto = campo.value.trim();
-  if (!texto || emCurso) return;
-  campo.value = "";
-  perguntar(texto.slice(0, TEXTO_MAX));
-});
-botao.addEventListener("click", () => { if (emCurso) emCurso.abort(); });
-campo.addEventListener("keydown", ev => {
-  if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
-    ev.preventDefault();
-    form.requestSubmit();
-  }
+iniciarConversa({
+  endereco: "/manutencao/api/perguntar",
+  corpo: mensagens => ({ mensagens }),
+  esperando: "Conferindo o PC e lendo a documentação.",
+  semResposta: "A manutenção não respondeu. Confira se o Lampião está ligado.",
+  aoEvento: (d, li) => {
+    if (d.fontes) mostrarFontes(li, d.fontes);
+    if (d.acoes) { const div = botoesDeAcao(d.acoes); if (div) li.append(div); }
+  },
+  // Sem o Qwen4: oferece ligar, em vez de só dizer que está desligado.
+  aoErro: (motivo, li) => {
+    if (!/Qwen4 está desligado/.test(motivo)) return;
+    const div = botoesDeAcao([{ verbo: "ligar", servico: "lampiao-qwen4.service", rotulo: "Ligar Qwen4 (IA local)" }]);
+    if (div) li.append(div);
+  },
 });
 botaoDiag.addEventListener("click", diagnosticar);
 

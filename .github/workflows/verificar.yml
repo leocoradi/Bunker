@@ -1,4 +1,4 @@
-# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do envio de PDF, dos locais e da manutenção.
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do envio de PDF, dos locais, da manutenção e da lista de interruptores.
 # O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
 name: verificar
 on:
@@ -70,3 +70,5 @@ jobs:
         run: python ferramentas/teste_locais.py
       - name: Teste da manutenção
         run: python ferramentas/teste_manutencao.py
+      - name: Mesma lista de interruptores em todo lugar
+        run: python ferramentas/teste_listas.py

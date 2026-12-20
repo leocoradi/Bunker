@@ -14,7 +14,6 @@ interruptores), que a página mostra como botão; quem executa é o usuário, pe
 
 Escuta só em 127.0.0.1; o Caddy publica /manutencao/api/ só para o próprio PC.
 """
-import json
 import os
 import re
 import sqlite3
@@ -27,12 +26,14 @@ import urllib.request
 from contextlib import closing
 from datetime import datetime
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import numpy as np
 
 import conhecimento as c
+import servico
+from servico import ErroPedido
 
 ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_MANUTENCAO_PORTA", "8096")))
 IA = os.environ.get("LAMPIAO_IA", "http://127.0.0.1:8094")
@@ -42,9 +43,6 @@ COMMIT = Path("/opt/lampiao/COMMIT")
 BASE = Path(os.environ.get("LAMPIAO_BASE") or Path("/srv/lampiao").resolve().parent)  # BASE= de /etc/lampiao/lampiao.conf; a unidade preenche
 TRECHOS = 6            # trechos da documentação por pergunta
 TRECHO_MAX = 1200      # caracteres por trecho da documentação
-MENSAGENS_MAX = 12     # iguais aos do lampiao-chat
-TEXTO_MAX = 4000
-CORPO_MAX = 64 * 1024
 LIMITE_LIGANDO = 10 * 60  # s; igual ao painel: a 1ª subida do Qwen4 leva até 5–7 min
 
 # Serviços que o painel liga e desliga (mesma lista de sistema/controle/hooks.json e da regra do polkit).
@@ -90,12 +88,6 @@ Diagnóstico de {quando}:
 Documentação:
 {trechos}"""
 LEMBRETE = "\n\n(Use o diagnóstico e a documentação. Ação de clique só da lista, numa linha: AÇÃO: <verbo> <serviço>.)"
-
-
-class ErroPedido(Exception):
-    def __init__(self, status, mensagem):
-        super().__init__(mensagem)
-        self.status = status
 
 
 # ---------- diagnóstico ----------
@@ -373,37 +365,12 @@ DOC = Documentacao(DOCS)
 # ---------- IA ----------
 
 def ia(caminho, corpo, tempo):
-    pedido = urllib.request.Request(IA + caminho, data=json.dumps(corpo).encode(),
-                                    headers={"Content-Type": "application/json"})
-    try:
-        return urllib.request.urlopen(pedido, timeout=tempo)
-    except urllib.error.HTTPError as e:
-        if e.code == HTTPStatus.SERVICE_UNAVAILABLE:
-            raise ErroPedido(e.code, "O Qwen4 está carregando o modelo. Tente de novo em alguns minutos.") from e
-        raise ErroPedido(HTTPStatus.BAD_GATEWAY, f"O Qwen4 recusou o pedido ({e.code}).") from e
-    except (urllib.error.URLError, OSError) as e:
-        raise ErroPedido(HTTPStatus.SERVICE_UNAVAILABLE,
-                         "O Qwen4 está desligado. O diagnóstico acima funciona sem ele; para conversar, ligue o Qwen4.") from e
+    return servico.ia(IA + caminho, corpo, tempo, nome="O Qwen4",
+                      desligada="O Qwen4 está desligado. O diagnóstico acima funciona sem ele; para conversar, ligue o Qwen4.")
 
 
 def ler_pedido(corpo):
-    try:
-        pedido = json.loads(corpo)
-    except ValueError:
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, "JSON inválido.") from None
-    mensagens = pedido.get("mensagens") if isinstance(pedido, dict) else None
-    if not isinstance(mensagens, list) or not 1 <= len(mensagens) <= MENSAGENS_MAX:
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Mande de 1 a {MENSAGENS_MAX} 'mensagens'.")
-    papeis = {"usuario": "user", "assistente": "assistant"}
-    convertidas = []
-    for m in mensagens:
-        if (not isinstance(m, dict) or m.get("papel") not in papeis or not isinstance(m.get("texto"), str)
-                or not m["texto"].strip() or len(m["texto"]) > TEXTO_MAX):
-            raise ErroPedido(HTTPStatus.BAD_REQUEST, f"Cada mensagem precisa de 'papel' e de um 'texto' de até {TEXTO_MAX} caracteres.")
-        convertidas.append({"role": papeis[m["papel"]], "content": m["texto"].strip()})
-    if convertidas[-1]["role"] != "user":
-        raise ErroPedido(HTTPStatus.BAD_REQUEST, "A última mensagem precisa ser do usuário.")
-    return convertidas
+    return servico.ler_mensagens(corpo)[1]
 
 
 def acoes_da_resposta(texto):
@@ -428,27 +395,12 @@ def montar_conversa(mensagens, diag, trechos):
 
 # ---------- HTTP ----------
 
-class Manutencao(BaseHTTPRequestHandler):
+class Manutencao(servico.Handler):
     server_version = "lampiao-manutencao"
-    sys_version = ""
-
-    def log_message(self, formato, *args):
-        print(f"{self.address_string()} {formato % args}", file=sys.stderr, flush=True)
-
-    def json(self, status, dados):
-        corpo = json.dumps(dados, ensure_ascii=False).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(corpo)
 
     def do_GET(self):
         if self.path == "/manutencao/api/vivo":
-            self.send_response(HTTPStatus.NO_CONTENT)
-            self.send_header("Cache-Control", "no-store")
-            return self.end_headers()
+            return self.vivo()
         if self.path == "/manutencao/api/diagnostico":
             return self.json(HTTPStatus.OK, diagnosticar())
         self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
@@ -456,16 +408,11 @@ class Manutencao(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/manutencao/api/perguntar":
             return self.json(HTTPStatus.NOT_FOUND, {"erro": "Não encontrado."})
-        if self.headers.get_content_type() != "application/json":
-            return self.json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"erro": "Mande JSON."})
+        corpo = self.ler_corpo_json()
+        if corpo is None:
+            return
         try:
-            tamanho = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            return self.json(HTTPStatus.LENGTH_REQUIRED, {"erro": "Falta o tamanho do pedido."})
-        if not 0 < tamanho <= CORPO_MAX:
-            return self.json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"erro": "Pedido grande demais."})
-        try:
-            mensagens = ler_pedido(self.rfile.read(tamanho))
+            mensagens = ler_pedido(corpo)
             diag = diagnosticar()
             # O que está com problema entra na busca: "o que está errado?" acha a seção certa da documentação.
             problemas = " ".join(i["nome"] + " " + i["detalhe"] for i in diag["itens"] if i["estado"] != "ok")
@@ -473,49 +420,15 @@ class Manutencao(BaseHTTPRequestHandler):
         except ErroPedido as e:
             return self.json(e.status, {"erro": str(e)})
         except (c.Erro, OSError) as e:
-            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": f"Documentação indisponível: {e}"})
+            self.registrar(f"documentação: {e}")
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE,
+                             {"erro": "A documentação não está disponível agora. Rode o instalador (sistema/instalar.sh) e tente de novo."})
 
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Accel-Buffering", "no")
-        self.end_headers()
-
-        def enviar(dados):
-            self.wfile.write(json.dumps(dados, ensure_ascii=False).encode() + b"\n")
-            self.wfile.flush()
-
-        resposta = ""
-        try:
-            enviar({"fontes": [{"n": n, "secao": t} for n, (t, _) in enumerate(trechos, 1)]})
-            corpo = {"model": MODELO, "messages": montar_conversa(mensagens, diag, trechos), "stream": True,
-                     "reasoning_effort": "off", "temperature": 0.2}
-            with ia("/v1/chat/completions", corpo, tempo=300) as r:
-                for linha in r:  # SSE: "data: {...}", por fim "data: [DONE]"
-                    if not linha.startswith(b"data: "):
-                        continue
-                    if linha.strip() == b"data: [DONE]":
-                        enviar({"acoes": acoes_da_resposta(resposta)})
-                        return enviar({"fim": True})
-                    pedaco = json.loads(linha[6:])
-                    if "error" in pedaco:
-                        erro = pedaco["error"]
-                        return enviar({"erro": f"O modelo falhou: {erro.get('message', erro) if isinstance(erro, dict) else erro}"})
-                    texto = (pedaco.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
-                    if texto:
-                        resposta += texto
-                        enviar({"texto": texto})
-            enviar({"erro": "A resposta do modelo parou no meio."})
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # o navegador cancelou
-        except ErroPedido as e:
-            enviar({"erro": str(e)})
-        except (OSError, ValueError) as e:
-            print(f"lampiao-manutencao: falha falando com a IA: {e!r}", file=sys.stderr, flush=True)
-            try:
-                enviar({"erro": "A conversa com o modelo caiu. Tente de novo."})
-            except OSError:
-                pass
+        corpo = {"model": MODELO, "messages": montar_conversa(mensagens, diag, trechos), "stream": True,
+                 "reasoning_effort": "off", "temperature": 0.2}
+        self.conversar(lambda: ia("/v1/chat/completions", corpo, tempo=300),
+                       {"fontes": [{"n": n, "secao": t} for n, (t, _) in enumerate(trechos, 1)]},
+                       no_fim=lambda resposta: {"acoes": acoes_da_resposta(resposta)})
 
 
 def main():
