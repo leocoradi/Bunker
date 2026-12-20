@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Teste do APK no emulador (Actions): instala, abre e anda pelos três primeiros passos da instalação
-# (início, biblioteca com o catálogo do Kiwix, mapas), sem começar downloads. Confere que o app não caiu.
+# (início, biblioteca com o catálogo do Kiwix, mapas), sem começar downloads. Com PASTA_DO_MAPA (recortes
+# .pmtiles e areas.json), copia os mapas para o app e abre a página de mapas. Confere que o app não caiu.
 # As capturas de tela vão para o log em base64, entre as marcas TELA-INICIO <nome> e TELA-FIM.
-# Uso: bash abrir-no-emulador.sh PASTA_DO_APK
+# Uso: bash abrir-no-emulador.sh PASTA_DO_APK [PASTA_DO_MAPA]
 set -euo pipefail
 
 PACOTE=io.github.leocoradi.lampiao
@@ -65,9 +66,29 @@ tocar "Continuar"
 esperar "Passo 3 de 5"
 foto mapas
 
+mapa=${2:-}
+if [[ -n $mapa && -f $mapa/areas.json ]]; then
+	destino=/sdcard/Android/data/$PACOTE/files/conteudo/mapas
+	adb shell mkdir -p "$destino"
+	adb push "$mapa/." "$destino/"
+	adb shell am force-stop "$PACOTE"
+	adb shell am start -W -n "$PACOTE/.Principal"
+	sleep 3
+	pid=$(adb shell pidof "$PACOTE" || true)
+	esperar "Herzegovina" 60
+	foto inicio-com-mapas
+	tocar "Mapas"
+	sleep 25 # a página carrega o MapLibre e os tiles
+	foto pagina-de-mapas
+	echo "--- console da página ---"
+	grep -F "tela:" logcat.txt | tail -n 60 || true
+	echo "--- pedidos de mapas ---"
+	grep -E "Lampiao.*(mapas|fontes|sprites)" logcat.txt | grep -v "tela:" | tail -n 60 || true
+fi
+
 if grep -q "Process: $PACOTE" logcat.txt; then
 	echo "o app caiu" >&2
 	exit 1
 fi
 adb shell pidof "$PACOTE" >/dev/null || { echo "o app não está rodando" >&2; exit 1; }
-echo "ok: a instalação abriu e os passos 1 a 3 funcionaram"
+echo "ok: a instalação abriu e os passos 1 a 3 funcionaram${mapa:+; página de mapas aberta}"

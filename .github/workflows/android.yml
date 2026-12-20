@@ -67,6 +67,15 @@ jobs:
           go install github.com/protomaps/go-pmtiles@v1.31.2
           echo "LAMPIAO_TESTE_DADOS=$RUNNER_TEMP/dados" >> "$GITHUB_ENV"
           echo "PMTILES=$(go env GOPATH)/bin/go-pmtiles" >> "$GITHUB_ENV"
+          # Mapa-múndi real para o teste de recorte e para a página de mapas no emulador (build dos últimos dias).
+          for d in 0 1 2 3 4 5; do
+            url="https://build.protomaps.com/$(date -u -d "-$d day" +%Y%m%d).pmtiles"
+            if curl -fsI --max-time 20 "$url" > /dev/null; then
+              echo "LAMPIAO_PROTOMAPS=$url" >> "$GITHUB_ENV"
+              echo "LAMPIAO_RECORTE_REAL=$RUNNER_TEMP/mapa-real" >> "$GITHUB_ENV"
+              break
+            fi
+          done
 
       - name: Testes do núcleo
         working-directory: android
@@ -109,17 +118,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapa-teste
+          path: ${{ runner.temp }}/mapa-real/*
+          if-no-files-found: warn
+          retention-days: 3
+
   # Em outra máquina: a da compilação fica sem espaço para a imagem do emulador.
   emulador:
     needs: apk
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: lampiao-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mapa-teste
+          path: mapa
       - name: Espaço e KVM para o emulador
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
@@ -136,5 +157,5 @@ jobs:
           disable-animations: true
           disk-size: 3000M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: bash android/teste/abrir-no-emulador.sh apk
+          script: bash android/teste/abrir-no-emulador.sh apk mapa
 

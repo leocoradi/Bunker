@@ -27,6 +27,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import lampiao.nucleo.Escolhas
+import lampiao.nucleo.Instalador
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
@@ -166,6 +167,7 @@ class Principal : Activity() {
                 val r: Any = when (pedido.optString("acao")) {
                     "comecar" -> comecar(pedido)
                     "parar" -> { Downloads.parar(); true }
+                    "medir-mapas" -> medirMapas(pedido)
                     "perguntar" -> {
                         if (Downloads.rodando) throw IllegalStateException("Espere os downloads terminarem para usar a IA.")
                         IALocal.perguntar(this, pedido.optJSONArray("mensagens") ?: JSONArray(), pedido.optBoolean("consultar", true)) { p ->
@@ -205,6 +207,13 @@ class Principal : Activity() {
         pedirNotificacoes()
         Downloads.comecar(this)
         return true
+    }
+
+    /** Bytes que os mapas escolhidos vão ocupar, para o resumo antes de baixar. */
+    private fun medirMapas(pedido: JSONObject): Long {
+        val bruto = JSONObject().put("ia", "nenhuma").put("mapas", pedido.optJSONObject("mapas") ?: throw Escolhas.Invalida("Faltam os mapas."))
+        val mapas = Escolhas.ler(bruto, Lampiao.regioes).mapas!!
+        return Instalador(cacheDir, Lampiao.regioes, {}).medirMapas(mapas)
     }
 
     private fun pedirNotificacoes() {

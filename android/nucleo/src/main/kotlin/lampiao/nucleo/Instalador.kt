@@ -77,7 +77,10 @@ class Instalador(
     }
 
     private fun mensagem(x: Exception): String = when (x) {
-        is java.net.UnknownHostException -> "Sem internet (não achei ${x.message})."
+        is java.net.UnknownHostException -> {
+            val servidor = Regex("\"([^\"]+)\"").find(x.message ?: "")?.groupValues?.get(1) ?: x.message
+            "Sem internet: o celular não achou o servidor $servidor. Confira a conexão e tente de novo."
+        }
         is java.net.SocketTimeoutException -> "A conexão parou de responder. Tente de novo."
         is Escolhas.Invalida -> x.message ?: "escolha inválida"
         else -> x.message ?: x::class.java.simpleName
@@ -150,6 +153,13 @@ class Instalador(
         }
     }
 
+    /** Tamanho dos recortes antes de baixar: lê só os diretórios do mapa-múndi que tocam as áreas. */
+    fun medirMapas(m: Escolhas.Mapas): Long {
+        val build = buildRecente() ?: throw Rede.Falha("O servidor do Protomaps não respondeu. O celular está com internet?")
+        val origem = Rede.origemHttp(build)
+        return Areas.recortes(m, regioes).sumOf { Pmtiles.planejar(origem, it.caixa, it.zoom, cancelado = cancelar::get).bytes }
+    }
+
     /** Build diária do Protomaps mais recente dos últimos 10 dias. */
     private fun buildRecente(): String? {
         val hoje = LocalDate.now(ZoneOffset.UTC)
@@ -169,10 +179,18 @@ class Instalador(
         progresso(p, 0, 0, "Procurando a versão mais recente")
         val v = Kiwix.versao(id) ?: throw Rede.Falha("O Kiwix não tem mais este livro ($id).")
         val destino = File(biblioteca, v.arquivo)
-        val sha = Kiwix.sha256(v)
-        if (!destino.exists()) espaco((v.tamanho ?: 0) - (File(destino.path + ".parcial").length()), biblioteca)
-        Rede.baixar(v.url, destino, sha, cancelar::get, { f, t -> progresso(p, f, t, null) }) {
+        val sha = if (v.oficial) Kiwix.sha256(v) else null
+        if (sha == null && destino.exists() && Zim.confere(destino, cancelar::get)) return
+        if (!destino.exists() || sha == null) espaco((v.tamanho ?: 0) - (File(destino.path + ".parcial").length()), biblioteca)
+        Rede.baixar(v.url, destino, sha, cancelar::get, { f, t -> progresso(p, f, t, if (v.oficial) null else "pelo espelho do Kiwix") }) {
             progresso(p, 0, 0, "Conferindo o arquivo")
+        }
+        if (sha == null) {
+            progresso(p, 0, 0, "Conferindo o arquivo")
+            if (!Zim.confere(destino, cancelar::get)) {
+                destino.delete()
+                throw Rede.Falha("O arquivo baixado do espelho veio com defeito. Tente de novo.")
+            }
         }
         // Versões antigas do mesmo livro saem: a nova já está conferida.
         biblioteca.listFiles()?.forEach { f ->

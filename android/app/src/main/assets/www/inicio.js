@@ -22,11 +22,10 @@ async function montar() {
     document.getElementById("partes").replaceChildren(el("li", "aviso", erro.message));
     return;
   }
-  // Primeira vez: direto para a instalação.
-  if (!e.escolhas && !e.tarefa) { location.replace("/instalar/"); return; }
-
   const livros = e.livros ?? [];
   const areas = e.areas ?? [];
+  // Primeira vez (nada escolhido nem baixado): direto para a instalação.
+  if (!e.escolhas && !e.tarefa && !livros.length && !areas.length) { location.replace("/instalar/"); return; }
   const ia = e.escolhas?.ia;
   const lista = [
     parte({ nome: "Biblioteca", icone: "biblioteca", endereco: "/biblioteca/", ativa: livros.length > 0,
