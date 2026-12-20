@@ -91,7 +91,6 @@ O passo a passo completo, com o IP fixo, o certificado nos celulares, os livros,
 | [Histórico](docs/historico.md) | O caminho até cada decisão, com datas e medições |
 | [Manual da marca](docs/marca/manual-da-marca.md) | Voz, logo, cores, tipografia e iconografia |
 | [Mapa do N.O.M.A.D.](docs/nomad/mapa-do-nomad.md) | As funções do Project N.O.M.A.D. e o equivalente nativo de cada uma |
-| [Time de bots](docs/bots.md) | Agentes que ajudam a desenvolver o projeto (opcional) |
 
 ## Estrutura
 
@@ -103,7 +102,6 @@ ferramentas/    código próprio: chat dos livros, indexador, envio de PDF,
 painel/         página inicial, chat, mapas e manutenção (HTML, CSS e JS sem dependências)
 docs/           manual, arquitetura, decisões, histórico, marca
 marca/          logo em SVG e PNG, favicons e ícones de app
-bots/           perfis dos agentes de desenvolvimento
 AGENTS.md       regras para quem contribui, gente ou agente
 ```
 

@@ -71,4 +71,4 @@ Revise como o dev que vai ser acordado quando quebrar. Ordem de importância: **
 
 ## Como o Lampião aplica
 
-O `AGENTS.md` da raiz já traz a regra (minimalismo, stdlib, nativo, nada de Docker, nunca cortar validação). Este resumo detalha a escada e a revisão para os bots. Quando o ponytail e as regras do projeto divergirem, as regras do projeto vencem.
+O `AGENTS.md` da raiz já traz a regra (minimalismo, stdlib, nativo, nada de Docker, nunca cortar validação). Este resumo detalha a escada e a revisão para quem contribui. Quando o ponytail e as regras do projeto divergirem, as regras do projeto vencem.

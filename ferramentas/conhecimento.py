@@ -15,7 +15,7 @@ ENTRADA = RAIZ / "entrada"
 BANCO = RAIZ / "indice" / "livros.sqlite"
 CACHE_MODELO = Path(os.environ.get("LAMPIAO_MODELO", RAIZ / "modelo")).resolve()
 
-# Trocar de modelo exige refazer todos os vetores (lampiao-reembutir ou apagar
+# Trocar de modelo exige refazer todos os vetores (apagar
 # livros.sqlite e indexar de novo): vetores de modelos diferentes não se comparam.
 # O EmbeddingGemma foi treinado para busca e distingue pergunta de trecho pelo prefixo
 # (formato do cartão do modelo); o fastembed não aplica o prefixo sozinho.
@@ -94,8 +94,7 @@ def abrir_banco(escrita=False):
     if modelo != MODELO:
         con.close()
         raise Erro(f"O índice foi feito com o modelo '{modelo}', não com '{MODELO}'. "
-                   "Para converter sem perder o índice, siga 'Troca para o EmbeddingGemma' "
-                   "em docs/historico.md (lampiao-reembutir).")
+                   "Para trocar de modelo, apague o índice (livros.sqlite) e rode lampiao-indexar, que o refaz a partir dos PDFs.")
     return con
 
 

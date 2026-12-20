@@ -517,6 +517,8 @@ Passos da troca:
 3. Reiniciar o Hermes (`systemctl --user restart hermes-gateway`) ou dar `/reload-mcp` no chat. Os `lampiao-mcp` que já estavam abertos continuam com o MiniLM carregado, e sem isso a busca quebra com erro de modelo diferente.
 4. Conferir: `meta.modelo` é `google/embeddinggemma-300m` e a busca do servidor MCP acha a fonte esperada.
 
+O `lampiao-reembutir` saiu do repositório em 20/12/2026, com a troca já feita; fica no histórico do git. Uma troca futura de modelo (o `bge-m3`, por exemplo) pode trazê-lo de volta ou simplesmente apagar o índice e indexar de novo.
+
 ### IA local: Qwen4 no lugar do Ollama
 
 Decisão de 10/12/2026. O Qwen4-35B-A3B (MoE, 3B ativos) roda no `llama-server` e substitui o Ollama como IA local: é ela que responde o chat dos livros e tem chat próprio em `https://qwen4.local/`. Montagem, flags e benchmarks em `<BASE>/apps/qwen4/README.md`; instalado por `<BASE>/admin/antigos/qwen4.sh`.
@@ -621,7 +623,7 @@ Testado em 30/11/2026 fora da máquina: Caddy 2.10 com este Caddyfile (rota, Ran
 
 ## Time de bots
 
-O desenvolvimento do Lampião usa catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`), descritos em [`docs/bots.md`](bots.md). Decisões de 06/11/2026:
+O desenvolvimento do Lampião usa catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`), descritos em `docs/bots.md`. Removidos em 20/12/2026 a pedido do usuário, na faxina depois da auditoria do código (`bots/`, `docs/bots.md` e a seção do `AGENTS.md`); ficam no histórico do git. Decisões de 06/11/2026:
 
 - **Um perfil por bot**, criado e atualizado por `bots/instalar.sh` (sem sudo, idempotente). O repositório é a fonte: o `SOUL.md` de cada perfil é `bots/comum.md` + `bots/<nome>.md`.
 - **Só Claude e Nvidia.** Haiku no nível 1, Sonnet no 2, Opus no 3; esforço `low`, `medium` e `high` presos ao modelo (`agent.reasoning_overrides`), para o fallback e a escalada rodarem com o esforço certo. O `nvidia/nemotron-3.5-lightning-30b-a3b` é o fallback do nível 1 e o segundo fallback dos níveis 2 e 3.

@@ -56,7 +56,6 @@ ITENS=(
 	"ferramentas/lampiao-manutencao|/opt/lampiao/ferramentas/lampiao-manutencao|755|root|lampiao-manutencao.service"
 	"ferramentas/lampiao-mcp|/opt/lampiao/ferramentas/lampiao-mcp|755|root|-"
 	"ferramentas/lampiao-indexar|/opt/lampiao/ferramentas/lampiao-indexar|755|root|-"
-	"ferramentas/lampiao-reembutir|/opt/lampiao/ferramentas/lampiao-reembutir|755|root|-"
 	"ferramentas/lampiao-mapas|/opt/lampiao/ferramentas/lampiao-mapas|755|root|-"
 	"ferramentas/lampiao-baixar|/opt/lampiao/ferramentas/lampiao-baixar|755|root|-"
 	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
