@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Qwen4-35B-A3B num PC modesto (ajustado numa GTX 1060 6 GB, 32 GB de RAM, Ryzen 5 5600).
-# Uso: ./qwen4.sh [server|cli] [flags extras do llama.cpp]   (padrão: server em http://127.0.0.1:8080)
+# Uso: ./qwen4.sh [server|cli] [flags extras do llama.cpp]   (padrão: server em http://127.0.0.1:8094, a porta do Lampião)
 # Ajuste por variável de ambiente, ex.: CTX=32768 CACHE=1024 ./qwen4.sh
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
@@ -34,5 +34,5 @@ echo "aquecendo $(basename "$M")…" >&2; cat "$M" > /dev/null
 export LD_LIBRARY_PATH="$BIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-server}" in
   cli) exec "$BIN/llama-cli" "${args[@]}" "${@:2}" ;;
-  *)   exec "$BIN/llama-server" "${args[@]}" --host 127.0.0.1 --port "${PORT:-8080}" "${@:2}" ;;
+  *)   exec "$BIN/llama-server" "${args[@]}" --host 127.0.0.1 --port "${PORT:-8094}" "${@:2}" ;;
 esac

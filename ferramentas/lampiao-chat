@@ -151,7 +151,10 @@ class Chat(BaseHTTPRequestHandler):
         except ErroPedido as e:
             return self.json(e.status, {"erro": str(e)})
         except (c.Erro, sqlite3.Error) as e:
-            return self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"erro": f"Base de conhecimento indisponível: {e}"})
+            # O detalhe (caminhos do disco) fica no registro; quem pergunta pode ser qualquer aparelho da rede.
+            print(f"lampiao-chat: base de conhecimento: {e}", file=sys.stderr, flush=True)
+            return self.json(HTTPStatus.SERVICE_UNAVAILABLE,
+                             {"erro": "A base de conhecimento está indisponível agora. No PC do Lampião, a página Manutenção mostra o motivo."})
 
         fontes, partes = [], []
         dados = {id_: (t, tema, p) for t, tema, p, _, _, id_ in linhas}

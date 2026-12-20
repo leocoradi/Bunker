@@ -64,6 +64,7 @@ ITENS=(
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
 	"sistema/desktop/lampiao.desktop|$CASA/.local/share/applications/lampiao.desktop|644|$DONO|-"
 	"marca/lampiao/svg/lampiao-horizontal-cor.svg|/srv/lampiao/painel/lampiao-horizontal-cor.svg|644|lampiao|-"
+	"marca/lampiao/svg/lampiao-horizontal-cor-fundo-escuro.svg|/srv/lampiao/painel/lampiao-horizontal-cor-fundo-escuro.svg|644|lampiao|-"
 	"marca/lampiao/web/favicon.ico|/srv/lampiao/painel/favicon.ico|644|lampiao|-"
 	"marca/lampiao/web/favicon.svg|/srv/lampiao/painel/favicon.svg|644|lampiao|-"
 	"marca/lampiao/web/apple-touch-icon.png|/srv/lampiao/painel/apple-touch-icon.png|644|lampiao|-"
