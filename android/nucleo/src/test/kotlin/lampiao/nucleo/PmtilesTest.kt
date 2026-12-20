@@ -87,9 +87,42 @@ class PmtilesTest {
             conferidos++
         }
         assertEquals(h.enderecados, conferidos.toLong(), "tiles endereçados no recorte")
+        // O tamanho medido antes de baixar é o dos dados do arquivo final.
+        assertEquals(h.dadosTam, Pmtiles.planejar(o, caixa, zoom).bytes, "tamanho previsto")
         // Fora da caixa e acima do zoom pedido: nada.
         assertNull(Pmtiles.tile(r, zoom, (1L shl zoom) / 3, (1L shl zoom) / 2))
         assertNull(Pmtiles.tile(r, zoom + 1, 0, 0))
         verificar(destino)
+    }
+
+    /**
+     * Com LAMPIAO_PROTOMAPS (um build diário do Protomaps) e LAMPIAO_RECORTE_REAL (pasta de saída): recorta a Bósnia
+     * como o app faz (país em zoom 10, região em 13), confere o tamanho previsto e o arquivo. O Actions usa estes
+     * arquivos para abrir a página de mapas no emulador.
+     */
+    @Test
+    fun recorteDoMapaMundiReal() {
+        val url = System.getenv("LAMPIAO_PROTOMAPS")?.takeIf { it.isNotEmpty() } ?: return
+        val saida = File(System.getenv("LAMPIAO_RECORTE_REAL")).apply { mkdirs() }
+        val o = Rede.origemHttp(url)
+        val recortes = listOf(
+            Triple("pais-ba.pmtiles", doubleArrayOf(15.71, 42.55, 19.62, 45.29), 10),
+            Triple("regiao-ba-herzegovina-neretva.pmtiles", doubleArrayOf(17.38, 42.57, 18.4, 43.87), 13),
+        )
+        for ((nome, caixa, zoom) in recortes) {
+            val destino = File(saida, nome)
+            val previsto = Pmtiles.planejar(o, caixa, zoom).bytes
+            Pmtiles.recortar(o, caixa, zoom, destino, File(saida, "$nome.temp"))
+            assertEquals(previsto, Pmtiles.cabecalho(Pmtiles.origemArquivo(destino).ler(0, Pmtiles.TAM_CABECALHO)).dadosTam, nome)
+            // O tile do centro em zoom 8 tem de ser igual ao da origem.
+            val z = 8
+            val x = ((caixa[0] + caixa[2]) / 2 + 180) / 360 * (1 shl z)
+            val lat = Math.toRadians((caixa[1] + caixa[3]) / 2)
+            val y = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * (1 shl z)
+            assertContentEquals(Pmtiles.tile(o, z, x.toLong(), y.toLong()), Pmtiles.tile(Pmtiles.origemArquivo(destino), z, x.toLong(), y.toLong()), nome)
+            verificar(destino)
+        }
+        File(saida, "areas.json").writeText(
+            """[{"nome":"Bósnia e Herzegovina","arquivo":"pais-ba.pmtiles"},{"nome":"Herzegovina-Neretva","arquivo":"regiao-ba-herzegovina-neretva.pmtiles"}]""")
     }
 }

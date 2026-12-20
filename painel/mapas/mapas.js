@@ -124,7 +124,7 @@ async function montar() {
   mapa.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }));
   mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
   mapa.on("error", e => {
-    console.error(e.error);
+    console.error(e.error?.message ?? e.error, e.error?.stack ?? "");
     avisar("Parte do mapa não carregou. Recarregue a página.");
   });
 

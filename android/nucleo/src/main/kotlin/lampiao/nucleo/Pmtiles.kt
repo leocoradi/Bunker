@@ -232,33 +232,26 @@ object Pmtiles {
 
     class Progresso(val etapa: String, val feito: Long, val total: Long)
 
-    private class Tile(val id: Long, val pos: Long, val tam: Int)
+    internal class Tile(val id: Long, val pos: Long, val tam: Int)
 
     /** Faixas de bytes da origem que se baixam de uma vez (tiles vizinhos com pouco espaço entre eles). */
     private class Lote(val inicio: Long, var fim: Long, var posTemp: Long = 0)
 
-    /**
-     * Recorta [origem] na caixa (oeste, sul, leste, norte) até [zoomMax] e grava em [destino].
-     * [temp] guarda os pedaços baixados (apagado no fim). [cancelado] é consultado entre os pedidos.
-     */
-    fun recortar(
-        origem: Origem,
-        caixa: DoubleArray,
-        zoomMax: Int,
-        destino: File,
-        temp: File,
-        paralelo: Int = 4,
-        cancelado: () -> Boolean = { false },
-        progresso: (Progresso) -> Unit = {},
-    ) {
+    /** Tiles da caixa na origem, achados pelos diretórios. [bytes]: soma dos conteúdos, quase o tamanho do arquivo final. */
+    class Plano internal constructor(val cabecalho: Cabecalho, val zMin: Int, val zMax: Int, internal val tiles: List<Tile>) {
+        internal val unicos: List<Tile> = tiles.distinctBy { it.pos }.sortedBy { it.pos }
+        val bytes: Long = unicos.sumOf { it.tam.toLong() }
+    }
+
+    /** Lê só os diretórios de [origem] que tocam a caixa (oeste, sul, leste, norte) até [zoomMax]: dá o tamanho antes de baixar. */
+    fun planejar(origem: Origem, caixa: DoubleArray, zoomMax: Int, paralelo: Int = 4, cancelado: () -> Boolean = { false }): Plano {
         val (oeste, sul, leste, norte) = caixa.toList()
         val h = cabecalho(origem.ler(0, TAM_CABECALHO))
         val zMax = minOf(zoomMax, h.zoomMax)
         val zMin = minOf(h.zoomMin, zMax)
-        progresso(Progresso("diretorios", 0, 0))
         val alvo = idsDaCaixa(oeste, sul, leste, norte, zMin, zMax)
 
-        // 1. Diretórios: da raiz às folhas que tocam a área.
+        // Diretórios: da raiz às folhas que tocam a área.
         fun algumEntre(a: Long, b: Long): Boolean { // existe id de alvo em [a, b)?
             var i = alvo.binarySearch(a)
             if (i < 0) i = -i - 1
@@ -294,10 +287,38 @@ object Pmtiles {
                 }
                 nivel = pedidos.map { it.get() }
             }
-            tiles.sortBy { it.id }
+        } finally {
+            pool.shutdownNow()
+        }
+        tiles.sortBy { it.id }
+        return Plano(h, zMin, zMax, tiles)
+    }
 
+    /**
+     * Recorta [origem] na caixa (oeste, sul, leste, norte) até [zoomMax] e grava em [destino].
+     * [temp] guarda os pedaços baixados (apagado no fim). [cancelado] é consultado entre os pedidos.
+     */
+    fun recortar(
+        origem: Origem,
+        caixa: DoubleArray,
+        zoomMax: Int,
+        destino: File,
+        temp: File,
+        paralelo: Int = 4,
+        cancelado: () -> Boolean = { false },
+        progresso: (Progresso) -> Unit = {},
+    ) {
+        val (oeste, sul, leste, norte) = caixa.toList()
+        progresso(Progresso("diretorios", 0, 0))
+        val plano = planejar(origem, caixa, zoomMax, paralelo, cancelado)
+        val h = plano.cabecalho
+        val zMin = plano.zMin
+        val zMax = plano.zMax
+        val tiles = plano.tiles
+        val pool = Executors.newFixedThreadPool(paralelo)
+        try {
             // 2. Conteúdos únicos, por posição na origem, juntados em lotes (buracos de até 256 KB valem a pena baixar junto).
-            val unicos = tiles.distinctBy { it.pos }.sortedBy { it.pos }
+            val unicos = plano.unicos
             val lotes = ArrayList<Lote>()
             for (t in unicos) {
                 val ultimo = lotes.lastOrNull()

@@ -67,6 +67,15 @@ jobs:
           go install github.com/protomaps/go-pmtiles@v1.31.2
           echo "LAMPIAO_TESTE_DADOS=$RUNNER_TEMP/dados" >> "$GITHUB_ENV"
           echo "PMTILES=$(go env GOPATH)/bin/go-pmtiles" >> "$GITHUB_ENV"
+          # Mapa-múndi real para o teste de recorte e para a página de mapas no emulador (build dos últimos dias).
+          for d in 0 1 2 3 4 5; do
+            url="https://build.protomaps.com/$(date -u -d "-$d day" +%Y%m%d).pmtiles"
+            if curl -fsI --max-time 20 "$url" > /dev/null; then
+              echo "LAMPIAO_PROTOMAPS=$url" >> "$GITHUB_ENV"
+              echo "LAMPIAO_RECORTE_REAL=$RUNNER_TEMP/mapa-real" >> "$GITHUB_ENV"
+              break
+            fi
+          done
 
       - name: Testes do núcleo
         working-directory: android
@@ -87,6 +96,7 @@ jobs:
         working-directory: android
         env:
           LAMPIAO_CHAVE_SENHA: ${{ secrets.LAMPIAO_CHAVE_SENHA }}
+          LAMPIAO_VERSAO: ${{ github.run_number }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
       - name: Conferir o APK
@@ -109,17 +119,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapa-teste
+          path: ${{ runner.temp }}/mapa-real/*
+          if-no-files-found: warn
+          retention-days: 3
+
   # Em outra máquina: a da compilação fica sem espaço para a imagem do emulador.
   emulador:
     needs: apk
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: lampiao-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: mapa-teste
+          path: mapa
       - name: Espaço e KVM para o emulador
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
@@ -132,9 +154,37 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # Imagem sem os serviços do Google: o processo deles cai no emulador e o Android fecha o app junto
+          # ("depends on provider ...FontsProvider in dying proc com.google.android.gms.persistent").
+          target: default
           disable-animations: true
           disk-size: 3000M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: bash android/teste/abrir-no-emulador.sh apk
+          script: bash android/teste/abrir-no-emulador.sh apk mapa
 
+  # Na main, com a chave do projeto: publica o APK como lançamento app-v<número>, que o app procura para se atualizar.
+  publicar:
+    needs: [apk, emulador]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lampiao-apk
+          path: apk
+      - name: Publicar a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAVE: ${{ secrets.LAMPIAO_CHAVE }}
+          NUMERO: ${{ github.run_number }}
+        run: |
+          if [[ -z $CHAVE ]]; then
+            echo "::warning::Sem a chave do projeto (LAMPIAO_CHAVE): a versão não é publicada, porque o app instalado não aceitaria outra assinatura."
+            exit 0
+          fi
+          cp apk/*.apk lampiao.apk
+          gh release create "app-v$NUMERO" lampiao.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Lampião 0.2.$NUMERO" --notes "App Lampião para Android, compilado do commit $GITHUB_SHA."

@@ -155,6 +155,16 @@ object Rede {
         throw Falha("redirecionamentos demais a partir de $url")
     }
 
+    /** Erro em frase para a tela. */
+    fun explicar(x: Exception): String = when (x) {
+        is java.net.UnknownHostException -> {
+            val servidor = Regex("\"([^\"]+)\"").find(x.message ?: "")?.groupValues?.get(1) ?: x.message
+            "Sem internet: o celular não achou o servidor $servidor. Confira a conexão e tente de novo."
+        }
+        is java.net.SocketTimeoutException -> "A conexão parou de responder. Tente de novo."
+        else -> x.message ?: x::class.java.simpleName
+    }
+
     /** Repete [bloco] em falha de rede, esperando 2, 4, 8... segundos. Cancelamento não repete. */
     fun <T> tentar(vezes: Int = 3, bloco: () -> T): T {
         var espera = 2000L

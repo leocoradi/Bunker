@@ -227,6 +227,16 @@ function escolhas() {
   };
 }
 
+// Tamanho dos mapas: o app lê os índices do mapa-múndi (uns segundos) e o resumo se redesenha com o número.
+let medida = { chave: "", bytes: null, erro: false };
+function medirMapas(mapas, chave) {
+  medida = { chave, bytes: null, erro: false };
+  const redesenhar = () => { if (medida.chave === chave && PASSOS[atual] === "resumo") montarResumo(); };
+  acao("medir-mapas", { mapas }).then(
+    bytes => { if (medida.chave === chave) medida.bytes = bytes; redesenhar(); },
+    () => { if (medida.chave === chave) medida.erro = true; redesenhar(); });
+}
+
 function montarResumo() {
   const e = escolhas();
   const ja = new Set(estado.tem?.biblioteca ?? []);
@@ -242,8 +252,10 @@ function montarResumo() {
   if (e.mapas) {
     const pais = regioes.find(p => p.c === e.mapas.pais);
     const partes = [pais?.n, e.mapas.regiao, ...e.mapas.cidades.map(c => c.nome)].filter(Boolean);
-    linhas.push(["Mapas: " + partes.join(", "), "tamanho no download"]);
-    desconhecido = true;
+    const chave = JSON.stringify(e.mapas);
+    if (medida.chave !== chave) medirMapas(e.mapas, chave);
+    if (medida.bytes != null) total += medida.bytes; else desconhecido = true;
+    linhas.push(["Mapas: " + partes.join(", "), medida.bytes != null ? tamanho(medida.bytes) : medida.erro ? "tamanho no download" : "medindo…"]);
   }
   if (e.ia === "celular") {
     const m = catalogo?.modelos?.find(x => x.chave === e.modelo);
@@ -271,7 +283,7 @@ function montarResumo() {
     box.append(el("p", "rotulo", disco.nome), medidor,
       el("p", falta ? "erro" : "nota", falta
         ? `Não cabe: são ${tamanho(total)} e há ${tamanho(disco.livre)} livres. Tire algum livro ou escolha um modelo menor.`
-        : `${tamanho(total)}${desconhecido ? " mais os mapas" : ""}, de ${tamanho(disco.livre)} livres.`));
+        : `${tamanho(total)}${desconhecido ? " mais o que ainda não foi medido" : ""}, de ${tamanho(disco.livre)} livres.`));
     $("seguinte").disabled = falta || linhas[0][0] === "Nada escolhido";
   }
 
@@ -346,15 +358,18 @@ function desenharTarefa(t) {
   const ant = $("anterior");
   ant.hidden = !(rodando || ["erro", "cancelado", "interrompido"].includes(t?.situacao));
   ant.dataset.modo = rodando ? "parar" : "repetir";
-  ant.textContent = rodando ? "Parar" : "Tentar de novo";
+  trocarTexto(ant, rodando ? "Parar" : "Tentar de novo");
   const seg = $("seguinte");
   seg.dataset.modo = "inicio";
   seg.disabled = false;
-  seg.textContent = rodando ? "Usar o app" : "Ir para o início";
+  trocarTexto(seg, rodando ? "Usar o app" : "Ir para o início");
 }
 
+function trocarTexto(e, texto) { if (e.textContent !== texto) e.textContent = texto; }
+
 async function acompanhar() {
-  mostrar("baixando");
+  // Só troca de tela na primeira vez: redesenhar os botões a cada segundo fazia o "Usar o app" piscar.
+  if (document.querySelector('[data-passo="baixando"]').hidden) mostrar("baixando");
   $("voltar-inicio").hidden = false;
   clearTimeout(acompanhando);
   try {

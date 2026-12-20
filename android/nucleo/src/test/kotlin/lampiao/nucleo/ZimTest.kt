@@ -78,4 +78,23 @@ class ZimTest {
             }
         }
     }
+
+    @Test
+    fun confereOChecksumGuardadoNoArquivo() {
+        val dir = pasta ?: return
+        val bons = dir.listFiles { f -> f.name.endsWith(".zim") && !f.name.startsWith("invalid.") }!!.sorted()
+        assertTrue(bons.isNotEmpty())
+        for (f in bons) assertTrue(Zim.confere(f), f.name)
+        val copia = File.createTempFile("alterado", ".zim")
+        try {
+            val b = bons.first().readBytes()
+            b[b.size / 2] = (b[b.size / 2].toInt() xor 1).toByte()
+            copia.writeBytes(b)
+            assertTrue(!Zim.confere(copia), "um byte trocado tem de falhar")
+            copia.writeBytes(b.copyOf(b.size - 1))
+            assertTrue(!Zim.confere(copia), "arquivo cortado tem de falhar")
+        } finally {
+            copia.delete()
+        }
+    }
 }
