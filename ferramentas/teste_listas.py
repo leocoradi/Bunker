@@ -26,8 +26,12 @@ def dos_ganchos():
     """Uma lista por gancho com regex (ligar, desligar, estado)."""
     listas = {}
     for gancho in json.loads(ler("sistema/controle/hooks.json")):
-        regra = gancho.get("trigger-rule", {}).get("match", {}).get("regex")
-        if regra:
+        regra = gancho["trigger-rule"]
+        condicoes = regra.get("and", [regra])
+        # Todo gancho exige o pedido da própria página do painel (ver test_so_da_pagina).
+        regex = [c["match"]["regex"] for c in condicoes if c["match"].get("type") == "regex"]
+        if regex:
+            regra = regex[0]
             m = re.fullmatch(r"\^lampiao-\((.+)\)\\\.service\$", regra)
             listas[gancho["id"]] = {f"lampiao-{n}.service" for n in m.group(1).split("|")}
     return listas
@@ -61,6 +65,15 @@ class TesteListas(unittest.TestCase):
         for nome, lista in fontes.items():
             with self.subTest(fonte=nome):
                 self.assertEqual(lista, esperado, f"{nome} difere de painel/servicos.json")
+
+
+    def test_so_da_pagina(self):
+        """Sem Sec-Fetch-Site: same-origin, o webhook recusa: um site de fora chega em 127.0.0.1:8093 sem passar pelo Caddy."""
+        exigido = {"type": "value", "value": "same-origin", "parameter": {"source": "header", "name": "Sec-Fetch-Site"}}
+        for gancho in json.loads(ler("sistema/controle/hooks.json")):
+            regra = gancho["trigger-rule"]
+            with self.subTest(gancho=gancho["id"]):
+                self.assertIn({"match": exigido}, regra.get("and", [regra]))
 
 
 if __name__ == "__main__":

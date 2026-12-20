@@ -22,14 +22,28 @@
       }
     ],
     "trigger-rule": {
-      "match": {
-        "type": "regex",
-        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
-        "parameter": {
-          "source": "url",
-          "name": "servico"
+      "and": [
+        {
+          "match": {
+            "type": "regex",
+            "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
+            "parameter": {
+              "source": "url",
+              "name": "servico"
+            }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "same-origin",
+            "parameter": {
+              "source": "header",
+              "name": "Sec-Fetch-Site"
+            }
+          }
         }
-      }
+      ]
     },
     "trigger-rule-mismatch-http-response-code": 400
   },
@@ -56,14 +70,28 @@
       }
     ],
     "trigger-rule": {
-      "match": {
-        "type": "regex",
-        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
-        "parameter": {
-          "source": "url",
-          "name": "servico"
+      "and": [
+        {
+          "match": {
+            "type": "regex",
+            "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
+            "parameter": {
+              "source": "url",
+              "name": "servico"
+            }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "same-origin",
+            "parameter": {
+              "source": "header",
+              "name": "Sec-Fetch-Site"
+            }
+          }
         }
-      }
+      ]
     },
     "trigger-rule-mismatch-http-response-code": 400
   },
@@ -86,14 +114,28 @@
       }
     ],
     "trigger-rule": {
-      "match": {
-        "type": "regex",
-        "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
-        "parameter": {
-          "source": "url",
-          "name": "servico"
+      "and": [
+        {
+          "match": {
+            "type": "regex",
+            "regex": "^lampiao-(5etools|mango|kiwix|chat|qwen4)\\.service$",
+            "parameter": {
+              "source": "url",
+              "name": "servico"
+            }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "same-origin",
+            "parameter": {
+              "source": "header",
+              "name": "Sec-Fetch-Site"
+            }
+          }
         }
-      }
+      ]
     },
     "trigger-rule-mismatch-http-response-code": 400
   },
@@ -110,7 +152,18 @@
         "source": "string",
         "name": "ligar"
       }
-    ]
+    ],
+    "trigger-rule": {
+      "match": {
+        "type": "value",
+        "value": "same-origin",
+        "parameter": {
+          "source": "header",
+          "name": "Sec-Fetch-Site"
+        }
+      }
+    },
+    "trigger-rule-mismatch-http-response-code": 403
   },
   {
     "id": "desligar-tudo",
@@ -125,6 +178,17 @@
         "source": "string",
         "name": "desligar"
       }
-    ]
+    ],
+    "trigger-rule": {
+      "match": {
+        "type": "value",
+        "value": "same-origin",
+        "parameter": {
+          "source": "header",
+          "name": "Sec-Fetch-Site"
+        }
+      }
+    },
+    "trigger-rule-mismatch-http-response-code": 403
   }
 ]

@@ -45,6 +45,7 @@ class TesteNome(unittest.TestCase):
             "água;rm -rf $HOME.pdf": "água_rm -rf _HOME.pdf",
             "a\nb\x00c.pdf": "a_b_c.pdf",
             "x" * 300 + ".pdf": "x" * envio.NOME_MAX + ".pdf",
+            "水" * 120 + ".pdf": "水" * (envio.NOME_BYTES // 3) + ".pdf",  # 3 bytes por letra: corta pelo limite do disco
         }
         for bruto, esperado in casos.items():
             self.assertEqual(envio.nome_seguro(bruto), esperado, bruto)
