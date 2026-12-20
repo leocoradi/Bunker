@@ -84,9 +84,10 @@ if [[ -n $mapa && -f $mapa/areas.json ]]; then
 	if tail -n "+$antes" logcat.txt | grep -F "tela: ERROR"; then
 		mapa_falhou=1
 	fi
-	pedidos=$(tail -n "+$antes" logcat.txt | grep -c "pmtiles 206" || true)
-	echo "pedidos aos recortes: $pedidos"
-	((pedidos > 2)) || mapa_falhou=1
+	# Com os tiles lidos, o MapLibre pede as fontes dos nomes (.pbf): sem esses pedidos, o mapa ficou vazio.
+	fontes=$(tail -n "+$antes" logcat.txt | grep -c "\.pbf 200" || true)
+	echo "fontes do mapa pedidas: $fontes"
+	((fontes > 0)) || mapa_falhou=1
 	echo "--- console da página ---"
 	grep -F "tela:" logcat.txt | tail -n 60 || true
 	echo "--- pedidos de mapas ---"
