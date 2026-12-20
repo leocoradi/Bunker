@@ -8,7 +8,7 @@ RequiresMountsFor=__BASE__/dados
 Type=oneshot
 User=lampiao
 Group=lampiao
-ExecStart=/usr/local/bin/lampiao-indexar
+ExecStart=/opt/lampiao/ferramentas/lampiao-indexar
 # Nunca baixa nada: o modelo de embedding já está em conhecimento/modelo.
 Environment=HF_HUB_OFFLINE=1
 # OCR e embeddings usam toda a CPU; ficam atrás do resto da máquina.

@@ -96,6 +96,18 @@ class TesteChat(unittest.TestCase):
         self.assertEqual(e.exception.code, 503)
         self.assertIn("desligada", json.load(e.exception)["erro"])
 
+    def test_erro_da_base_nao_vaza(self):
+        falha = c.Erro("Índice não encontrado em /caminho/do/disco/livros.sqlite. Rode lampiao-indexar.")
+        self.enterContext(mock.patch.object(c, "buscar", side_effect=falha))
+        self.enterContext(mock.patch("sys.stderr"))  # o detalhe vai para o registro
+        pedido = urllib.request.Request(self.url + "perguntar", headers={"Content-Type": "application/json"},
+                                        data=json.dumps({"modelo": "qwen4", "mensagens": [
+                                            {"papel": "usuario", "texto": "oi"}]}).encode())
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(pedido)
+        self.assertEqual(e.exception.code, 503)
+        self.assertNotIn("/caminho", json.load(e.exception)["erro"])
+
     def test_conversa(self):
         linhas = [("Primeiros socorros", "saude", 2, "texto", 0.1, 7)]
         self.enterContext(mock.patch.object(c, "buscar", return_value=linhas))

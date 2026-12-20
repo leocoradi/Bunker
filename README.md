@@ -109,7 +109,7 @@ AGENTS.md       regras para quem contribui, gente ou agente
 
 ## Estado do projeto
 
-Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, manutenção, 5eTools e Mangá. Planejados e ainda não começados: cursos (Kolibri), livros (Calibre), ferramentas offline, rádio (Meshtastic), vídeos, senhas, inventário e backup automático ([próximos passos](docs/arquitetura.md#próximos-passos)).
+Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, manutenção, 5eTools e Mangá. Planejados e ainda não começados: livros (Calibre), ferramentas offline, rádio (Meshtastic), vídeos, senhas, inventário, estoque de comida e backup automático ([próximos passos](docs/arquitetura.md#próximos-passos)).
 
 O Lampião parte das ideias e da curadoria do [Project N.O.M.A.D.](https://github.com/Crosstalk-Solutions/project-nomad), com os programas instalados direto no sistema e fontes brasileiras no lugar das americanas sempre que possível.
 

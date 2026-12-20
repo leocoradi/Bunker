@@ -47,9 +47,10 @@ fi
 [[ $CASA == /?* && $CASA != *['|&\\']* ]] || falha "pasta pessoal de $DONO inesperada: $CASA"
 GUARDA=$RAIZ$BASE/admin/antes/$(date +%Y%m%d-%H%M%S)
 
-# arquivo no repositório | destino | modo | dono | depois de trocar (unidade p/ try-restart, ou caddy, daemon, sysusers, qwen4, -)
+# arquivo no repositório | destino | modo | dono | depois de trocar, separado por espaço (unidade p/ try-restart, ou caddy, daemon, sysusers, qwen4, -)
 ITENS=(
-	"ferramentas/conhecimento.py|/opt/lampiao/ferramentas/conhecimento.py|644|root|lampiao-chat.service"
+	"ferramentas/conhecimento.py|/opt/lampiao/ferramentas/conhecimento.py|644|root|lampiao-chat.service lampiao-envio.service lampiao-manutencao.service"
+	"ferramentas/servico.py|/opt/lampiao/ferramentas/servico.py|644|root|lampiao-chat.service lampiao-envio.service lampiao-manutencao.service"
 	"ferramentas/lampiao-chat|/opt/lampiao/ferramentas/lampiao-chat|755|root|lampiao-chat.service"
 	"ferramentas/lampiao-envio|/opt/lampiao/ferramentas/lampiao-envio|755|root|lampiao-envio.service"
 	"ferramentas/lampiao-manutencao|/opt/lampiao/ferramentas/lampiao-manutencao|755|root|lampiao-manutencao.service"
@@ -64,6 +65,7 @@ ITENS=(
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
 	"sistema/desktop/lampiao.desktop|$CASA/.local/share/applications/lampiao.desktop|644|$DONO|-"
 	"marca/lampiao/svg/lampiao-horizontal-cor.svg|/srv/lampiao/painel/lampiao-horizontal-cor.svg|644|lampiao|-"
+	"marca/lampiao/svg/lampiao-horizontal-cor-fundo-escuro.svg|/srv/lampiao/painel/lampiao-horizontal-cor-fundo-escuro.svg|644|lampiao|-"
 	"marca/lampiao/web/favicon.ico|/srv/lampiao/painel/favicon.ico|644|lampiao|-"
 	"marca/lampiao/web/favicon.svg|/srv/lampiao/painel/favicon.svg|644|lampiao|-"
 	"marca/lampiao/web/apple-touch-icon.png|/srv/lampiao/painel/apple-touch-icon.png|644|lampiao|-"
@@ -159,7 +161,7 @@ for i in "${diferentes[@]}"; do
 	else
 		install -D -m "$modo" -o "$dono" -g "$dono" "$TMPF/${arq//\//_}" "$dest"
 	fi
-	[ "$acao" = - ] || depois[$acao]=1
+	if [ "$acao" != - ]; then for a in $acao; do depois[$a]=1; done; fi
 done
 echo "$COMMIT" >"$REGISTRO"
 echo "Arquivos antigos guardados em $GUARDA"

@@ -95,7 +95,7 @@ def abrir_banco(escrita=False):
         con.close()
         raise Erro(f"O índice foi feito com o modelo '{modelo}', não com '{MODELO}'. "
                    "Para converter sem perder o índice, siga 'Troca para o EmbeddingGemma' "
-                   "em docs/arquitetura.md (lampiao-reembutir).")
+                   "em docs/historico.md (lampiao-reembutir).")
     return con
 
 
