@@ -204,7 +204,7 @@ O usuário instalou o APK e escolheu a Bósnia para testar os mapas. Encontrou: 
 - Botão piscando: o progresso redesenhava a tela inteira a cada segundo; agora só o texto que mudou é trocado.
 - Kiwix: o espelho oficial do `ftp.fau.de` entra quando o servidor principal não é encontrado. Como o espelho não tem `.sha256`, a conferência passa a ser o MD5 interno do `.zim`.
 - Tamanhos: os livros sem tamanho eram consequência do mesmo erro de nome; os mapas nunca tinham tamanho antes do download e passaram a ser medidos pelos diretórios do PMTiles.
-- Mapa cinza: o Chromium do PC abre os mesmos recortes sem erro, então o teste no emulador passou a recortar a Bósnia do build real do Protomaps e abrir a página de mapas, com o console no log.
+- Mapa cinza: o Chromium do PC abria os mesmos recortes sem erro. O teste no emulador, com a Bósnia recortada do build real do Protomaps e com a amostra oficial de Florença, deu "Failed to fetch" nos dois: defeito do app, não do arquivo. Causa: o WebView aplica o cabeçalho Range sozinho, pulando o início do fluxo que o app entrega (`InputStreamReader::Seek` do Chromium); o app já entregava o fluxo posicionado no início do pedaço, então todo pedido fora do byte 0 falhava. Agora o fluxo começa no byte 0 e para no fim do pedaço, e o teste do emulador falha se a página de mapas não pedir os tiles.
 - Atualização pelo GitHub Releases, que exige a chave de assinatura fixa e repositório público (o repositório continua privado até o usuário decidir).
 
 ## Caddy como porta de entrada

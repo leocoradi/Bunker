@@ -77,9 +77,16 @@ if [[ -n $mapa && -f $mapa/areas.json ]]; then
 	pid=$(adb shell pidof "$PACOTE" || true)
 	esperar "Herzegovina" 60
 	foto inicio-com-mapas
+	antes=$(wc -l < logcat.txt)
 	tocar "Mapas"
 	sleep 25 # a página carrega o MapLibre e os tiles
 	foto pagina-de-mapas
+	if tail -n "+$antes" logcat.txt | grep -F "tela: ERROR"; then
+		mapa_falhou=1
+	fi
+	pedidos=$(tail -n "+$antes" logcat.txt | grep -c "pmtiles 206" || true)
+	echo "pedidos aos recortes: $pedidos"
+	((pedidos > 2)) || mapa_falhou=1
 	echo "--- console da página ---"
 	grep -F "tela:" logcat.txt | tail -n 60 || true
 	echo "--- pedidos de mapas ---"
@@ -104,6 +111,10 @@ if [[ -n $mapa && -f $mapa/areas.json ]]; then
 	fi
 fi
 
+if [[ -n ${mapa_falhou:-} ]]; then
+	echo "a página de mapas não carregou os tiles do recorte real (ver console acima)" >&2
+	exit 1
+fi
 if grep -q "Process: $PACOTE" logcat.txt; then
 	echo "o app caiu" >&2
 	exit 1
