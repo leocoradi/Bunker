@@ -213,9 +213,9 @@ O 5eTools abre em `https://5etools.local/` (2024) e `https://5etools-2014.local/
 
 O Mango abre em `https://mango.local/`. Para as extensões, ele precisa do Java: `sudo pacman -S --needed jdk21-openjdk`. A conta de acesso segue o [README do Mango](https://github.com/apixelsnet/mango). Não abra o aplicativo de desktop do Mango junto com o serviço: os dois usariam o mesmo banco.
 
-### 4.6 Time de bots (opcional)
+### 4.6 Hermes Agent (opcional)
 
-O assistente com ferramentas e os bots que ajudam a desenvolver o Lampião usam o [Hermes Agent](https://github.com/NousResearch/hermes-agent) e uma API de modelos na nuvem. Não são necessários para usar o Lampião. Ver [bots.md](bots.md).
+O [Hermes Agent](https://github.com/NousResearch/hermes-agent) pode consultar os livros pelo `lampiao-mcp` (ferramenta `buscar_conhecimento`, em stdio). Não é necessário para usar o Lampião.
 
 ## 5. Certificado em cada aparelho
 
