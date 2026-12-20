@@ -453,9 +453,9 @@ Uma instalação guiada pergunta, em cinco passos:
 | Biblioteca | Uma Wikipédia em português (completa sem imagens, completa com imagens ou só os artigos principais) e os extras: Wikipédia médica, Wikilivros, iFixit. Cada um mostra o tamanho atual no Kiwix |
 | Mapas | País, região (estado) e até seis cidades em detalhe de rua, e se quer farmácias, hospitais e lojas de material de construção dessas cidades |
 | IA | No celular (modelo leve, equilibrado ou melhor, com a memória recomendada), de fora (outra IA consulta o celular pela rede) ou nenhuma |
-| Resumo | Quanto vai ocupar, quanto há livre e o que será apagado |
+| Resumo | Quanto vai ocupar (os mapas são medidos na hora, lendo o índice do mapa-múndi), quanto há livre e o que será apagado |
 
-Os downloads seguem com a tela apagada, com o andamento na notificação. Dá para parar e continuar depois: o que já baixou fica guardado e cada arquivo é conferido pelo SHA-256 antes de valer. Para mudar as escolhas, abra a instalação de novo pela tela inicial; o que sair da lista é apagado.
+Os downloads seguem com a tela apagada, com o andamento na notificação. Dá para parar e continuar depois: o que já baixou fica guardado e cada arquivo é conferido pelo SHA-256 antes de valer. Se o celular não achar o servidor do Kiwix, os livros vêm de um espelho oficial e são conferidos pelo checksum que o próprio arquivo guarda. Para mudar as escolhas, abra a instalação de novo pela tela inicial ou por Configurações; o que sair da lista é apagado.
 
 ### 12.3 Uso
 
@@ -464,9 +464,20 @@ Os downloads seguem com a tela apagada, com o andamento na notificação. Dá pa
 - **Perguntar à IA** (IA no celular): procura na biblioteca artigos com o assunto da pergunta, responde com base neles e mostra as fontes.
 - **IA de fora**: liga um servidor MCP na rede Wi-Fi para uma IA de outro aparelho (como o Claude Code ou o Claude Desktop num computador) consultar a biblioteca e os locais do mapa. A tela mostra o endereço, o código de acesso e o comando para configurar. Fica ligado enquanto o app estiver aberto. O tráfego na rede local não é criptografado: use só em redes de confiança e troque o código se ele vazar.
 
-### 12.4 Atualizar e desinstalar
+### 12.4 Configurações
 
-Uma versão nova instala por cima só se tiver a mesma assinatura (ver [android/README.md](../android/README.md#assinatura)). Desinstalar o app apaga todo o conteúdo baixado.
+A engrenagem na tela inicial abre:
+
+- **Conteúdo e espaço**: quanto ocupa a biblioteca (e cada livro), os mapas e o modelo de IA, e o espaço livre. O botão "Mudar livros, mapas e IA" abre a instalação com as escolhas de agora.
+- **IA**: o tipo escolhido, com atalho para a instalação e, na IA de fora, para a tela de ligar e configurar.
+- **Aparência**: igual ao celular, claro ou escuro.
+- **Atualizações**: a versão instalada, "Procurar agora" e a opção de procurar sozinho uma vez por dia.
+
+### 12.5 Atualizar e desinstalar
+
+O app procura versão nova nos lançamentos do repositório no GitHub (uma vez por dia, se a opção estiver ligada). Quando há, a tela inicial avisa e Configurações mostra o botão "Atualizar": o app baixa o APK, confere o SHA-256 e entrega ao instalador do Android. Na primeira vez o Android pede para permitir "Instalar apps desconhecidos" para o Lampião e confirma a instalação; do Android 12 em diante as seguintes podem ir sem pergunta. Isso depende de duas coisas do lado do repositório: a chave de assinatura do projeto (ver [android/README.md](../android/README.md#assinatura)) e lançamentos que o celular consiga ler sem login, ou seja, repositório público.
+
+Uma versão nova instala por cima só se tiver a mesma assinatura. Desinstalar o app apaga todo o conteúdo baixado.
 
 ## Para ir além
 

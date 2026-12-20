@@ -197,6 +197,16 @@ Pedido do usuário: uma versão mobile first, com tela de instalação que deixe
 - IA no celular: Qwen3.5 (0,8B, 2B ou 4B, Q4_K_M) com o llama.cpp na mesma versão do PC. A instalação recomenda pelo tamanho da memória, sem passar do modelo equilibrado.
 - O APK é compilado no GitHub Actions porque o ambiente de desenvolvimento não alcança o SDK do Android.
 
+### Primeiro teste num celular real (19/12/2026)
+
+O usuário instalou o APK e escolheu a Bósnia para testar os mapas. Encontrou: o botão "Usar o app" piscando durante o download, a Wikipédia falhando com "Unable to resolve host download.kiwix.org" (os mapas baixaram), o mapa cinza com "Parte do mapa não carregou" e o resumo sem o tamanho dos pacotes. Pediu também atualização automática e uma tela de configurações (mapas, IA, tema claro e escuro).
+
+- Botão piscando: o progresso redesenhava a tela inteira a cada segundo; agora só o texto que mudou é trocado.
+- Kiwix: o espelho oficial do `ftp.fau.de` entra quando o servidor principal não é encontrado. Como o espelho não tem `.sha256`, a conferência passa a ser o MD5 interno do `.zim`.
+- Tamanhos: os livros sem tamanho eram consequência do mesmo erro de nome; os mapas nunca tinham tamanho antes do download e passaram a ser medidos pelos diretórios do PMTiles.
+- Mapa cinza: o Chromium do PC abre os mesmos recortes sem erro, então o teste no emulador passou a recortar a Bósnia do build real do Protomaps e abrir a página de mapas, com o console no log.
+- Atualização pelo GitHub Releases, que exige a chave de assinatura fixa e repositório público (o repositório continua privado até o usuário decidir).
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.

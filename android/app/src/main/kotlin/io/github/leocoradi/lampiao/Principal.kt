@@ -4,8 +4,10 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -36,6 +38,16 @@ import kotlin.concurrent.thread
 class Principal : Activity() {
     private lateinit var web: WebView
     private lateinit var servidor: Servidor
+
+    /** Tema escolhido nas Configurações: troca o modo noturno só deste app (e o prefers-color-scheme das telas). */
+    override fun attachBaseContext(base: Context) {
+        Lampiao.iniciar(base)
+        val noite = when (Lampiao.tema) { "claro" -> Configuration.UI_MODE_NIGHT_NO; "escuro" -> Configuration.UI_MODE_NIGHT_YES; else -> null }
+        if (noite == null) return super.attachBaseContext(base)
+        val c = Configuration(base.resources.configuration)
+        c.uiMode = (c.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or noite
+        super.attachBaseContext(base.createConfigurationContext(c))
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(salvo: Bundle?) {
@@ -111,6 +123,7 @@ class Principal : Activity() {
 
         // Recriada antes de a página carregar, o estado salvo vem vazio: aí começa do início.
         if (salvo == null || web.restoreState(salvo) == null) web.loadUrl(Servidor.INICIO)
+        if (salvo == null && !Downloads.rodando) Atualizador.talvezProcurar(this)
     }
 
     private fun voltar() {
@@ -168,6 +181,11 @@ class Principal : Activity() {
                     "comecar" -> comecar(pedido)
                     "parar" -> { Downloads.parar(); true }
                     "medir-mapas" -> medirMapas(pedido)
+                    "configuracoes" -> configuracoes()
+                    "tema" -> { Lampiao.tema = pedido.optString("tema"); runOnUiThread { recreate() }; true }
+                    "atualizar-sozinho" -> { Lampiao.atualizarSozinho = pedido.optBoolean("ligado"); true }
+                    "atualizar-procurar" -> Atualizador.procurar(this)
+                    "atualizar-instalar" -> Atualizador.instalar(this)
                     "perguntar" -> {
                         if (Downloads.rodando) throw IllegalStateException("Espere os downloads terminarem para usar a IA.")
                         IALocal.perguntar(this, pedido.optJSONArray("mensagens") ?: JSONArray(), pedido.optBoolean("consultar", true)) { p ->
@@ -207,6 +225,12 @@ class Principal : Activity() {
         pedirNotificacoes()
         Downloads.comecar(this)
         return true
+    }
+
+    private fun configuracoes(): JSONObject {
+        val (codigo, nome) = Atualizador.versao(this)
+        return JSONObject().put("tema", Lampiao.tema).put("atualizarSozinho", Lampiao.atualizarSozinho)
+            .put("versao", nome).put("codigo", codigo).put("atualizacao", Atualizador.estado)
     }
 
     /** Bytes que os mapas escolhidos vão ocupar, para o resumo antes de baixar. */

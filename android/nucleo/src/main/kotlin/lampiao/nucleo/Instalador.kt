@@ -76,15 +76,7 @@ class Instalador(
         return estado
     }
 
-    private fun mensagem(x: Exception): String = when (x) {
-        is java.net.UnknownHostException -> {
-            val servidor = Regex("\"([^\"]+)\"").find(x.message ?: "")?.groupValues?.get(1) ?: x.message
-            "Sem internet: o celular não achou o servidor $servidor. Confira a conexão e tente de novo."
-        }
-        is java.net.SocketTimeoutException -> "A conexão parou de responder. Tente de novo."
-        is Escolhas.Invalida -> x.message ?: "escolha inválida"
-        else -> x.message ?: x::class.java.simpleName
-    }
+    private fun mensagem(x: Exception): String = if (x is Escolhas.Invalida) x.message ?: "escolha inválida" else Rede.explicar(x)
 
     private fun avisar() {
         val copia = synchronized(estado) { JSONObject(estado.toString()) }

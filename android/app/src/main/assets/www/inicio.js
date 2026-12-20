@@ -41,6 +41,7 @@ async function montar() {
       descricao: "Uma IA na internet consulta a biblioteca e os mapas deste celular." }));
   }
   document.getElementById("partes").replaceChildren(...lista);
+  document.getElementById("versao-nova").hidden = e.atualizacao?.situacao !== "disponivel";
 
   const t = e.tarefa;
   const faixa = document.getElementById("baixando");
