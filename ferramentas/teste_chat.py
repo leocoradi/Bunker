@@ -96,6 +96,20 @@ class TesteChat(unittest.TestCase):
         self.assertEqual(e.exception.code, 503)
         self.assertIn("desligada", json.load(e.exception)["erro"])
 
+    def test_recusa_nome_de_outro_site(self):
+        """DNS rebinding: o navegador manda o nome do site no Host; só lampiao.local e IP passam."""
+        for host, codigo in (("evil.example:8090", 403), ("lampiao.local", 204), ("192.168.1.200", 204)):
+            with self.subTest(host=host):
+                pedido = urllib.request.Request(self.url + "vivo", headers={"Host": host})
+                try:
+                    with urllib.request.urlopen(pedido) as r:
+                        status = r.status
+                except urllib.error.HTTPError as e:
+                    status = e.code
+                self.assertEqual(status, codigo)
+        self.assertTrue(chat.servico.host_permitido("[::1]:8090"))
+        self.assertFalse(chat.servico.host_permitido(""))
+
     def test_erro_da_base_nao_vaza(self):
         falha = c.Erro("Índice não encontrado em /caminho/do/disco/livros.sqlite. Rode lampiao-indexar.")
         self.enterContext(mock.patch.object(c, "buscar", side_effect=falha))

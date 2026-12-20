@@ -26,6 +26,7 @@ SOBREPOSICAO = 100
 TRECHO_MINIMO = 20     # descarta números de página e restos soltos
 OCR_IDIOMAS = "por"    # "por+eng" se tesseract-data-eng estiver instalado
 FIM_DE_FRASE = re.compile(r"[.!?;:]\s")
+TEMPO_MAXIMO = 3600    # s por programa (pdftotext, ocrmypdf); um PDF que trava o ghostscript ou o tesseract falha sozinho
 
 
 def avisar(msg):
@@ -47,9 +48,11 @@ def tema_e_titulo(rel):
 
 def rodar(cmd, env=None):
     try:
-        return subprocess.run(cmd, capture_output=True, check=True, env=env).stdout
+        return subprocess.run(cmd, capture_output=True, check=True, env=env, timeout=TEMPO_MAXIMO).stdout
     except FileNotFoundError:
         raise c.Erro(f"Programa não instalado: {cmd[0]}") from None
+    except subprocess.TimeoutExpired:
+        raise c.Erro(f"{cmd[0]} passou de {TEMPO_MAXIMO // 60} minutos neste PDF; desisti dele.") from None
     except subprocess.CalledProcessError as e:
         detalhe = e.stderr.decode("utf-8", "replace").strip()[-500:]
         raise c.Erro(f"{cmd[0]} falhou (código {e.returncode}): {detalhe}") from None

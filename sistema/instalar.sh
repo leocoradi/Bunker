@@ -36,7 +36,7 @@ done <"$CONF"
 BASE=${BASE%/}
 octeto='([0-9]{1,3})'
 [[ $DONO =~ ^[a-z_][a-z0-9_-]*$ ]] || falha "DONO= em $CONF precisa ser a sua conta no Linux (hoje: '$DONO')."
-[[ $BASE == /?* && $BASE != *['|&\\']* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto, sem | & ou \\."
+[[ $BASE == /?* && $BASE != *['|&\\ ']* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto, sem espaço, | & ou \\ (o systemd separa caminhos por espaço)."
 [[ $IP =~ ^$octeto\.$octeto\.$octeto\.$octeto$ ]] || falha "IP= em $CONF não é um IPv4 (hoje: '$IP')."
 [[ $REDE =~ ^$octeto\.$octeto\.$octeto\.$octeto/[0-9]{1,2}$ ]] || falha "REDE= em $CONF não é uma faixa como 192.168.1.0/24."
 if [ -n "$RAIZ" ]; then

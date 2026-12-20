@@ -6,6 +6,8 @@ RequiresMountsFor=__BASE__/dados
 
 [Service]
 Type=oneshot
+# oneshot não tem limite de tempo por padrão: se algo travar fora do limite de 1 h por programa do indexador, a rodada cai e a próxima confere de novo.
+TimeoutStartSec=12h
 User=lampiao
 Group=lampiao
 ExecStart=/opt/lampiao/ferramentas/lampiao-indexar

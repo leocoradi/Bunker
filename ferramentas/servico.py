@@ -3,6 +3,7 @@
 Respostas em JSON, leitura do pedido, validação das mensagens de uma conversa e a conversa em
 streaming com a IA local (llama-server, API OpenAI). Só biblioteca padrão.
 """
+import ipaddress
 import json
 import sys
 import urllib.error
@@ -63,10 +64,35 @@ def ler_mensagens(corpo):
     return pedido, convertidas
 
 
+def host_permitido(host):
+    """lampiao.local ou um IP, com ou sem porta. Barra o DNS rebinding: um site cujo nome passa a apontar para
+    127.0.0.1 manda o próprio nome no Host, e esse nome nunca é um IP."""
+    nome = host.lower()
+    if nome.startswith("["):  # IPv6 com porta: "[::1]:8096"
+        nome = nome[1:].split("]")[0]
+    elif nome.count(":") == 1:  # "nome:porta"
+        nome = nome.split(":")[0]
+    if nome == "lampiao.local":
+        return True
+    try:
+        ipaddress.ip_address(nome)
+    except ValueError:
+        return False
+    return True
+
+
 class Handler(BaseHTTPRequestHandler):
     """Base dos serviços: registro no stderr, respostas JSON sem cache e a conversa em streaming."""
 
     sys_version = ""
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if not host_permitido(self.headers.get("Host", "")):
+            self.json(HTTPStatus.FORBIDDEN, {"erro": "Endereço não reconhecido."})
+            return False
+        return True
 
     def log_message(self, formato, *args):
         print(f"{self.address_string()} {formato % args}", file=sys.stderr, flush=True)

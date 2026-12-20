@@ -30,6 +30,7 @@ ENDERECO = ("127.0.0.1", int(os.environ.get("LAMPIAO_ENVIO_PORTA", "8095")))
 TAMANHO_MAX = 500 * 1024 * 1024  # bytes; o Caddy corta antes no mesmo valor (request_body)
 FOLGA_DISCO = 1024 * 1024 * 1024  # deixa 1 GB livre no HD para o índice e o OCR
 NOME_MAX = 120                    # caracteres, sem o .pdf
+NOME_BYTES = 200                  # o ext4 aceita 255 bytes por nome; sobra para " (99).pdf"
 FILA_MAX = 20                     # nomes da fila mostrados na página
 TEMP = ".enviando"                # dentro de entrada/: o indexador ignora pastas com ponto e o inotify não olha subpastas
 
@@ -40,7 +41,7 @@ def nome_seguro(bruto):
     if nome.lower().endswith(".pdf"):
         nome = nome[:-4]
     nome = re.sub(r"[^\w .()\-]", "_", nome)  # \w já inclui letras acentuadas
-    nome = " ".join(nome.split())[:NOME_MAX].strip(" ._-")
+    nome = " ".join(nome.split())[:NOME_MAX].encode()[:NOME_BYTES].decode(errors="ignore").strip(" ._-")
     return (nome or "documento") + ".pdf"
 
 

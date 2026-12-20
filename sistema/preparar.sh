@@ -44,7 +44,7 @@ if [ -z "$IP" ] || [ -z "$REDE" ]; then
 	ip -4 -o addr show scope global | awk '{print "  " $2 ": " $4}' >&2
 	falha "preencha IP= e REDE= em $CONF. Se o computador aparece como 192.168.1.23/24, use um IP fora da faixa que o roteador distribui (por exemplo IP=192.168.1.200) e REDE=192.168.1.0/24."
 fi
-[[ $BASE == /?* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto."
+[[ $BASE == /?* && $BASE != *' '* ]] || falha "BASE= em $CONF precisa ser um caminho absoluto, sem espaço (o systemd separa caminhos por espaço)."
 [ -d "$(dirname "$BASE")" ] || falha "$(dirname "$BASE") não existe. Se é um disco separado, ele está montado? (BASE= em $CONF)"
 runuser -u "$DONO" -- git -C "$REPO" rev-parse --verify -q "$COMMIT^{commit}" >/dev/null ||
 	falha "o commit $COMMIT não está em $REPO. Rode antes: git -C $REPO fetch origin"
