@@ -360,6 +360,35 @@ class Zim(arquivo: File) : Closeable {
         }
         return saida
     }
+
+    companion object {
+        /**
+         * Confere o MD5 que o próprio arquivo guarda no fim (posição no byte 72 do cabeçalho), sobre tudo antes dele.
+         * Usado quando o espelho não publica o SHA-256. Falso se o arquivo estiver cortado ou alterado.
+         */
+        fun confere(arquivo: File, cancelado: () -> Boolean = { false }): Boolean {
+            java.io.RandomAccessFile(arquivo, "r").use { f ->
+                if (f.length() < 80) return false
+                f.seek(72)
+                val pos = java.lang.Long.reverseBytes(f.readLong())
+                if (pos < 80 || pos + 16 != f.length()) return false
+                val md = java.security.MessageDigest.getInstance("MD5")
+                val buf = ByteArray(1 shl 20)
+                f.seek(0)
+                var falta = pos
+                while (falta > 0) {
+                    if (cancelado()) throw Rede.Cancelado()
+                    val n = f.read(buf, 0, minOf(buf.size.toLong(), falta).toInt())
+                    if (n < 0) return false
+                    md.update(buf, 0, n)
+                    falta -= n
+                }
+                val gravado = ByteArray(16)
+                f.readFully(gravado)
+                return md.digest().contentEquals(gravado)
+            }
+        }
+    }
 }
 
 internal fun ByteArray.indexOfZero(de: Int): Int {

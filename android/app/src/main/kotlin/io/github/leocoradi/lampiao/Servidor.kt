@@ -118,14 +118,18 @@ class Servidor(private val assets: AssetManager) {
         }
         if (inicio > fim || inicio >= total) return resposta(416, tipo, ByteArrayInputStream(ByteArray(0)), mapOf("Content-Range" to "bytes */$total"))
         val n = fim - inicio + 1
-        val e = FileInputStream(f)
-        e.channel.position(inicio)
-        return resposta(206, tipo, Limitado(e, n), mapOf(
+        // O WebView aplica o Range sozinho: pula `inicio` bytes do fluxo entregue (InputStreamReader::Seek no
+        // Chromium). Por isso o fluxo começa no byte 0 do arquivo e termina no fim do pedaço; posicionado em
+        // `inicio`, o pulo ia além do pedaço e o fetch falhava ("Failed to fetch", mapa cinza no celular).
+        return resposta(206, tipo, Limitado(FileInputStream(f), fim + 1), mapOf(
             "Accept-Ranges" to "bytes", "Content-Range" to "bytes $inicio-$fim/$total", "Content-Length" to n.toString()))
     }
 
-    private class Limitado(e: InputStream, private var resta: Long) : FilterInputStream(e) {
+    /** Os primeiros [resta] bytes de [e]; pulo e bytes disponíveis também param no limite. */
+    internal class Limitado(e: InputStream, private var resta: Long) : FilterInputStream(e) {
         override fun read(): Int = if (resta <= 0) -1 else super.read().also { if (it >= 0) resta-- }
+        override fun skip(n: Long): Long = super.skip(minOf(n, resta)).also { if (it > 0) resta -= it }
+        override fun available(): Int = minOf(super.available().toLong(), resta).toInt()
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             if (resta <= 0) return -1
             val n = super.read(b, off, minOf(len.toLong(), resta).toInt())

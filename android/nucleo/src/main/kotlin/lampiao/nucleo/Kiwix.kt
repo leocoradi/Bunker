@@ -4,9 +4,12 @@ package lampiao.nucleo
  * Catálogo de livros (.zim) que a instalação oferece e a resolução da versão mais recente de cada um
  * no servidor do Kiwix, como o lampiao-baixar do PC: lista a pasta, pega o arquivo de data mais nova,
  * o tamanho (HEAD) e o SHA-256 publicado ao lado (<arquivo>.sha256).
+ * Se o servidor oficial não responder (já aconteceu de o celular não achar o endereço), usa um espelho oficial
+ * do Kiwix (https://ftp.fau.de/kiwix/mirrors.html). O espelho não publica SHA-256: aí a conferência é o MD5
+ * que o próprio .zim guarda (Zim.confere).
  */
 object Kiwix {
-    const val SERVIDOR = "https://download.kiwix.org/zim"
+    val SERVIDORES = listOf("https://download.kiwix.org/zim", "https://ftp.fau.de/kiwix/zim")
 
     /** [grupo] "wikipedia": escolha única entre as Wikipédias gerais. */
     class Livro(val id: String, val grupo: String, val nome: String, val descricao: String)
@@ -27,9 +30,8 @@ object Kiwix {
     )
     val POR_ID = CATALOGO.associateBy { it.id }
 
-    class Versao(val arquivo: String, val url: String, val tamanho: Long?)
-
-    private fun pasta(id: String) = "$SERVIDOR/${id.substringBefore('_')}/"
+    /** [oficial]: veio do servidor do Kiwix, que publica o SHA-256; falso quando veio do espelho. */
+    class Versao(val arquivo: String, val url: String, val tamanho: Long?, val oficial: Boolean)
 
     /** Arquivo mais recente de [id] numa listagem de pasta (nomes terminam em _AAAA-MM.zim). */
     fun maisRecente(id: String, listagem: String): String? =
@@ -37,9 +39,19 @@ object Kiwix {
 
     fun versao(id: String): Versao? {
         require(id in POR_ID) { "livro fora do catálogo: $id" }
-        val arquivo = maisRecente(id, Rede.texto(pasta(id))) ?: return null
-        val url = pasta(id) + arquivo
-        return Versao(arquivo, url, Rede.tamanho(url))
+        var erro: java.io.IOException? = null
+        for ((i, servidor) in SERVIDORES.withIndex()) {
+            val pasta = "$servidor/${id.substringBefore('_')}/"
+            try {
+                val arquivo = maisRecente(id, Rede.texto(pasta)) ?: return null
+                return Versao(arquivo, pasta + arquivo, Rede.tamanho(pasta + arquivo), oficial = i == 0)
+            } catch (e: Rede.Cancelado) {
+                throw e
+            } catch (e: java.io.IOException) {
+                if (erro == null) erro = e
+            }
+        }
+        throw erro!!
     }
 
     fun sha256(v: Versao): String {

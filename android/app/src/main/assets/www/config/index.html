@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Configurações · Lampião</title>
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/comum.js" defer></script>
+<script src="/config/config.js" defer></script>
+</head>
+<body class="app">
+<header class="app-topo">
+  <a class="voltar" href="/" aria-label="Voltar ao início">
+    <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
+  </a>
+  <h1>Configurações</h1>
+</header>
+
+<main class="conteudo">
+  <section aria-labelledby="t-conteudo">
+    <h2 id="t-conteudo">Conteúdo e espaço</h2>
+    <p id="disco" class="nota">Medindo o espaço.</p>
+    <div id="medidor"></div>
+    <ul id="usado" class="linhas"></ul>
+    <p><a class="principal" href="/instalar/">Mudar livros, mapas e IA</a></p>
+    <p class="nota">Abre a instalação com as escolhas de agora: marque ou desmarque livros, troque a área do mapa ou o modelo de IA. O que sair é apagado e o que entrar é baixado.</p>
+  </section>
+
+  <section aria-labelledby="t-ia">
+    <h2 id="t-ia">IA</h2>
+    <ul id="ia" class="linhas"></ul>
+  </section>
+
+  <fieldset class="opcoes" id="tema">
+    <legend>Aparência</legend>
+  </fieldset>
+
+  <section aria-labelledby="t-atualizacoes">
+    <h2 id="t-atualizacoes">Atualizações</h2>
+    <p id="versao" class="nota"></p>
+    <label class="opcao">
+      <input type="checkbox" id="sozinho">
+      <span class="titulo">Procurar versão nova sozinho</span>
+      <span class="tamanho"></span>
+      <span class="detalhe">Uma vez por dia, ao abrir o app, se houver internet. Nada é instalado sem você tocar em “Atualizar”.</span>
+    </label>
+    <div id="atualizacao" class="faixa-app" role="status" aria-live="polite" hidden></div>
+    <p><button id="procurar" class="botao" type="button">Procurar agora</button></p>
+  </section>
+</main>
+</body>
+</html>

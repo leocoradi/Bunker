@@ -15,7 +15,7 @@ O Lampião de bolso: biblioteca, mapas e IA no próprio celular ou tablet, sem o
 
 ## Compilar
 
-O [GitHub Actions](../.github/workflows/android.yml) testa o núcleo e compila o APK em todo PR que mexe em `android/`. O APK fica nos artefatos da execução (`lampiao-apk`, 30 dias).
+O [GitHub Actions](../.github/workflows/android.yml) testa o núcleo e compila o APK em todo PR que mexe em `android/`. O APK fica nos artefatos da execução (`lampiao-apk`, 30 dias). Na `main`, com a chave do projeto configurada, o job `publicar` cria o lançamento `app-v<número>` com o `lampiao.apk`, que o app instalado encontra em Configurações. O `versionCode` é o número da execução (`LAMPIAO_VERSAO`); compilado fora do Actions, vale 1.
 
 Na sua máquina, com o Android SDK (e o NDK, que o Gradle instala) e o JDK 17:
 

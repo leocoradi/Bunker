@@ -57,6 +57,23 @@ object Lampiao {
         if (!p.renameTo(f)) { f.delete(); p.renameTo(f) }
     }
 
+    // ---------- preferências (tela Configurações) ----------
+
+    /** "auto" (segue o celular), "claro" ou "escuro". */
+    var tema: String
+        get() = File(config, "tema").takeIf { it.exists() }?.readText()?.trim()?.takeIf { it in TEMAS } ?: "auto"
+        set(v) { require(v in TEMAS) { "tema inválido" }; gravar(File(config, "tema"), v) }
+    val TEMAS = setOf("auto", "claro", "escuro")
+
+    /** Procurar versão nova uma vez por dia, ao abrir o app (ligado se a pessoa não mudou). */
+    var atualizarSozinho: Boolean
+        get() = File(config, "atualizar").takeIf { it.exists() }?.readText()?.trim() != "nao"
+        set(v) = gravar(File(config, "atualizar"), if (v) "sim" else "nao")
+
+    var ultimaProcura: Long
+        get() = File(config, "ultima-procura").takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull() ?: 0L
+        set(v) = gravar(File(config, "ultima-procura"), v.toString())
+
     // ---------- escolhas e downloads ----------
 
     var escolhas: JSONObject?
@@ -154,5 +171,9 @@ object Lampiao {
             .put("livros", livros())
             .put("areas", JSONArray((0 until (areas?.length() ?: 0)).map { areas!!.getJSONObject(it).optString("nome") }))
             .put("modeloEscolhido", modelo ?: JSONObject.NULL)
+            .put("atualizacao", Atualizador.estado)
+            .put("usado", JSONObject().apply {
+                for (p in listOf("biblioteca", "mapas", "ia")) put(p, base?.let { b -> File(b, p).listFiles()?.sumOf { it.length() } } ?: 0L)
+            })
     }
 }

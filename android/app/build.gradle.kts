@@ -12,8 +12,9 @@ android {
         applicationId = "io.github.leocoradi.lampiao"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // Número da execução do Actions (cresce a cada compilação): o app compara com o lançamento mais novo.
+        versionCode = System.getenv("LAMPIAO_VERSAO")?.toIntOrNull() ?: 1
+        versionName = "0.2.$versionCode"
         // IA no celular (llama.cpp): ARM de 64 bits (quase todo celular de 2017 em diante) e x86 de 64 bits
         // (tablets e Chromebooks com Intel, e o emulador do teste no Actions).
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
