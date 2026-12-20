@@ -3,7 +3,7 @@
 
 Reaproveita o texto já extraído (sem pdftotext nem OCR) e mantém os ids dos trechos.
 Pode ser interrompido e rodado de novo: continua de onde parou.
-No fim, a cópia é trocada pelo índice em uso (passo com sudo, em docs/arquitetura.md).
+No fim, a cópia é trocada pelo índice em uso (passo com sudo, em docs/historico.md, "Troca para o EmbeddingGemma").
 
 Uso: lampiao-reembutir DESTINO   (ex.: /srv/lampiao/conhecimento/indice/livros-novo.sqlite)
 """

@@ -197,6 +197,10 @@ Pedido do usuário: uma versão mobile first, com tela de instalação que deixe
 - IA no celular: Qwen3.5 (0,8B, 2B ou 4B, Q4_K_M) com o llama.cpp na mesma versão do PC. A instalação recomenda pelo tamanho da memória, sem passar do modelo equilibrado.
 - O APK é compilado no GitHub Actions porque o ambiente de desenvolvimento não alcança o SDK do Android.
 
+### Auditoria do código (20/12/2026)
+
+Depois de dois meses de mudanças rápidas, uma auditoria do repositório inteiro achou o desenho coerente e o problema em cópias. Decidido: o que o chat, a manutenção e o envio de PDF repetiam foi para [`servico.py`](../ferramentas/servico.py), e o que as páginas do chat e da manutenção repetiam foi para [`conversa.js`](../painel/conversa.js). A lista dos interruptores continua escrita em cada arquivo que a usa (gerar todos de uma fonte daria mais código do que economiza); o teste [`teste_listas.py`](../ferramentas/teste_listas.py) no CI falha se uma cópia divergir. Na mesma rodada: o instalador passou a entregar o logo do tema escuro (as páginas pediam e ele não existia num computador novo), o CI confere que tudo o que as páginas do painel pedem foi instalado, e o chat deixou de mandar o texto do erro interno do SQLite ao navegador.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
@@ -641,8 +645,10 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 2. Mapas do Brasil.
 3. Hermes com o modelo de nuvem e o Qwen4 local (no lugar do Ollama desde 10/12/2026); testar desligando a internet.
 4. Indexação dos livros e servidor MCP, começando pelos PDFs do Sisteminha.
-5. Kolibri, livros, ferramentas estáticas, rádio.
-6. Jellyfin, Vaultwarden, Homebox, backup para o Umbrel.
+5. Livros, ferramentas estáticas, rádio.
+6. Jellyfin, Vaultwarden, Homebox, Grocy, backup para o Umbrel.
+
+Revisada em 18/12/2026: o Kolibri saiu do roteiro e o Grocy (estoque de comida com validade, PHP e SQLite atrás do Caddy) entrou na etapa 6.
 7. Teste de aceite: desligar o roteador da internet, manter a rede local e usar cada função.
 
 ## Decisões em aberto
@@ -653,4 +659,4 @@ Já respondidas (ver [decisões](decisoes.md)): HTTPS na rede local (`tls intern
 |---|---|---|
 | Quem usa o chat | Só o dono ou a família toda pela rede | Família, com senha no Caddy e o Hermes da API sem terminal |
 
-Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): versão do Hermes, pacotes disponíveis no CachyOS, endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
+Dependem de levantamento na máquina (já listados nas [pendências](decisoes.md#pendências)): endereços dos apps do Umbrel e compartilhamento de rede do Umbrel.
