@@ -84,6 +84,24 @@ if [[ -n $mapa && -f $mapa/areas.json ]]; then
 	grep -F "tela:" logcat.txt | tail -n 60 || true
 	echo "--- pedidos de mapas ---"
 	grep -E "Lampiao.*(mapas|fontes|sprites)" logcat.txt | grep -v "tela:" | tail -n 60 || true
+
+	# A mesma página com a amostra oficial do PMTiles (Florença): separa defeito do arquivo de defeito do WebView.
+	if curl -fsSL --max-time 60 -o florenca.pmtiles "https://github.com/protomaps/PMTiles/raw/main/spec/v3/protomaps(vector)ODbL_firenze.pmtiles"; then
+		adb push florenca.pmtiles "$destino/florenca.pmtiles"
+		echo '[{"nome":"Florença","arquivo":"florenca.pmtiles"}]' > areas-florenca.json
+		adb push areas-florenca.json "$destino/areas.json"
+		adb shell am force-stop "$PACOTE"
+		adb logcat -c
+		adb shell am start -W -n "$PACOTE/.Principal"
+		sleep 3
+		pid=$(adb shell pidof "$PACOTE" || true)
+		esperar "Florença" 60
+		tocar "Mapas"
+		sleep 25
+		foto pagina-florenca
+		echo "--- console da página (Florença) ---"
+		grep -F "tela:" logcat.txt | tail -n 30 || true
+	fi
 fi
 
 if grep -q "Process: $PACOTE" logcat.txt; then
