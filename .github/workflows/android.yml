@@ -154,7 +154,9 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # Imagem sem os serviços do Google: o processo deles cai no emulador e o Android fecha o app junto
+          # ("depends on provider ...FontsProvider in dying proc com.google.android.gms.persistent").
+          target: default
           disable-animations: true
           disk-size: 3000M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
