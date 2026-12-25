@@ -211,6 +211,17 @@ O usuário instalou o APK e escolheu a Bósnia para testar os mapas. Encontrou: 
 
 Depois de dois meses de mudanças rápidas, uma auditoria do repositório inteiro achou o desenho coerente e o problema em cópias. Decidido: o que o chat, a manutenção e o envio de PDF repetiam foi para [`servico.py`](../ferramentas/servico.py), e o que as páginas do chat e da manutenção repetiam foi para [`conversa.js`](../painel/conversa.js). A lista dos interruptores continua escrita em cada arquivo que a usa (gerar todos de uma fonte daria mais código do que economiza); o teste [`teste_listas.py`](../ferramentas/teste_listas.py) no CI falha se uma cópia divergir. Na mesma rodada: o instalador passou a entregar o logo do tema escuro (as páginas pediam e ele não existia num computador novo), o CI confere que tudo o que as páginas do painel pedem foi instalado, e o chat deixou de mandar o texto do erro interno do SQLite ao navegador.
 
+### Teste de máquina limpa (25/12/2026)
+
+A revisão de produto de 21/12/2026 apontou que o `preparar.sh` nunca tinha rodado num computador novo e que o uso sem rede nunca tinha sido testado. O [`sistema/teste/maquina-limpa.sh`](../sistema/teste/maquina-limpa.sh) passou a fazer as duas coisas no Actions, a cada PR que mexe em `sistema/`, `ferramentas/` ou `painel/` e toda segunda-feira (o Arch muda os pacotes toda semana): sobe um contêiner `archlinux:latest` com systemd, roda o `preparar.sh` três vezes (sem configuração, com configuração e de novo), corta a rede do contêiner e usa o painel por `lampiao.local` e pelo IP, liga a biblioteca pelo interruptor, confere que ela serve um ZIM e que o chat está no ar, e desliga tudo pelo botão do painel. O contêiner é só a bancada de teste: o Lampião continua nativo.
+
+Na primeira rodada, o teste achou dois pacotes que o `preparar.sh` não instalava e que um Arch mínimo não traz:
+
+- `diffutils`: sem o `cmp`, o instalador achava todos os arquivos diferentes, trocava os 62 e reiniciava os serviços ligados a cada execução, e o `--conferir` nunca dava zero.
+- `polkit`: sem ele, os interruptores do painel respondiam "Access denied".
+
+Também mostrou que, num sistema com o `systemd-networkd-wait-online` ligado e sem rede, o Caddy espera 2 minutos para subir (ele vem com `After=network-online.target`). O teste imita o NetworkManager do CachyOS, que dá a rede por pronta logo quando não há conexão, e falha se a base levar mais de 15 segundos.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.

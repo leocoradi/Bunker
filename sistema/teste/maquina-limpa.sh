@@ -101,7 +101,7 @@ dentro_sem_rede() {
 	((SECONDS - t0 < 15)) || falha "a base levou $((SECONDS - t0)) s para subir sem rede"
 	espera_ativo caddy.service
 	espera_ativo lampiao-controle.service
-	for _ in $(seq 40); do [ -s "$CA" ] && pagina -o /dev/null https://lampiao.local/ && break; sleep 0.5; done
+	for _ in $(seq 40); do [ -s "$CA" ] && pagina -o /dev/null https://lampiao.local/ 2>/dev/null && break; sleep 0.5; done
 
 	passo "Painel por lampiao.local e pelo IP, com a CA local"
 	grep -q 'Lampião' <<<"$(pagina https://lampiao.local/)" || falha "o painel não abriu por lampiao.local"
@@ -113,13 +113,13 @@ dentro_sem_rede() {
 	passo "Interruptor da biblioteca, pelo painel (webhook + polkit)"
 	controle 'ligar?servico=lampiao-kiwix.service' || falha "o interruptor não ligou a biblioteca"
 	espera_ativo lampiao-kiwix.service
-	for _ in $(seq 40); do pagina -o /dev/null https://lampiao.local/biblioteca/ && break; sleep 0.5; done
+	for _ in $(seq 40); do pagina -o /dev/null https://lampiao.local/biblioteca/ 2>/dev/null && break; sleep 0.5; done
 	grep -q '<entry>' <<<"$(pagina https://lampiao.local/biblioteca/catalog/v2/entries)" || falha "a biblioteca não lista o ZIM"
 
 	passo "Chat no ar (sem IA: só o serviço; a IA precisa do modelo)"
 	systemctl start lampiao-chat.service
 	espera_ativo lampiao-chat.service
-	for _ in $(seq 40); do pagina -o /dev/null https://lampiao.local/chat/api/vivo && break; sleep 0.5; done
+	for _ in $(seq 40); do pagina -o /dev/null https://lampiao.local/chat/api/vivo 2>/dev/null && break; sleep 0.5; done
 	[ "$(pagina -o /dev/null -w '%{http_code}' https://lampiao.local/chat/api/vivo)" = 204 ] || falha "o chat não respondeu"
 
 	passo "Desligar o Lampião (botão do painel)"
