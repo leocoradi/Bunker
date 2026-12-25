@@ -463,6 +463,7 @@ Os downloads seguem com a tela apagada, com o andamento na notificação. Dá pa
 
 ### 12.3 Uso
 
+- **Comece aqui**: no alto do início, os assuntos de crise (água, saúde, onde ir, luz e energia, comida, comunicação, consertos). Com a IA no celular, cada um abre a pergunta pronta; sem ela, a busca na biblioteca.
 - **Biblioteca**: busca pelo título em todos os livros e leitura dentro do app. Links para fora abrem no navegador.
 - **Mapas**: a mesma página de mapas do PC, com as áreas baixadas e os locais úteis.
 - **Perguntar à IA** (IA no celular): procura na biblioteca artigos com o assunto da pergunta, responde com base neles e mostra as fontes.

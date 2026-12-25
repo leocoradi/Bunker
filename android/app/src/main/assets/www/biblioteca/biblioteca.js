@@ -63,3 +63,6 @@ let tempo = null;
 document.getElementById("texto").addEventListener("input", () => { clearTimeout(tempo); tempo = setTimeout(buscar, 200); });
 document.getElementById("busca").addEventListener("submit", e => { e.preventDefault(); buscar(); });
 montar();
+// Vindo do início (/biblioteca/?q=...): já busca o assunto.
+const pedida = new URLSearchParams(location.search).get("q");
+if (pedida) { document.getElementById("texto").value = pedida.slice(0, 200); buscar(); }

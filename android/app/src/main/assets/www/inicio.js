@@ -14,6 +14,38 @@ function parte({ nome, descricao, icone: ic, endereco, ativa }) {
   return li;
 }
 
+// Assuntos de crise: com a IA no celular, a pergunta pronta; sem ela, a busca na biblioteca pelo título.
+const TEMAS = [
+  { nome: "Água", icone: "agua", detalhe: "Deixar a água segura para beber", pergunta: "Como deixar a água segura para beber?", busca: "Água potável" },
+  { nome: "Saúde e primeiros socorros", icone: "saude", detalhe: "Ferimentos, febre e remédios", pergunta: "Como fazer os primeiros socorros num corte profundo?", busca: "Primeiros socorros" },
+  { nome: "Onde ir", icone: "mapas", detalhe: "Farmácias, hospitais e material de construção no mapa", mapa: "/mapas/?locais=farmacia,hospital,construcao" },
+  { nome: "Luz e energia", icone: "energia", detalhe: "Iluminação, baterias e placas solares", pergunta: "Como ter luz e carregar o celular sem energia da rua?", busca: "Energia solar" },
+  { nome: "Comida", icone: "comida", detalhe: "Guardar e conservar alimentos", pergunta: "Como conservar alimentos sem geladeira?", busca: "Conservação de alimentos" },
+  { nome: "Comunicação", icone: "radio", detalhe: "Falar com a família sem celular nem internet", pergunta: "Como me comunicar por rádio sem internet nem celular?", busca: "Radioamadorismo" },
+  { nome: "Consertos e casa", icone: "ferramenta", detalhe: "Encanamento, parte elétrica e reparos", pergunta: "Como consertar um vazamento num cano de água?", busca: "Instalação elétrica" },
+];
+
+function temas(livros, areas, comIA) {
+  const itens = [];
+  for (const t of TEMAS) {
+    let href = null;
+    if (t.mapa) href = areas ? t.mapa : null;
+    else if (comIA) href = "/ia/?pergunta=" + encodeURIComponent(t.pergunta);
+    else if (livros) href = "/biblioteca/?q=" + encodeURIComponent(t.busca);
+    if (!href) continue;
+    const li = el("li");
+    const a = el("a", "linha");
+    a.href = href;
+    const texto = el("span", "texto");
+    texto.append(el("span", "titulo", t.nome), el("span", "detalhe", t.detalhe));
+    a.append(icone(t.icone), texto, icone("seta", "icone pequeno"));
+    li.append(a);
+    itens.push(li);
+  }
+  document.getElementById("temas").replaceChildren(...itens);
+  document.getElementById("comece").hidden = itens.length === 0;
+}
+
 async function montar() {
   let e;
   try {
@@ -41,6 +73,7 @@ async function montar() {
       descricao: "Uma IA na internet consulta a biblioteca e os mapas deste celular." }));
   }
   document.getElementById("partes").replaceChildren(...lista);
+  temas(livros.length > 0, areas.length > 0, ia === "celular" && !!e.tem?.ia);
   document.getElementById("versao-nova").hidden = e.atualizacao?.situacao !== "disponivel";
 
   const t = e.tarefa;

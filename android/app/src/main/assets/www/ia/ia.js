@@ -84,3 +84,14 @@ $("nova").addEventListener("click", () => {
   $("mensagens").replaceChildren();
   $("vazia").hidden = false;
 });
+
+// Pergunta pronta, vinda de um exemplo ou do início (/ia/?pergunta=...): aparece escrita, para conferir e enviar.
+function escrever(texto) {
+  const t = $("texto");
+  t.value = texto.slice(0, t.maxLength);
+  t.dispatchEvent(new Event("input")); // ajusta a altura da caixa
+  t.focus();
+}
+for (const b of document.querySelectorAll("#exemplos button")) b.addEventListener("click", () => escrever(b.textContent));
+const sugerida = new URLSearchParams(location.search).get("pergunta");
+if (sugerida) escrever(sugerida);
