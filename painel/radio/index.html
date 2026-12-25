@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rádio e contato · Lampião</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#1B2230">
+<link rel="stylesheet" href="/painel.css">
+<link rel="stylesheet" href="/radio/radio.css">
+<script src="/radio/radio.js" defer></script>
+</head>
+<body class="pagina-radio">
+<header>
+  <a href="/" class="marca">
+    <picture>
+      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
+    </picture>
+  </a>
+  <p class="guia">Como a família se fala e se acha quando a internet e o celular param. Imprima o plano e guarde uma cópia com cada pessoa.</p>
+</header>
+
+<main>
+  <div class="cabeca">
+    <h1>Rádio e contato</h1>
+    <button type="button" id="imprimir" class="botao" hidden>Imprimir</button>
+  </div>
+
+  <nav aria-label="Nesta página" class="indice">
+    <a href="#primeiro">Quando a internet cair</a>
+    <a href="#mensagem">Mensagem padrão</a>
+    <a href="#meshtastic">Meshtastic</a>
+    <a href="#voz">Rádio de voz</a>
+    <a href="#plano">Plano da família</a>
+  </nav>
+
+  <section id="primeiro" aria-labelledby="primeiro-titulo">
+    <h2 id="primeiro-titulo">Quando a internet cair</h2>
+    <ol class="passos">
+      <li><strong>Ouça o rádio AM ou FM.</strong> É a notícia que menos depende de energia e de torre. Rádio de pilha ou de manivela.</li>
+      <li><strong>Veja se chegou alerta da Defesa Civil no celular.</strong> Chega pela torre 4G ou 5G, sem app. Se a torre caiu, não chega.</li>
+      <li><strong>Mande a mensagem padrão no canal da família</strong> pelo Meshtastic. Se não houver resposta, tente de novo no próximo horário de escuta.</li>
+      <li><strong>Sem resposta nenhuma, siga o plano:</strong> vá ao ponto de encontro combinado no horário combinado.</li>
+    </ol>
+  </section>
+
+  <section id="mensagem" aria-labelledby="mensagem-titulo">
+    <h2 id="mensagem-titulo">Mensagem padrão</h2>
+    <p>Quatro partes, nesta ordem, em maiúsculas. Cabe no rádio e se entende mesmo se chegar cortada.</p>
+    <p class="exemplo"><span>QUEM</span> · <span>ONDE</span> · <span>COMO ESTÁ</span> · <span>DO QUE PRECISA</span></p>
+    <p>Exemplo: <code>ANA - ESCOLA - BEM - ESPERO BUSCAR 17H</code></p>
+    <p class="aviso">No canal público e no rádio de voz, qualquer pessoa ouve. Nunca diga onde fica a casa nem o que há nela.</p>
+  </section>
+
+  <section id="meshtastic" aria-labelledby="meshtastic-titulo">
+    <h2 id="meshtastic-titulo">Meshtastic: mensagem de texto sem internet</h2>
+    <p>Um rádio pequeno que pareia com o celular por Bluetooth. Cada rádio repassa a mensagem dos outros, então quanto mais rádios na região, mais longe ela vai. Não precisa de licença; o rádio precisa ter selo da Anatel.</p>
+    <details>
+      <summary>Configurar um rádio novo (com internet, antes de precisar)</summary>
+      <ol class="passos">
+        <li><strong>Nunca ligue o rádio sem a antena.</strong> Pode queimar.</li>
+        <li>Grave o programa do rádio em flasher.meshtastic.org, num computador com Chrome ou Chromium e cabo USB.</li>
+        <li>Instale o app Meshtastic no celular e pareie por Bluetooth.</li>
+        <li>LoRa: região <code>ANZ</code>, preset <code>LONG_FAST</code>. Usuário: um nome que a família reconheça. Dispositivo: papel <code>CLIENT</code>.</li>
+        <li>Entre no canal da família lendo o QR code no celular de quem já está nele, pessoalmente.</li>
+        <li>Teste com outro rádio: um em casa, outro andando pelo bairro. Anote até onde chegou.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Usar no dia a dia</summary>
+      <ul>
+        <li>Escreva no canal da família, não no canal primário: o primário é aberto para todos.</li>
+        <li>Mensagens curtas. O rádio leva alguns segundos para enviar, e a mensagem pode chegar depois de minutos se passar por vários rádios.</li>
+        <li>Carregue o rádio junto com o celular. Com o celular sem bateria, a maioria dos rádios não escreve sozinha.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="voz" aria-labelledby="voz-titulo">
+    <h2 id="voz-titulo">Rádio de voz</h2>
+    <ul>
+      <li><strong>Rádio comunicador comum</strong> (o de loja, 462 a 467 MHz): sem licença, se tiver selo da Anatel. Alcance curto. Use o canal e o código combinados no plano.</li>
+      <li><strong>Rádio de radioamador</strong> (os de duas faixas, baratos): só ouvir é livre. Falar nele exige a licença de radioamador (COER), com prova gratuita da Anatel.</li>
+      <li><strong>Rádio PX</strong> (27 MHz, comum em caminhão): cadastro gratuito na Anatel.</li>
+    </ul>
+  </section>
+
+  <section id="plano" class="plano" aria-labelledby="plano-titulo">
+    <h2 id="plano-titulo">Plano da família</h2>
+    <p class="aviso">Preencha à mão depois de imprimir. Guarde uma cópia com cada pessoa e uma no kit de emergência. Ensaie uma vez por ano.</p>
+
+    <table>
+      <caption>Quem é quem</caption>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">Nome no Meshtastic</th><th scope="col">Onde costuma estar</th></tr></thead>
+      <tbody>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <dl class="campos">
+      <div><dt>Contato em outra cidade (todos avisam essa pessoa)</dt><dd></dd></div>
+      <div><dt>Ponto de encontro perto de casa</dt><dd></dd></div>
+      <div><dt>Ponto de encontro fora do bairro, e o caminho</dt><dd></dd></div>
+      <div><dt>Horários de escuta (ex.: 10 primeiros minutos de cada hora cheia)</dt><dd></dd></div>
+      <div><dt>Canal Meshtastic da família (só o nome; a chave vai pelo QR, pessoalmente)</dt><dd></dd></div>
+      <div><dt>Canal e código do rádio de voz</dt><dd></dd></div>
+      <div><dt>Palavra de "estou bem de verdade"</dt><dd></dd></div>
+      <div><dt>Quem busca as crianças, e onde</dt><dd></dd></div>
+    </dl>
+  </section>
+
+  <p class="rodape-radio">Fontes, regras da Anatel e o que comprar: <code>docs/radio.md</code> no repositório do Lampião.</p>
+</main>
+</body>
+</html>
