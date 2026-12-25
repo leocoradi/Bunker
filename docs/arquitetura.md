@@ -77,7 +77,7 @@ Os serviços próprios rodam como o usuário de sistema `lampiao` (sem senha, se
 `BASE` é a pasta escolhida no `lampiao.conf` (padrão `/var/lib/lampiao`; num disco separado, um caminho dentro dele). Dentro de `dados/`:
 
 ```
-painel/         página inicial, servicos.json, chat/, mapas/, manutencao/
+painel/         página inicial, servicos.json, comece/, chat/, mapas/, manutencao/
 biblioteca/     arquivos .zim e biblioteca.xml
 mapas/          recortes .pmtiles, areas.json, locais.json, lib/, fontes/, sprites/
 conhecimento/
@@ -125,6 +125,7 @@ flowchart TB
 - **Base** (`lampiao-leve.target`): Caddy, nomes na rede, interruptores, envio de PDF e manutenção. É o mínimo para o painel abrir, mostrar o estado e controlar o resto. Não usa a placa de vídeo.
 - **Ícone** ([`lampiao-abrir`](../ferramentas/lampiao-abrir)): `systemctl start lampiao-leve.target`, espera até 5 s o painel responder e abre `https://lampiao.local/` (Brave em modo app, se houver; senão o navegador padrão).
 - **Interruptores:** o painel faz `POST /controle/ligar|desligar?servico=<unidade>`. O Caddy só repassa pedidos do próprio PC (`127.0.0.1`, `::1` e o `IP`) com `Sec-Fetch-Site: same-origin`. O webhook escuta em `127.0.0.1:8093`, onde uma página de outro site chegaria sem passar pelo Caddy, por isso também exige `Sec-Fetch-Site: same-origin` (que nenhum site forja) e roda `systemctl start|stop` só se a unidade estiver na lista, e o polkit libera ao usuário `lampiao` só essas unidades e verbos. Ligar o chat liga junto a IA (`Wants=`).
+- **Cartões:** [`servicos.json`](../painel/servicos.json) lista todos os serviços; o campo `requer` de cada um aponta o arquivo ou pasta sem o qual ele não funciona, e o instalador só deixa no painel os cartões cujo `requer` existe na máquina. A página [`comece/`](../painel/comece/) leva por assunto de crise (água, saúde, mapa e outros) à pergunta pronta no chat, à busca na biblioteca e aos locais do mapa, e esconde o caminho de serviço não instalado.
 - **Estado:** cada cartão consulta um endereço próprio (`/chat/api/vivo`, `/estado/qwen4` e outros). Sem resposta, o painel pergunta ao systemd (`/controle/estado`): `activating` ou `active` mostra "Ligando" até responder; depois de 10 minutos, "Ligado, sem resposta".
 - **Desligar tudo:** botão no painel ou no menu do ícone. Para a IA, o Caddy e por último o alvo, uma unidade por chamada (o polkit do systemd recente nega um `systemctl` com várias unidades). Todos os serviços têm `PartOf=lampiao-leve.target` e param junto. Como o webhook e o Caddy param no meio do pedido, o painel confere por até 10 s se o Lampião parou antes de dizer que falhou.
 - **Sem senha no PC:** a regra do polkit também libera ligar a base e desligar tudo a quem está na sessão ativa do PC e é do grupo `wheel`.
