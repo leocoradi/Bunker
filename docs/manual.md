@@ -30,7 +30,7 @@ O Lampião é um conjunto de programas que roda num PC da casa e atende os celul
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="imagens/painel-escuro.png">
-  <img src="imagens/painel-claro.png" alt="Painel do Lampião com os cartões Biblioteca, Mapas, Perguntar aos livros, Conversar com a IA, 5eTools e Mangá" width="880">
+  <img src="imagens/painel-claro.png" alt="Painel do Lampião: no alto, Comece aqui com os assuntos água, saúde, onde ir, luz e energia, comida, comunicação e consertos; embaixo, os cartões dos serviços da casa" width="880">
 </picture>
 
 | Cartão | O que faz | Precisa de |
