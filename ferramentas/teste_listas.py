@@ -67,6 +67,14 @@ class TesteListas(unittest.TestCase):
                 self.assertEqual(lista, esperado, f"{nome} difere de painel/servicos.json")
 
 
+    def test_cartoes_dizem_o_que_requerem(self):
+        """O instalador só deixa no painel o cartão cujo "requer" existe; caminho relativo ou campo desconhecido o esconderia sempre."""
+        for c in json.loads(ler("painel/servicos.json")):
+            with self.subTest(cartao=c["nome"]):
+                self.assertIn("requer", c)
+                self.assertRegex(c["requer"], r"^(/|__BASE__/|__CASA__/)")
+                self.assertNotRegex(c["requer"].replace("__BASE__", "").replace("__CASA__", ""), r"__[A-Z]+__")
+
     def test_so_da_pagina(self):
         """Sem Sec-Fetch-Site: same-origin, o webhook recusa: um site de fora chega em 127.0.0.1:8093 sem passar pelo Caddy."""
         exigido = {"type": "value", "value": "same-origin", "parameter": {"source": "header", "name": "Sec-Fetch-Site"}}
