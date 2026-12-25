@@ -19,8 +19,9 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 COMMIT=${1:-origin/main}
 CONF=/etc/lampiao/lampiao.conf
+# diffutils: o instalar.sh compara cada arquivo com cmp; o Arch mínimo (pacote base) não traz.
 PACOTES=(caddy kiwix-tools avahi nss-mdns webhook cockpit poppler tesseract-data-por ghostscript
-	python git curl libnotify xorg-server-xvfb ufw)
+	python git curl diffutils libnotify xorg-server-xvfb ufw)
 
 falha() { echo "erro: $*" >&2; exit 1; }
 passo() { printf '\n== %s\n' "$*"; }
