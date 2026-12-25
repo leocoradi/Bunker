@@ -31,7 +31,13 @@ falha() { echo "FALHOU: $*" >&2; exit 1; }
 # curl só de dentro do PC, com a CA do Caddy: sem -k, para provar que o certificado vale para o nome e para o IP.
 pagina() { curl -fsS --max-time 10 --cacert "$CA" "$@"; }
 # Pedido como o painel faz: mesma origem.
-controle() { pagina -X POST -H 'Sec-Fetch-Site: same-origin' "https://lampiao.local/controle/$1"; }
+controle() {
+	local corpo codigo
+	corpo=$(curl -sS --max-time 30 --cacert "$CA" -w '\n%{http_code}' -X POST -H 'Sec-Fetch-Site: same-origin' "https://lampiao.local/controle/$1") || return 1
+	codigo=${corpo##*$'\n'}
+	echo "controle/$1: $codigo ${corpo%$'\n'*}"
+	[ "$codigo" = 200 ]
+}
 espera_ativo() {
 	for _ in $(seq 60); do systemctl is-active --quiet "$1" && return 0; sleep 0.5; done
 	systemctl status --no-pager "$1" >&2 || true
@@ -105,7 +111,7 @@ dentro_sem_rede() {
 	pagina -o /dev/null -H 'Sec-Fetch-Site: same-origin' https://lampiao.local/controle/pode || falha "o painel não oferece os interruptores no PC"
 
 	passo "Interruptor da biblioteca, pelo painel (webhook + polkit)"
-	controle 'ligar?servico=lampiao-kiwix.service'
+	controle 'ligar?servico=lampiao-kiwix.service' || falha "o interruptor não ligou a biblioteca"
 	espera_ativo lampiao-kiwix.service
 	for _ in $(seq 40); do pagina -o /dev/null https://lampiao.local/biblioteca/ && break; sleep 0.5; done
 	grep -q '<entry>' <<<"$(pagina https://lampiao.local/biblioteca/catalog/v2/entries)" || falha "a biblioteca não lista o ZIM"
