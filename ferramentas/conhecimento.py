@@ -3,6 +3,7 @@
 Usado por lampiao-indexar (escreve o índice), lampiao-mcp e lampiao-chat (só leem).
 """
 import os
+import re
 import sqlite3
 import threading
 from contextlib import closing
@@ -53,7 +54,29 @@ CREATE TABLE IF NOT EXISTS trechos (
   vetor BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS trechos_livro ON trechos(livro_id);
+-- Busca por palavra, ao lado da busca por vetor. Índice "external content": o texto fica só em trechos,
+-- e os gatilhos mantêm as duas tabelas juntas (inclusive no DELETE em cascata a partir de livros).
+CREATE VIRTUAL TABLE IF NOT EXISTS trechos_fts USING fts5(
+  texto, content='trechos', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER IF NOT EXISTS trechos_fts_ins AFTER INSERT ON trechos BEGIN
+  INSERT INTO trechos_fts(rowid, texto) VALUES (new.id, new.texto);
+END;
+CREATE TRIGGER IF NOT EXISTS trechos_fts_del AFTER DELETE ON trechos BEGIN
+  INSERT INTO trechos_fts(trechos_fts, rowid, texto) VALUES ('delete', old.id, old.texto);
+END;
 """
+# Palavras de quase toda pergunta, que não dizem o assunto: ficam fora da busca por palavra.
+VAZIAS = set("""
+a o as os um uma uns umas de do da dos das em no na nos nas ao aos por pelo pela pelos pelas para pra com sem
+e ou mas se que qual quais quanto quanta quantos quantas como onde quando porque quem
+eu voce você ele ela nos nós eles elas meu minha seu sua isso isto esse essa este esta aquele aquela
+ser sao são esta está estao estão tem têm ter fazer faz faço posso pode devo deve preciso precisa
+mais menos muito pouco tambem também ja já nao não sim
+the and or of to in on for with how what when where which is are do does can should
+""".split())
+RRF = 60         # constante da fusão por posição (Cormack et al., 2009): cada lista dá 1 / (RRF + posição)
+CANDIDATOS = 30  # trechos de cada busca que entram na fusão
 
 
 def pdfs_da_entrada():
@@ -89,6 +112,9 @@ def abrir_banco(escrita=False):
     if escrita:
         con.executescript(ESQUEMA)
         con.execute("INSERT OR IGNORE INTO meta VALUES ('modelo', ?)", (MODELO,))
+        if con.execute("INSERT OR IGNORE INTO meta VALUES ('palavras', '1')").rowcount:
+            # Índice feito antes da busca por palavra: preenche com os trechos que já existem, sem refazer vetores.
+            con.execute("INSERT INTO trechos_fts(trechos_fts) VALUES ('rebuild')")
         con.commit()
     (modelo,) = con.execute("SELECT valor FROM meta WHERE chave = 'modelo'").fetchone() or ("",)
     if modelo != MODELO:
@@ -121,8 +147,29 @@ def embutir(textos, prefixo, offline=False):
     return vetores
 
 
+def palavras(*textos):
+    """Consulta FTS5 com as palavras que dizem o assunto, cada uma como prefixo, ligadas por OR. '' se não sobrar nenhuma.
+
+    shortcut: sem radical do português; só tira o "s" final ("queimaduras" acha "queimadura" e "queimaduras").
+    Evoluir para um stemmer se plurais em "ões"/"ães" ou verbos conjugados fizerem falta.
+    """
+    termos = []
+    for t in re.findall(r"\w+", " ".join(textos).lower()):
+        if len(t) < 3 or t in VAZIAS:
+            continue
+        if len(t) > 4 and t.endswith("s"):
+            t = t[:-1]
+        if t not in termos:
+            termos.append(t)
+    return " OR ".join(f'"{t}"*' for t in termos)
+
+
 def buscar(pergunta, tema=None, limite=5, anterior=None):
-    """Trechos mais próximos da pergunta: (titulo, tema, pagina, texto, distancia, id), do mais próximo ao mais longe.
+    """Trechos para a pergunta: (titulo, tema, pagina, texto, distancia, id), do mais relevante ao menos.
+
+    Junta duas buscas pela posição de cada trecho em cada uma (reciprocal rank fusion): a por vetor acha o
+    sentido, mesmo em outra língua; a por palavra acha nome de remédio, peça ou planta que o vetor confunde.
+    distancia é sempre a do vetor (cosseno), também no trecho que só a busca por palavra achou.
 
     anterior: pergunta anterior da conversa; entra na busca com peso 0,6, para "e quanto tempo leva?" achar o assunto.
     """
@@ -134,13 +181,30 @@ def buscar(pergunta, tema=None, limite=5, anterior=None):
             vetor = (a + 0.6 * b).astype("float32").tobytes()
         else:
             (vetor,) = embutir([pergunta], PERGUNTA, offline=True)
-        return con.execute(
-            "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, :v) AS d, t.id"
-            " FROM trechos t JOIN livros l ON l.id = t.livro_id"
+        filtro = {"v": vetor, "tema": tema or None, "n": max(limite, CANDIDATOS)}
+        listas = [[i for (i,) in con.execute(
+            "SELECT t.id FROM trechos t JOIN livros l ON l.id = t.livro_id"
             " WHERE :tema IS NULL OR l.tema = :tema"
-            " ORDER BY d LIMIT :limite",
-            {"v": vetor, "tema": tema or None, "limite": limite},
-        ).fetchall()
+            " ORDER BY vec_distance_cosine(t.vetor, :v) LIMIT :n", filtro)]]
+        consulta = palavras(pergunta, anterior or "")
+        # Índice feito antes desta versão não tem a tabela até o lampiao-indexar rodar: aí fica só o vetor.
+        if consulta and con.execute("SELECT 1 FROM sqlite_master WHERE name = 'trechos_fts'").fetchone():
+            listas.append([i for (i,) in con.execute(
+                "SELECT f.rowid FROM trechos_fts f JOIN trechos t ON t.id = f.rowid JOIN livros l ON l.id = t.livro_id"
+                " WHERE trechos_fts MATCH :q AND (:tema IS NULL OR l.tema = :tema)"
+                " ORDER BY bm25(trechos_fts) LIMIT :n", {**filtro, "q": consulta})])
+        nota = {}
+        for lista in listas:
+            for posicao, i in enumerate(lista, 1):
+                nota[i] = nota.get(i, 0) + 1 / (RRF + posicao)
+        ids = sorted(nota, key=lambda i: (-nota[i], i))[:limite]
+        if not ids:
+            return []
+        linhas = {l[5]: l for l in con.execute(
+            "SELECT l.titulo, l.tema, t.pagina, t.texto, vec_distance_cosine(t.vetor, ?), t.id"
+            f" FROM trechos t JOIN livros l ON l.id = t.livro_id WHERE t.id IN ({','.join('?' * len(ids))})",
+            (vetor, *ids))}
+        return [linhas[i] for i in ids]
 
 
 def ampliar(ids, vizinhos=1):
