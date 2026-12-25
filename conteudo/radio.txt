@@ -1,0 +1,5 @@
+pacote|Rádio|2026-12-25|Regras atuais do radioamadorismo no Brasil e a matéria da prova da licença
+pdf|radio/cartilha-do-radioamador-anatel.pdf|-|https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-simplifica-regras-e-fortalece-o-radioamadorismo-no-brasil/cartilha_radioamador.pdf|Cartilha do Radioamador (Anatel, 2026)
+pdf|radio/ato-anatel-3448-2026.pdf|-|https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-simplifica-regras-e-fortalece-o-radioamadorismo-no-brasil/ato-3448-2026.pdf|Ato nº 3448/2026 (Anatel)
+pdf|radio/labre-tecnica-e-etica-operacional.pdf|-|https://labre.org.br/wp-content/uploads/2024/05/Tecnica-e-Etica-Operacional.pdf|Técnica e Ética Operacional (LABRE)
+pdf|radio/labre-eletronica-e-eletricidade.pdf|-|https://labre.org.br/wp-content/uploads/2024/05/Eletronica-e-Eletricidade.pdf|Eletrônica e Eletricidade (LABRE)
