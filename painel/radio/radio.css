@@ -24,9 +24,9 @@
   @page { margin: 12mm; }
   .pagina-radio { padding: 0; background: #fff; color: #000; }
   .pagina-radio header img { height: 40px; }
-  .pagina-radio .guia, .pagina-radio .aviso, .pagina-radio .rodape-radio { color: #000; }
-  #imprimir, .indice { display: none !important; }
-  .pagina-radio details { background: none; border-color: #000; }
+  .pagina-radio .guia, .pagina-radio .aviso { color: #000; }
+  #imprimir, .indice, .rodape-radio { display: none !important; }
+  .pagina-radio details { background: none; border-color: #000; break-inside: avoid; }
   .pagina-radio a, .exemplo span { color: #000; }
   .plano { break-before: page; }
   .plano th, .plano td, .campos dd { border-color: #000; }
