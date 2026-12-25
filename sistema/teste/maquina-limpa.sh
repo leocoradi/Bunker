@@ -65,8 +65,12 @@ dentro_preparar() {
 	grep -q '^0 de [0-9]* arquivos diferem' /tmp/conferir.txt || falha "instalar.sh --conferir viu diferença logo depois de instalar"
 
 	passo "systemd aceita as unidades"
-	systemd-analyze verify /etc/systemd/system/lampiao-*.service /etc/systemd/system/lampiao-*.path \
-		/etc/systemd/system/lampiao-*.timer /etc/systemd/system/lampiao-leve.target lampiao-nome@mango.service
+	# 5eTools, Mangá e IA ainda não foram baixados (lampiao-baixar): só a falta dos programas deles é esperada.
+	local avisos
+	avisos=$(systemd-analyze verify /etc/systemd/system/lampiao-*.service /etc/systemd/system/lampiao-*.path \
+		/etc/systemd/system/lampiao-*.timer /etc/systemd/system/lampiao-leve.target lampiao-nome@mango.service 2>&1 |
+		grep -vE "^lampiao-(5etools|mango|qwen4)\.service: Command .* is not executable: No such file or directory$" || true)
+	[ -z "$avisos" ] || falha "systemd-analyze verify reclamou: $avisos"
 
 	passo "Um livro na biblioteca, como o lampiao-baixar cadastra (na conta do dono, que está no grupo lampiao)"
 	install -m 644 /tmp/pequeno.zim /srv/lampiao/biblioteca/pequeno.zim
