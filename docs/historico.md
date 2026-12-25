@@ -621,6 +621,18 @@ Testado em 14/12/2026 fora da máquina (cidade da casa, locais e impressão): Ch
 
 Testado em 30/11/2026 fora da máquina: Caddy 2.10 com este Caddyfile (rota, Range com resposta 206 e tipo `text/javascript` no `.mjs`), Chromium nos temas claro e escuro e em 390 px de largura, sem erro de CSP, com um `.pmtiles` sintético no esquema do Protomaps. O script rodou inteiro com um `pmtiles` de mentira; o download do `pmtiles` real e o recorte da build não foram testados, porque a rede da sessão bloqueia o GitHub Releases e o `build.protomaps.com`.
 
+## Conteúdo
+
+### Pacotes de conteúdo e kit impresso (25/12/2026)
+
+A curadoria dos livros vivia em listas fora do repositório, e o `lampiao-baixar biblioteca` sem nome trazia só a Wikipédia: outra pessoa que montasse o Lampião ficava sem os livros de água, rádio e plano familiar. Os pacotes em `conteudo/` levam a curadoria para o repositório. Cada pacote é um arquivo de texto com uma linha por livro, no mesmo estilo do `mapas.conf`, e o histórico do git é a versão de cada lista.
+
+O repositório guarda só o nome no Kiwix ou o link na origem, nunca o arquivo, e só de obras que a própria editora distribui de graça. Os ZIMs são conferidos pelo SHA-256 que o Kiwix publica. Para os PDFs, governo, Embrapa, Hesperian e LABRE não publicam soma: o pacote fixa o SHA-256 quando ele foi conferido por alguém; até lá, o primeiro download é aceito se começar como PDF e o valor fica guardado para as rodadas seguintes. Os SHA-256 dos PDFs ainda não foram fixados, porque a rede usada para montar os pacotes não alcança essas origens.
+
+Ficaram de fora até ter link direto conferido: Sol & Luz (BID, o servidor recusa download fora do navegador), o manual de fotovoltaica do CRESESB, os volumes do ABC da Agricultura Familiar, o segundo PDF do Sisteminha, RENAME, Memento Fitoterápico e Where There Is No Dentist (publicado em capítulos). O CSV de medicamentos da Anvisa muda todo dia e não cabe num SHA-256 fixo.
+
+O kit impresso (`docs/kit-impresso.md`) cobre o caso em que o PC não liga: folhas para preencher à mão (como ligar, dados da casa, contatos, plano da família) e a lista dos trechos dos pacotes que valem papel.
+
 ## Time de bots
 
 O desenvolvimento do Lampião usa catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`), descritos em `docs/bots.md`. Removidos em 20/12/2026 a pedido do usuário, na faxina depois da auditoria do código (`bots/`, `docs/bots.md` e a seção do `AGENTS.md`); ficam no histórico do git. Decisões de 06/11/2026:
