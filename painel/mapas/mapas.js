@@ -18,6 +18,13 @@ function avisar(texto) {
   estado.textContent = texto;
 }
 
+// Sem mapa nenhum: some a moldura vazia e fica só o aviso.
+function semMapas(texto) {
+  avisar(texto);
+  seletor.replaceChildren(new Option("Sem mapas"));
+  document.getElementById("mapa").hidden = true;
+}
+
 async function lerAreas() {
   const r = await fetch(BASE + "areas.json", { cache: "no-store" });
   if (!r.ok) throw new Error(r.status);
@@ -90,13 +97,11 @@ async function montar() {
     maplibregl = await import(BASE + "lib/maplibre-gl.mjs");
     if (typeof pmtiles === "undefined" || typeof basemaps === "undefined") throw new Error("bibliotecas");
   } catch {
-    avisar("Nenhum mapa baixado ainda. O passo a passo está na documentação do Lampião.");
-    seletor.replaceChildren(new Option("Sem mapas"));
+    semMapas("Nenhum mapa baixado ainda. O passo a passo está no manual do Lampião, na parte de conteúdo.");
     return;
   }
   if (areas.length === 0) {
-    avisar("Nenhum mapa baixado ainda.");
-    seletor.replaceChildren(new Option("Sem mapas"));
+    semMapas("Nenhum mapa baixado ainda.");
     return;
   }
 

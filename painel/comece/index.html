@@ -13,19 +13,25 @@
 <link rel="stylesheet" href="/painel.css">
 <script src="/comece/comece.js" defer></script>
 </head>
-<body class="pagina-comece">
-<header>
-  <a href="/" class="marca">
-    <picture>
-      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
-    </picture>
-  </a>
-  <p class="guia">Sem internet, tudo aqui continua funcionando. Escolha o assunto e siga o caminho.</p>
+<body class="painel pagina-comece">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
 </header>
 
 <main>
   <h1>Comece aqui</h1>
+  <p class="guia">Sem internet, tudo aqui continua funcionando. Escolha o assunto e siga o caminho.</p>
 
   <section class="emergencia" aria-labelledby="emergencia-titulo">
     <h2 id="emergencia-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#telefone"></use></svg>Emergência</h2>
