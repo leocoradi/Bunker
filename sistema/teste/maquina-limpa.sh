@@ -42,8 +42,6 @@ dentro_preparar() {
 	local commit=$1
 	passo "Sistema já instalado (o contêiner vem sem a base de pacotes que um CachyOS novo já tem)"
 	pacman -Syu --noconfirm --needed git iproute2
-	useradd -m -G wheel teste
-	chown -R teste:teste "$CASA"
 	# IP fixo da casa numa interface que sobrevive ao corte da rede, como a placa do PC sem cabo.
 	ip link add lan0 type dummy
 	ip addr add "$IP/24" dev lan0
@@ -150,8 +148,12 @@ docker rm -f "$CT" >/dev/null 2>&1 || true
 docker pull -q "$IMAGEM"
 docker run -d --name "$CT" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
 	--tmpfs /run --tmpfs /tmp "$IMAGEM" /usr/lib/systemd/systemd >/dev/null
+for _ in $(seq 60); do docker exec "$CT" test -S /run/systemd/private && break; sleep 1; done
+docker exec "$CT" test -S /run/systemd/private || { docker logs "$CT" >&2; falha "o systemd não subiu no contêiner"; }
 docker exec "$CT" systemctl is-system-running --wait || true
+docker exec "$CT" useradd -m -G wheel teste
 docker cp "$REPO/." "$CT:$CASA"
+docker exec "$CT" chown -R teste:teste "$CASA"
 docker cp "$TMP/pequeno.zim" "$CT:/tmp/pequeno.zim"
 
 docker exec "$CT" bash "$CASA/sistema/teste/maquina-limpa.sh" --dentro preparar "$COMMIT"
