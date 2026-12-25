@@ -48,6 +48,10 @@ dentro_preparar() {
 	ip link set lan0 multicast on up
 	# O docker monta o /etc/hosts por cima; num PC ele é um arquivo comum, que o offline.sh edita.
 	umount /etc/hosts
+	# A imagem liga o systemd-networkd-wait-online, que sem rede segura o Caddy (After=network-online.target) por 2 min.
+	# O CachyOS usa o NetworkManager, que dá a rede por pronta logo quando não há conexão: aqui imita isso.
+	systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.service 2>/dev/null || true
+	systemctl mask systemd-networkd-wait-online.service
 
 	passo "preparar.sh pela primeira vez, sem configuração: cria o modelo e para"
 	if bash "$CASA/sistema/preparar.sh" "$commit" </dev/null; then falha "preparar.sh seguiu sem lampiao.conf"; fi
@@ -85,8 +89,10 @@ dentro_sem_rede() {
 	! curl -fsS --max-time 5 -o /dev/null https://github.com 2>/dev/null || falha "o contêiner ainda alcança a internet"
 	grep -q '^127\.0\.0\.1' <<<"$(getent hosts lampiao.local)" || falha "lampiao.local não aponta para 127.0.0.1 no PC"
 
-	passo "Ícone: liga a base"
+	passo "Ícone: liga a base (em menos de 15 s, como o ícone espera)"
+	local t0=$SECONDS
 	systemctl start lampiao-leve.target
+	((SECONDS - t0 < 15)) || falha "a base levou $((SECONDS - t0)) s para subir sem rede"
 	espera_ativo caddy.service
 	espera_ativo lampiao-controle.service
 	for _ in $(seq 40); do [ -s "$CA" ] && pagina -o /dev/null https://lampiao.local/ && break; sleep 0.5; done
@@ -96,7 +102,7 @@ dentro_sem_rede() {
 	grep -q 'Lampião' <<<"$(pagina "https://$IP/")" || falha "o painel não abriu pelo IP"
 	pagina -o /dev/null http://lampiao.local/lampiao-ca.crt || falha "o certificado não sai pela porta 80"
 	pagina -o /dev/null https://lampiao.local/mapas/ || falha "a página de mapas não abriu"
-	pagina -o /dev/null https://lampiao.local/controle/pode || falha "o painel não oferece os interruptores no PC"
+	pagina -o /dev/null -H 'Sec-Fetch-Site: same-origin' https://lampiao.local/controle/pode || falha "o painel não oferece os interruptores no PC"
 
 	passo "Interruptor da biblioteca, pelo painel (webhook + polkit)"
 	controle 'ligar?servico=lampiao-kiwix.service'
