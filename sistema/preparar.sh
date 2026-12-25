@@ -19,9 +19,10 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 COMMIT=${1:-origin/main}
 CONF=/etc/lampiao/lampiao.conf
-# diffutils: o instalar.sh compara cada arquivo com cmp; o Arch mínimo (pacote base) não traz.
+# O Arch mínimo (pacote base) não traz diffutils (o instalar.sh compara cada arquivo com cmp) nem polkit (o
+# painel e o ícone ligam e desligam os serviços pela regra em /etc/polkit-1/rules.d); o CachyOS de desktop traz os dois.
 PACOTES=(caddy kiwix-tools avahi nss-mdns webhook cockpit poppler tesseract-data-por ghostscript
-	python git curl diffutils libnotify xorg-server-xvfb ufw)
+	python git curl diffutils polkit libnotify xorg-server-xvfb ufw)
 
 falha() { echo "erro: $*" >&2; exit 1; }
 passo() { printf '\n== %s\n' "$*"; }
