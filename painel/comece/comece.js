@@ -7,7 +7,7 @@
 // O endereço fica fora do HTML para a checagem de links do instalador não acusar a página que ainda não chegou.
 for (const li of document.querySelectorAll("[data-pagina]")) {
   fetch(li.dataset.pagina, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(5000) })
-    .then(r => { if (r.ok) { li.querySelector("a").href = li.dataset.pagina; li.hidden = false; } }, () => {});
+    .then(r => { if (r.ok) { li.querySelector("a").href = li.dataset.pagina; li.hidden = false; li.closest(".tema").querySelector(".nada").hidden = true; } }, () => {});
 }
 
 (async () => {
