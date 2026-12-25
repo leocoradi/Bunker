@@ -20,7 +20,7 @@ REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 COMMIT=${1:-origin/main}
 CONF=/etc/lampiao/lampiao.conf
 # O Arch mínimo (pacote base) não traz diffutils (o instalar.sh compara cada arquivo com cmp) nem polkit (o
-# painel e o ícone ligam e desligam os serviços pela regra em /etc/polkit-1/rules.d); o CachyOS de desktop traz os dois.
+# painel e o ícone ligam e desligam os serviços pela regra em /etc/polkit-1/rules.d); um desktop costuma trazer os dois.
 PACOTES=(caddy kiwix-tools avahi nss-mdns webhook cockpit poppler tesseract-data-por ghostscript
 	python git curl diffutils polkit libnotify xorg-server-xvfb ufw)
 
