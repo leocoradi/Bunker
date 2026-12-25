@@ -192,8 +192,11 @@ function prepararImpressao(mapa, nomeArea, reestilizar, locais, visiveis) {
 }
 
 // Devolve o conjunto de tipos marcados, que a impressão também usa.
+// Vindo do "Comece aqui" (/mapas/?locais=farmacia,hospital): só esses tipos marcados e a lista aberta.
+const pedidos = (new URLSearchParams(location.search).get("locais") ?? "").split(",").filter(t => Object.hasOwn(TIPOS, t));
+
 function mostrarLocais(maplibregl, mapa, locais) {
-  const visiveis = new Set(Object.keys(TIPOS));
+  const visiveis = new Set(pedidos.length ? pedidos : Object.keys(TIPOS));
   if (locais.length === 0) return visiveis;
   const filtro = () => ["in", ["get", "tipo"], ["literal", [...visiveis]]];
   const popup = new maplibregl.Popup({ maxWidth: "280px" });
@@ -254,6 +257,7 @@ function mostrarLocais(maplibregl, mapa, locais) {
     li.append(botao);
     return li;
   });
+  for (const li of itens) li.hidden = !visiveis.has(li.dataset.tipo);
   lista.replaceChildren(...itens);
 
   for (const [k, t] of Object.entries(TIPOS)) {
@@ -261,7 +265,7 @@ function mostrarLocais(maplibregl, mapa, locais) {
     const rotulo = document.createElement("label");
     const marcar = document.createElement("input");
     marcar.type = "checkbox";
-    marcar.checked = true;
+    marcar.checked = visiveis.has(k);
     marcar.addEventListener("change", () => {
       marcar.checked ? visiveis.add(k) : visiveis.delete(k);
       for (const id of ["locais", "locais-nomes"]) if (mapa.getLayer(id)) mapa.setFilter(id, filtro());
@@ -274,6 +278,7 @@ function mostrarLocais(maplibregl, mapa, locais) {
     tipos.append(rotulo);
   }
   caixa.hidden = false;
+  caixa.open = pedidos.length > 0;
   return visiveis;
 }
 

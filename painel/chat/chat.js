@@ -60,3 +60,11 @@ iniciarConversa({
 });
 
 conferirModelo();
+
+// Vindo do "Comece aqui" (/chat/?pergunta=...): a pergunta já aparece escrita, para a pessoa conferir e enviar.
+const sugerida = new URLSearchParams(location.search).get("pergunta");
+if (sugerida) {
+  const campo = document.getElementById("texto");
+  campo.value = sugerida.slice(0, campo.maxLength);
+  campo.focus();
+}

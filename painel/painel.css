@@ -96,6 +96,71 @@ summary { cursor: pointer; color: var(--chama-texto); }
 
 .cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin: 48px 0 24px; }
 .cabeca h1 { font: 600 40px/44px var(--display); margin: 0; }
+.cabeca h2 { font: 600 28px/34px var(--display); margin: 0; }
+.pagina-inicio .comece + .cabeca { margin-top: 64px; }
+
+/* Comece aqui: assuntos de crise no alto da página inicial. Um cartão por assunto, no estilo dos serviços. */
+.temas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.temas a {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-content: start;
+  height: 100%; padding: 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.temas .icone { grid-row: span 2; color: var(--chama-texto); }
+.temas .nome { font: 600 17px/24px var(--display); }
+.temas .descricao { color: var(--tinta-suave); font-size: 14px; line-height: 20px; }
+@media (hover: hover) and (pointer: fine) {
+  .temas a:hover { border-color: var(--chama-texto); }
+}
+
+/* Página Comece aqui (/comece/) */
+.emergencia {
+  margin: 0 0 32px; padding: 16px 24px 24px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--chama);
+  border-radius: 8px;
+}
+.emergencia h2, .tema h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.emergencia h2 .icone, .tema h2 .icone { color: var(--chama-texto); }
+.emergencia p { margin: 0 0 16px; max-width: 62ch; }
+.emergencia ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.emergencia a {
+  display: flex; align-items: baseline; gap: 8px;
+  min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--tinta-suave);
+  border-radius: 8px;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.emergencia strong { font: 600 24px/28px var(--display); font-variant-numeric: tabular-nums; color: var(--chama-texto); }
+.indice ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; }
+.indice a { display: inline-block; padding: 10px 0; }
+.tema { padding: 32px 0; border-top: 1px solid var(--linha); scroll-margin-top: 16px; }
+.tema > p { margin: 0 0 16px; color: var(--tinta-suave); max-width: 62ch; }
+.tema .acoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acao {
+  display: grid; gap: 2px;
+  padding: 12px 16px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  color: var(--tinta);
+  text-decoration: none;
+}
+.acao .rotulo { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--chama-texto); }
+@media (hover: hover) and (pointer: fine) {
+  .acao:hover, .emergencia a:hover { border-color: var(--chama-texto); }
+}
+.tema:target h2 { text-decoration: underline 2px var(--chama); text-underline-offset: 6px; }
 .resumo { margin: 0; color: var(--tinta-suave); }
 
 .faixa {
@@ -186,6 +251,11 @@ summary { cursor: pointer; color: var(--chama-texto); }
   .cabeca h1 { font: 600 28px/34px var(--display); }
   .topo .botao { padding: 0 12px; }
   .certificado { flex-direction: column; }
+  /* No celular os assuntos ficam em duas colunas, só ícone e nome: os serviços aparecem sem rolar tanto. */
+  .temas { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .temas a { grid-template-columns: 1fr; padding: 12px; }
+  .temas .icone { grid-row: auto; }
+  .temas .descricao { display: none; }
 }
 
 /* Alto contraste (Windows e afins): bordas e estados continuam visíveis sem as cores da marca. */
