@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Copia os dados do Lampião para outro disco: BASE inteira, /etc/lampiao e, com sudo, o certificado da casa.
+
+Uso: sudo lampiao-backup DESTINO      (DESTINO: pasta num disco de backup já montado)
+
+- Cópia incremental: arquivo com o mesmo tamanho e a mesma data no destino é pulado.
+- Nunca apaga nada no destino: o que sumiu de BASE (um PDF apagado por engano) continua no backup.
+- O índice dos livros é copiado pela API de backup do SQLite, coerente mesmo com o indexador rodando.
+- Recusa um DESTINO no mesmo disco de BASE: se o disco morre, o backup morre junto.
+- Grava a data em BASE/dados/.ultimo-backup, que a página Manutenção mostra.
+
+Estrutura no destino: DESTINO/lampiao/ (conteúdo de BASE) e DESTINO/config/{lampiao,caddy}/.
+Só biblioteca padrão: roda com o Python do sistema.
+"""
+import os
+import shutil
+import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+BASE = Path(os.environ.get("LAMPIAO_BASE") or Path("/srv/lampiao").resolve().parent)
+CONFIG = {"lampiao": Path("/etc/lampiao"), "caddy": Path("/var/lib/caddy")}
+CARIMBO = ".ultimo-backup"  # em BASE/dados
+INDICE = Path("dados/conhecimento/indice/livros.sqlite")  # relativo a BASE
+# Temporários que não valem cópia: trava e OCR do indexador, envio em andamento, diários do SQLite.
+PULAR = (".trava", ".enviando", ".ocr-")
+SUFIXOS_PULAR = ("-journal", "-wal", "-shm", ".copiando")
+
+
+def mesmo_disco(a, b):
+    return a.stat().st_dev == b.stat().st_dev
+
+
+def avisar(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+def pular(nome):
+    return nome.startswith(PULAR) or nome.endswith(SUFIXOS_PULAR)
+
+
+def igual(origem, destino):
+    try:
+        a, b = origem.stat(), destino.stat()
+    except OSError:
+        return False
+    return a.st_size == b.st_size and a.st_mtime_ns == b.st_mtime_ns
+
+
+def mesmo_dono(origem, destino):
+    """Com sudo, a cópia guarda dono e grupo (os serviços rodam como lampiao); sem sudo, fica de quem copiou."""
+    if os.geteuid() == 0:
+        st = origem.lstat()
+        os.chown(destino, st.st_uid, st.st_gid, follow_symlinks=False)
+
+
+def copiar_arquivo(origem, destino):
+    """Copia por um temporário e renomeia: um backup interrompido não deixa arquivo pela metade com cara de inteiro."""
+    temp = destino.with_name(destino.name + ".copiando")
+    shutil.copy2(origem, temp)
+    mesmo_dono(origem, temp)
+    os.replace(temp, destino)
+
+
+def copiar_indice(origem, destino):
+    temp = destino.with_name(destino.name + ".copiando")
+    temp.unlink(missing_ok=True)
+    de = sqlite3.connect(origem.as_uri() + "?mode=ro", uri=True, timeout=60)
+    para = sqlite3.connect(temp)
+    try:
+        de.backup(para)
+    finally:
+        para.close()
+        de.close()
+    shutil.copystat(origem, temp)
+    mesmo_dono(origem, temp)
+    os.replace(temp, destino)
+
+
+def copiar_arvore(origem, destino, contagem):
+    """Copia origem/ em destino/ sem apagar nada lá. Soma em contagem: copiados, iguais, falhas."""
+    for pasta, subpastas, arquivos in os.walk(origem):
+        # os.walk lista link para pasta entre as subpastas: aqui ele vira link copiado, sem entrar nele.
+        links = [s for s in subpastas if os.path.islink(os.path.join(pasta, s))]
+        subpastas[:] = [s for s in subpastas if not pular(s) and s not in links]
+        arquivos += links
+        alvo = destino / Path(pasta).relative_to(origem)
+        try:
+            alvo.mkdir(parents=True, exist_ok=True)
+            shutil.copymode(pasta, alvo)
+            mesmo_dono(Path(pasta), alvo)
+        except OSError as e:
+            avisar(f"erro: não consegui criar {alvo}: {e.strerror}")
+            contagem["falhas"] += 1
+            subpastas[:] = []
+            continue
+        for nome in arquivos:
+            if pular(nome):
+                continue
+            de, para = Path(pasta) / nome, alvo / nome
+            try:
+                if de.is_symlink():
+                    if para.is_symlink() and os.readlink(para) == os.readlink(de):
+                        contagem["iguais"] += 1
+                        continue
+                    para.unlink(missing_ok=True)
+                    para.symlink_to(os.readlink(de))
+                elif de.resolve() == (BASE / INDICE).resolve():
+                    copiar_indice(de, para)
+                elif igual(de, para):
+                    contagem["iguais"] += 1
+                    continue
+                else:
+                    copiar_arquivo(de, para)
+                contagem["copiados"] += 1
+            except (OSError, sqlite3.Error) as e:
+                avisar(f"erro: {de}: {getattr(e, 'strerror', None) or e}")
+                contagem["falhas"] += 1
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if sys.argv[1:] in (["-h"], ["--help"]) else 2
+    destino = Path(sys.argv[1]).resolve()
+    dados = BASE / "dados"
+    if not dados.is_dir():
+        avisar(f"erro: {dados} não existe. O disco do Lampião está montado?")
+        return 1
+    # Não cria DESTINO: se o disco de backup não montou, a pasta de montagem vazia fica no disco do sistema.
+    if not destino.is_dir():
+        avisar(f"erro: {destino} não existe. Conecte e monte o disco de backup e crie a pasta antes.")
+        return 1
+    if mesmo_disco(destino, dados):
+        avisar(f"erro: {destino} está no mesmo disco que {BASE}. Use um disco separado: se este falhar, o backup vai junto.")
+        return 1
+    if destino == BASE or BASE in destino.parents:
+        avisar(f"erro: o destino não pode ficar dentro de {BASE}.")
+        return 1
+
+    contagem = {"copiados": 0, "iguais": 0, "falhas": 0}
+    print(f"Copiando {BASE} para {destino / 'lampiao'} (a primeira vez pode levar horas)...", flush=True)
+    copiar_arvore(BASE, destino / "lampiao", contagem)
+    for nome, pasta in CONFIG.items():
+        if not os.access(pasta, os.R_OK | os.X_OK):
+            avisar(f"aviso: sem acesso a {pasta}; rode com sudo para incluir." if pasta.exists() else f"aviso: {pasta} não existe; pulei.")
+            continue
+        copiar_arvore(pasta, destino / "config" / nome, contagem)
+
+    quando = datetime.now().isoformat(timespec="seconds")
+    resumo = f"{quando} {contagem['copiados']} copiados, {contagem['iguais']} sem mudança, {contagem['falhas']} falhas"
+    # A Manutenção só conta backup completo; o registro no disco de backup guarda toda rodada.
+    for arquivo in [destino / "lampiao-backup.txt"] + ([] if contagem["falhas"] else [dados / CARIMBO]):
+        try:
+            with open(arquivo, "a" if arquivo.parent == destino else "w") as f:  # no disco de backup, o histórico
+                f.write(resumo + "\n")
+            arquivo.chmod(0o644)
+        except OSError as e:
+            avisar(f"aviso: não consegui gravar {arquivo}: {e.strerror}")
+    print(f"Pronto: {resumo}.", flush=True)
+    return 1 if contagem["falhas"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
