@@ -1,4 +1,4 @@
-# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do envio de PDF, dos locais, da manutenção e da lista de interruptores.
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, da busca, do backup, do envio de PDF, dos locais, da manutenção e da lista de interruptores.
 # O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
 name: verificar
 on:
@@ -24,7 +24,7 @@ jobs:
         # O caddy do Ubuntu (2.6) não entende handle_errors com código; o go.sum confere a versão fixa.
         run: |
           go install github.com/caddyserver/caddy/v2/cmd/caddy@v2.10.2
-          pip install -q pyflakes numpy
+          pip install -q pyflakes numpy 'sqlite-vec>=0.1.6,<0.2'
       - name: Shell (bash -n e shellcheck)
         run: |
           mapfile -t sh < <(grep -rlE '^#!/(usr/)?bin/(env )?bash' --exclude-dir=.git .)
@@ -64,6 +64,10 @@ jobs:
           exit "$falta"
       - name: Teste do chat
         run: python ferramentas/teste_chat.py
+      - name: Teste da busca nos livros (vetor + palavra, sem o modelo)
+        run: python ferramentas/teste_busca.py
+      - name: Teste do backup
+        run: python ferramentas/teste_backup.py
       - name: Teste do envio de PDF
         run: python ferramentas/teste_envio.py
       - name: Teste dos locais do mapa
