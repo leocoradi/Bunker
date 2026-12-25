@@ -73,7 +73,7 @@ dentro_preparar() {
 	[ -z "$avisos" ] || falha "systemd-analyze verify reclamou: $avisos"
 
 	passo "Um livro na biblioteca, como o lampiao-baixar cadastra (na conta do dono, que está no grupo lampiao)"
-	install -m 644 /tmp/pequeno.zim /srv/lampiao/biblioteca/pequeno.zim
+	install -m 644 /root/pequeno.zim /srv/lampiao/biblioteca/pequeno.zim
 	runuser -u teste -- kiwix-manage /srv/lampiao/biblioteca/biblioteca.xml add /srv/lampiao/biblioteca/pequeno.zim
 	! systemctl is-active --quiet caddy || falha "o Caddy ficou ligado depois de preparar (o Lampião não sobe sozinho)"
 }
@@ -158,7 +158,7 @@ docker exec "$CT" systemctl is-system-running --wait || true
 docker exec "$CT" useradd -m -G wheel teste
 docker cp "$REPO/." "$CT:$CASA"
 docker exec "$CT" chown -R teste:teste "$CASA"
-docker cp "$TMP/pequeno.zim" "$CT:/tmp/pequeno.zim"
+docker cp "$TMP/pequeno.zim" "$CT:/root/pequeno.zim"
 
 docker exec "$CT" bash "$CASA/sistema/teste/maquina-limpa.sh" --dentro preparar "$COMMIT"
 
