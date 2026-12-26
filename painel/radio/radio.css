@@ -1,0 +1,33 @@
+/* Rádio e contato (/radio/): guia para a família e plano para imprimir. */
+.pagina-radio section { margin: 0 0 32px; }
+.pagina-radio .cabeca { margin: 32px 0 16px; }
+.indice { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 32px; }
+.passos { margin: 0; padding-left: 24px; }
+.passos li + li, .pagina-radio ul li + li { margin-top: 8px; }
+.pagina-radio ul { padding-left: 20px; }
+.pagina-radio details { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie-elevada); }
+.pagina-radio details[open] summary { margin-bottom: 8px; }
+.pagina-radio code { font: 400 13px/20px var(--mono); }
+.exemplo { font: 600 20px/26px var(--display); }
+.exemplo span { color: var(--chama-texto); }
+
+.plano table { width: 100%; border-collapse: collapse; margin: 16px 0 24px; }
+.plano caption { text-align: left; font-weight: 600; margin-bottom: 8px; }
+.plano th { text-align: left; font: 500 12px/16px var(--sans); color: var(--tinta-suave); padding: 4px 8px; border-bottom: 1px solid var(--tinta-suave); }
+.plano td { height: 40px; border-bottom: 1px solid var(--linha); }
+.campos { margin: 0; display: grid; gap: 16px; }
+.campos dt { font: 500 14px/20px var(--sans); }
+.campos dd { margin: 0; height: 40px; border-bottom: 1px solid var(--linha); }
+.rodape-radio { color: var(--tinta-suave); font-size: 14px; line-height: 20px; padding-top: 24px; border-top: 1px solid var(--linha); }
+
+@media print {
+  @page { margin: 12mm; }
+  .pagina-radio { padding: 0; background: #fff; color: #000; }
+  .pagina-radio header img { height: 40px; }
+  .pagina-radio .guia, .pagina-radio .aviso { color: #000; }
+  #imprimir, .indice, .rodape-radio { display: none !important; }
+  .pagina-radio details { background: none; border-color: #000; break-inside: avoid; }
+  .pagina-radio a, .exemplo span { color: #000; }
+  .plano { break-before: page; }
+  .plano th, .plano td, .campos dd { border-color: #000; }
+}

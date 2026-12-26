@@ -651,6 +651,15 @@ Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um siste
 - Backup: se o Umbrel oferecer compartilhamento de rede (SMB), um timer do systemd copia `/srv/lampiao` para ele com `rsync`. A confirmar no Umbrel instalado.
 - O Umbrel não acessa nada do Lampião além do que qualquer aparelho da casa acessa pelo Caddy.
 
+### Comunicação sem internet (25/12/2026)
+
+Da revisão de produto de 21/12/2026: o Lampião não tinha nada para a família se comunicar sem internet.
+
+- Guia em [radio.md](radio.md), com fontes datadas: o que funciona sem internet, o que a Anatel permite (radiação restrita para LoRa, uso geral em 462/467 MHz, PX com cadastro, radioamador com COER), homologação, o que comprar, como configurar o Meshtastic e o plano de contato da família.
+- Página estática [`painel/radio/`](../painel/radio/index.html) com a versão para a família e o plano para imprimir e preencher à mão. Papel porque funciona sem energia e sem aparelho.
+- Região do Meshtastic: `ANZ` (915 a 928 MHz) no lugar de `BR_902`. As duas faixas são legais no Brasil, mas um nó só fala com outro da mesma região, e a comunidade brasileira e o próprio firmware usam `ANZ` para o Brasil.
+- Integração ao painel (Meshtastic Web em `/radio/app/`, serviço `lampiao-radio`, posições no mapa) ficou como proposta em [radio.md](radio.md#proposta-de-integração-ao-painel): cada etapa precisa de um rádio de verdade para ser provada.
+
 ## Contexto brasileiro
 
 A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/mapa-do-nomad.md#contexto-brasileiro-e-próximos-passos). O que muda na arquitetura:
@@ -658,7 +667,7 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 - Painel, `SOUL.md` do Hermes e textos de erro em português.
 - OCR com `tesseract-data-por` e `ocrmypdf -l por`.
 - Mapas: `brasil.pmtiles` em zoom médio e recortes do estado e da cidade em zoom alto, feitos com `pmtiles extract` a partir da build mundial do Protomaps.
-- Rádio: Meshtastic na região `BR_902`.
+- Rádio: Meshtastic na região `BR_902` (trocada por `ANZ` em 25/12/2026, ver [Comunicação sem internet](#comunicação-sem-internet-25122026)).
 - Medicamentos: tabela da Anvisa e RENAME em SQLite com busca de texto (FTS5); a base da FDA continua como alternativa. Fica para depois do núcleo.
 - Unidades métricas, Celsius, datas dd/mm/aaaa e fuso horário local configurado no sistema.
 

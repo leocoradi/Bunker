@@ -259,6 +259,8 @@ O Lampião usa HTTPS com um certificado da própria casa. Cada aparelho precisa 
 
 **Energia.** A IA usa a placa de vídeo e a maior parte da energia do Lampião. Em falta de energia, deixe a IA desligada e use a Biblioteca, os Mapas e a busca nos livros.
 
+**Rádio e contato.** A página `https://lampiao.local/radio/` explica como a família se fala sem internet (Meshtastic, rádio comunicador) e traz o plano de contato para imprimir e preencher à mão. Fontes e regras da Anatel em [radio.md](radio.md).
+
 **Jogar no PC.** Desligue a IA pelo interruptor antes: ela ocupa a memória da placa de vídeo.
 
 ## 7. Manutenção
