@@ -1,0 +1,3 @@
+pacote|Água e saneamento|2026-12-26|Tratar e guardar água, poço, cisterna, fossa e lixo
+pdf|agua/manual-de-saneamento-funasa-2019.pdf|c0f77e3a33656e8a36a418b0917a12fd45839451b078891eaa0fa32f78f6e9bc|https://lacen.saude.pr.gov.br/sites/lacen/arquivos_restritos/files/documento/2025-09/manual_de_saneamento_funasa_5_edicao_2019.pdf|Manual de Saneamento (Funasa, 5ª ed., 2019; 547 páginas, cerca de 480 MB)
+pdf|agua/cisterna-rural-agua-para-consumo-humano.pdf|06d1a5aa8a387d8a9991a89b57e011714e97f3b8fa40af115b678919c7cec915|https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/131642/1/CISTERNARURALAguaparaoconsumohumano.pdf|Cisterna rural: água para o consumo humano (Embrapa Semiárido; 4 páginas)

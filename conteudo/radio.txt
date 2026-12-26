@@ -1,0 +1,2 @@
+pacote|Rádio|2026-12-26|Questões da prova de radioamador para estudar a licença
+pdf|radio/labre-tecnica-e-etica-operacional.pdf|b4e6049b3902d1ce9f54d9861cb81c476f064e0c300935ddc933ca038553ed3b|https://labre.org.br/wp-content/uploads/2024/05/Tecnica-e-Etica-Operacional.pdf|Técnica e Ética Operacional: teste de avaliação (LABRE, questões da Anatel de 2008; 15 páginas)

@@ -1,0 +1,2 @@
+pacote|Reparos|2026-12-25|Guias de conserto de eletrônicos, ferramentas e carros, em inglês
+zim|ifixit_en_all|iFixit em inglês (cerca de 4 GB)

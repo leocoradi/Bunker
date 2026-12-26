@@ -65,7 +65,7 @@ sudo bash ~/lampiao/sistema/preparar.sh     # pacotes, usuário, pastas, serviç
 Saia e entre de novo na sua conta, clique em **Lampião** no menu e baixe o conteúdo:
 
 ```fish
-lampiao-baixar biblioteca    # Wikipedia em português
+lampiao-baixar pacote todos  # Wikipédia, saúde, reparos e livros de água, rádio e plano da família
 lampiao-mapas                # mapas (áreas em /etc/lampiao/mapas.conf)
 lampiao-baixar ia            # IA local, com placa NVIDIA (--vulkan para AMD ou Intel)
 ```
