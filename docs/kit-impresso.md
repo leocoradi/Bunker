@@ -19,11 +19,11 @@ Abra este arquivo na página do repositório no GitHub e use Imprimir no navegad
 | Defesa Civil no Bolso (cartões por tipo de desastre) | Pacote `plano`, `plano/defesa-civil-no-bolso.pdf`, feito para imprimir | ☐ |
 | Desinfecção da água para beber | Pacote `agua`: o capítulo de água do Manual de Saneamento da Funasa | ☐ |
 | Primeiros socorros | O capítulo de primeiros socorros do livro de saúde que você guarda no Lampião | ☐ |
-| Regras do rádio e as frequências da casa | Pacote `radio` (Cartilha do Radioamador) e a Folha 3 | ☐ |
+| Frequências de rádio da casa | Folha 3 | ☐ |
 | Mapa do bairro e da cidade, com os locais marcados | Página Mapas do Lampião, botão Imprimir | ☐ |
 | Seções 6, 7.5 e 8 do [manual](manual.md) (uso, backup e quando algo não funciona) | Manual | ☐ |
 
-Os livros dos pacotes chegam ao PC com `lampiao-baixar pacote plano agua radio` ([manual, seção 4.2](manual.md#42-livros-para-perguntar-aos-livros)) e ficam em `conhecimento/entrada/`, de onde dá para abrir e imprimir só as páginas do capítulo.
+Os livros dos pacotes chegam ao PC com `lampiao-baixar pacote plano agua` ([manual, seção 4.2](manual.md#42-livros-para-perguntar-aos-livros)) e ficam em `conhecimento/entrada/`, de onde dá para abrir e imprimir só as páginas do capítulo.
 
 **Mapas.** Na página Mapas, escolha a área, aproxime até o bairro e use Imprimir: sai a área da tela, no tema claro, com a lista das farmácias, hospitais e lojas de material de construção marcados nela. Imprima o bairro em detalhe de rua e a cidade inteira, e marque à caneta a casa, o ponto de encontro e o caminho até o hospital. Um atlas rodoviário de papel cobre o resto do estado.
 

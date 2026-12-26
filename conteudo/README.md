@@ -28,4 +28,4 @@ Quando a origem publica uma edição nova, o SHA-256 deixa de conferir e o `lamp
 
 ## O que entra
 
-Só obras que a própria editora distribui de graça (governo, Embrapa, Hesperian, LABRE, Kiwix), com link direto para o PDF na origem. Livro comercial e cópia em site de terceiros ficam de fora. Ao incluir um item, confira que o link abre o PDF certo e atualize a data da linha `pacote`.
+Só obras que a própria editora distribui de graça (governo, Embrapa, LABRE, Kiwix), com link direto para o PDF. Livro comercial e cópia pirata ficam de fora. Ao incluir um item, baixe o link com `curl -fL` (não com o navegador), abra o PDF, confira que é o livro inteiro, fixe o SHA-256 e atualize a data da linha `pacote`. Sites que respondem ao `curl` com uma página de verificação anti-robô (hoje, os PDFs da Anatel em gov.br e o site da LABRE para alguns arquivos) não servem: o `lampiao-baixar` recusa o que não é PDF.

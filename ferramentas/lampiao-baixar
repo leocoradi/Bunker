@@ -19,7 +19,7 @@ KIWIX=${LAMPIAO_KIWIX:-https://download.kiwix.org/zim}
 CONHECIMENTO=${LAMPIAO_CONHECIMENTO:-/srv/lampiao/conhecimento}
 # Os pacotes vêm junto com este script: conteudo/ do repositório, ou /opt/lampiao/conteudo depois do instalar.sh.
 PACOTES=${LAMPIAO_PACOTES:-$(dirname "$(readlink -f "$0")")/../conteudo}
-PDF_MAXIMO=500M  # nenhum livro dos pacotes passa disso; corta download que nunca termina
+PDF_MAXIMO=1G  # o maior livro dos pacotes tem cerca de 480 MB; corta download que nunca termina
 # Versões fixas: as mesmas da instalação de referência. Para atualizar, troque aqui e teste.
 LLAMA_TAG=b13146
 MODELO_REPO=unsloth/Qwen4-35B-A3B-GGUF

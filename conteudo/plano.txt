@@ -1,3 +1,3 @@
-pacote|Plano da família|2026-12-25|Modelo de plano familiar e cartões de ação por tipo de desastre, feitos para imprimir
-pdf|plano/plano-de-contingencia-da-familia.pdf|-|https://defesacivil.uff.br/wp-content/uploads/sites/325/2020/10/2014-Plano-de-Contingencia-da-Familia.pdf|Plano de Contingência da Família (Defesa Civil UFF, 2014)
-pdf|plano/defesa-civil-no-bolso.pdf|-|https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/defesacivilnobolso/arquivo_autoimpressao_portal.pdf|Defesa Civil no Bolso, versão para imprimir (Defesa Civil nacional, gov.br)
+pacote|Plano da família|2026-12-26|Modelo de plano familiar e cartões de ação por tipo de desastre, feitos para imprimir
+pdf|plano/plano-de-contingencia-da-familia.pdf|d6371f8c698eaa7883ba35788fcf983a60d019071f5ee4696946318857b185d3|https://defesacivil.uff.br/wp-content/uploads/sites/325/2020/10/2014-Plano-de-Contingencia-da-Familia.pdf|Plano de Contingência da Família (artigo da ESDEC/RJ, 2014; 4 páginas)
+pdf|plano/defesa-civil-no-bolso.pdf|e75bc36be59878b75c28edb55df7f974a0715548f790cf5333ce14d6366863f9|https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/defesacivilnobolso/arquivo_autoimpressao_portal.pdf|Defesa Civil no Bolso, versão para imprimir (Ministério da Integração e do Desenvolvimento Regional; 4 páginas)

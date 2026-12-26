@@ -160,7 +160,7 @@ Cada parte é independente: baixe só o que interessa. Todos os comandos rodam n
 ```fish
 lampiao-baixar pacote              # lista os pacotes, com o que cada um traz
 lampiao-baixar pacote agua plano   # baixa os pacotes escolhidos
-lampiao-baixar pacote todos        # cerca de 12 GB, quase tudo da Wikipédia e do iFixit
+lampiao-baixar pacote todos        # cerca de 12,5 GB, quase tudo da Wikipédia e do iFixit
 ```
 
 | Pacote | O que traz |
@@ -168,8 +168,8 @@ lampiao-baixar pacote todos        # cerca de 12 GB, quase tudo da Wikipédia e 
 | `consulta` | Wikipédia em português completa sem imagens e Wikilivros (Biblioteca) |
 | `saude` | Wikipédia médica em português (Biblioteca) |
 | `reparos` | iFixit, em inglês (Biblioteca) |
-| `agua` | Saneamento, cisterna e saúde ambiental: Funasa, Embrapa e Hesperian (PDFs) |
-| `radio` | Regras da Anatel e apostilas da LABRE para a licença de radioamador (PDFs) |
+| `agua` | Manual de Saneamento da Funasa e cisterna rural da Embrapa (PDFs) |
+| `radio` | Questões da prova de radioamador, da LABRE (PDF) |
 | `plano` | Plano de contingência da família e Defesa Civil no Bolso (PDFs) |
 
 Os livros da Biblioteca seguem as regras da [4.1](#41-biblioteca). Os PDFs vão para `conhecimento/entrada/<tema>/` e entram em "Perguntar aos livros" na indexação seguinte. Um livro que falhar (endereço mudou, edição nova na origem) fica de fora com um aviso, sem atrapalhar os outros; o que já estava em `entrada/` nunca é sobrescrito. Como os pacotes conferem cada PDF está em [`conteudo/README.md`](../conteudo/README.md).
