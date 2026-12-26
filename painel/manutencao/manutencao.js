@@ -110,7 +110,7 @@ iniciarConversa({
   // Sem o Qwen4: oferece ligar, em vez de só dizer que está desligado.
   aoErro: (motivo, li) => {
     if (!/Qwen4 está desligado/.test(motivo)) return;
-    const div = botoesDeAcao([{ verbo: "ligar", servico: "lampiao-qwen4.service", rotulo: "Ligar Qwen4 (IA local)" }]);
+    const div = botoesDeAcao([{ verbo: "ligar", servico: "lampiao-qwen4.service", rotulo: "Ligar a IA da casa" }]);
     if (div) li.append(div);
   },
 });

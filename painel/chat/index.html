@@ -14,20 +14,36 @@
 <script src="/chat/chat.js" defer></script>
 <script src="/chat/envio.js" defer></script>
 </head>
-<body>
-<header>
-  <a href="/" class="marca">
-    <picture>
-      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
-    </picture>
-  </a>
-  <p class="guia">A IA da casa responde só com o que está nos livros do Lampião. Confira a fonte antes de agir.</p>
+<body class="painel">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
 </header>
 
 <main>
   <h1>Perguntar aos livros</h1>
+  <p class="guia">A IA da casa responde só com o que está nos livros do Lampião. Confira a fonte antes de agir.</p>
   <ol id="conversa" class="conversa" aria-live="polite"></ol>
+
+  <div id="exemplos" class="exemplos">
+    <p>Exemplos para começar:</p>
+    <ul>
+      <li><button type="button">Como deixar a água segura para beber?</button></li>
+      <li><button type="button">O que fazer numa queimadura?</button></li>
+      <li><button type="button">Como conservar alimentos sem geladeira?</button></li>
+      <li><button type="button">Como ligar uma lâmpada numa bateria de carro?</button></li>
+    </ul>
+  </div>
 
   <form id="pergunta" class="pergunta">
     <label for="texto">Sua pergunta</label>

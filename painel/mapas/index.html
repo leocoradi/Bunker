@@ -15,14 +15,20 @@
 <script src="/mapas/arquivos/lib/basemaps.js" defer></script>
 <script src="/mapas/mapas.js" type="module"></script>
 </head>
-<body class="pagina-mapa">
-<header>
-  <a href="/" class="marca">
-    <picture>
-      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
-    </picture>
-  </a>
+<body class="painel pagina-mapa">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
 </header>
 
 <main>

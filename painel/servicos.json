@@ -5,14 +5,16 @@
     "icone": "biblioteca",
     "endereco": "/biblioteca/",
     "checagem": "/biblioteca/catalog/v2/root.xml",
-    "servico": "lampiao-kiwix.service"
+    "servico": "lampiao-kiwix.service",
+    "requer": "/srv/lampiao/biblioteca/biblioteca.xml"
   },
   {
     "nome": "Mapas",
     "descricao": "Ruas, estradas e locais úteis das áreas baixadas, sem internet.",
     "icone": "mapas",
     "endereco": "/mapas/",
-    "checagem": "/mapas/arquivos/areas.json"
+    "checagem": "/mapas/arquivos/areas.json",
+    "requer": "/srv/lampiao/mapas/areas.json"
   },
   {
     "nome": "Perguntar aos livros",
@@ -20,15 +22,17 @@
     "icone": "chat",
     "endereco": "/chat/",
     "checagem": "/chat/api/vivo",
-    "servico": "lampiao-chat.service"
+    "servico": "lampiao-chat.service",
+    "requer": "/srv/lampiao/conhecimento/indice/livros.sqlite"
   },
   {
-    "nome": "Qwen4",
-    "descricao": "A IA da casa (Qwen4 35B) para conversar direto, sem os livros. Responde o chat acima também. Leva uns minutos para ligar.",
+    "nome": "Conversar com a IA",
+    "descricao": "A IA da casa para conversar direto, sem consultar os livros. É ela que responde o “Perguntar aos livros”. Leva uns minutos para ligar.",
     "icone": "ia",
     "endereco": "https://qwen4.local/",
     "checagem": "/estado/qwen4",
-    "servico": "lampiao-qwen4.service"
+    "servico": "lampiao-qwen4.service",
+    "requer": "__CASA__/.cache/qwen4"
   },
   {
     "nome": "5eTools",
@@ -36,7 +40,8 @@
     "icone": "dados",
     "endereco": "https://5etools.local/",
     "checagem": "/estado/5etools",
-    "servico": "lampiao-5etools.service"
+    "servico": "lampiao-5etools.service",
+    "requer": "__BASE__/apps/5etools/5etools-src"
   },
   {
     "nome": "5eTools 2014",
@@ -44,7 +49,8 @@
     "icone": "dados",
     "endereco": "https://5etools-2014.local/",
     "checagem": "/estado/5etools-2014",
-    "servico": "lampiao-5etools.service"
+    "servico": "lampiao-5etools.service",
+    "requer": "__BASE__/apps/5etools/5etools-2014-src"
   },
   {
     "nome": "Mangá",
@@ -52,6 +58,7 @@
     "icone": "manga",
     "endereco": "https://mango.local/",
     "checagem": "/estado/mango",
-    "servico": "lampiao-mango.service"
+    "servico": "lampiao-mango.service",
+    "requer": "__BASE__/apps/mango/app/mango"
   }
 ]

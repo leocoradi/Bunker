@@ -53,12 +53,12 @@ jobs:
           caddy adapt --config /tmp/raiz/etc/caddy/5etools.Caddyfile --adapter caddyfile >/dev/null
       - name: Painel instalado sem referência quebrada
         # Todo src, href e srcset das páginas aponta para um arquivo que o instalador entregou.
-        # Fora: /mapas/arquivos/ (lampiao-mapas baixa) e /lampiao-ca.crt (o Caddy gera).
+        # Fora: /mapas/arquivos/ (lampiao-mapas baixa), /lampiao-ca.crt (o Caddy gera) e /biblioteca/ (o kiwix-serve responde).
         run: |
           p=/tmp/raiz/srv/lampiao/painel
           falta=0
           while read -r ref; do
-            case $ref in /mapas/arquivos/* | /lampiao-ca.crt) continue ;; */) ref=${ref}index.html ;; esac
+            case $ref in /mapas/arquivos/* | /lampiao-ca.crt | /biblioteca/*) continue ;; */) ref=${ref}index.html ;; esac
             [ -f "$p$ref" ] || { echo "falta no painel instalado: $ref"; falta=1; }
           done < <(grep -rhoE '(src|href|srcset)="/[^"#?]*' --include='*.html' "$p" | sed 's/^[a-z]*="//' | sort -u)
           exit "$falta"

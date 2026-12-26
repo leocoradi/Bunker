@@ -49,6 +49,8 @@ body.app {
   font: 600 20px/26px var(--display);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* Botão de texto no cabeçalho (Nova conversa): do tamanho do rótulo, sem espremer o título. */
+.app-topo .botao { width: auto; flex: none; padding: 0 12px; }
 .voltar, .icone-botao {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
@@ -112,6 +114,10 @@ a.linha:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; bo
 .parte a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .parte[aria-disabled="true"] a { pointer-events: none; }
 .parte[aria-disabled="true"] .icone { color: var(--tinta-suave); }
+.comece-app { margin: 0 0 32px; }
+.comece-app h2 { margin-top: 0; }
+.titulo-partes { font: 600 20px/26px var(--display); margin: 0 0 12px; }
+.comece-app .linha .icone:first-child { color: var(--chama-texto); }
 .frase { margin: 32px 0 0; color: var(--tinta-suave); text-align: center; font-size: 14px; }
 
 /* Instalação: um passo por tela, barra de ações fixa embaixo (ao alcance do polegar). */

@@ -30,7 +30,7 @@ O Lampião é um conjunto de programas que roda num PC da casa e atende os celul
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="imagens/painel-escuro.png">
-  <img src="imagens/painel-claro.png" alt="Painel do Lampião com os cartões Biblioteca, Mapas, Perguntar aos livros, Qwen4, 5eTools e Mangá" width="880">
+  <img src="imagens/painel-claro.png" alt="Painel do Lampião: no alto, Comece aqui com os assuntos água, saúde, onde ir, luz e energia, comida, comunicação e consertos; embaixo, os cartões dos serviços da casa" width="880">
 </picture>
 
 | Cartão | O que faz | Precisa de |
@@ -38,9 +38,13 @@ O Lampião é um conjunto de programas que roda num PC da casa e atende os celul
 | Biblioteca | Wikipedia e outros livros de consulta (Kiwix) | Arquivos `.zim`, baixados com `lampiao-baixar biblioteca` |
 | Mapas | Ruas, estradas e locais úteis (farmácias, hospitais, material de construção), com impressão e "minha localização" | Áreas baixadas com `lampiao-mapas` |
 | Perguntar aos livros | Pergunta em português; a resposta cita o livro e a página de cada trecho. Tem botão para adicionar PDF | Seus PDFs e a IA local |
-| Qwen4 | IA local para conversar | Placa de vídeo com 6 GB ou mais |
+| Conversar com a IA | IA local (Qwen4) para conversar | Placa de vídeo com 6 GB ou mais |
 | 5eTools | Regras e ferramentas de D&D 5e | Opcional |
 | Mangá | Leitor de mangá (Mango) | Opcional |
+
+No alto do painel, **Comece aqui** reúne o que a família procura numa crise: água, saúde, onde ir, luz e energia, comida, comunicação e consertos. Cada assunto mostra os números de emergência e leva direto à pergunta pronta nos livros, à busca na biblioteca e ao mapa com farmácias e hospitais marcados.
+
+O painel mostra só os cartões do que está instalado: o instalador confere a coluna "Precisa de" na máquina. Instalou ou baixou algo depois (biblioteca, mapas, IA, 5eTools, Mangá)? Rode o instalador de novo ([7.2](#72-atualizar-o-lampião)) para o cartão aparecer.
 
 Nada sobe sozinho quando o PC liga. O ícone **Lampião** liga a base e abre o painel; cada cartão tem um interruptor, e um botão desliga tudo.
 
@@ -485,6 +489,7 @@ Os downloads seguem com a tela apagada, com o andamento na notificação. Dá pa
 
 ### 12.3 Uso
 
+- **Comece aqui**: no alto do início, os assuntos de crise (água, saúde, onde ir, luz e energia, comida, comunicação, consertos). Com a IA no celular, cada um abre a pergunta pronta; sem ela, a busca na biblioteca.
 - **Biblioteca**: busca pelo título em todos os livros e leitura dentro do app. Links para fora abrem no navegador.
 - **Mapas**: a mesma página de mapas do PC, com as áreas baixadas e os locais úteis.
 - **Perguntar à IA** (IA no celular): procura na biblioteca artigos com o assunto da pergunta, responde com base neles e mostra as fontes.

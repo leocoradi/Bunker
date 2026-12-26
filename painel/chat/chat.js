@@ -60,3 +60,16 @@ iniciarConversa({
 });
 
 conferirModelo();
+
+// Pergunta pronta, vinda de um exemplo ou do "Comece aqui" (/chat/?pergunta=...): aparece escrita, para a pessoa conferir e enviar.
+const campo = document.getElementById("texto");
+const exemplos = document.getElementById("exemplos");
+function escrever(texto) {
+  campo.value = texto.slice(0, campo.maxLength);
+  campo.focus();
+}
+for (const b of exemplos.querySelectorAll("button")) b.addEventListener("click", () => escrever(b.textContent));
+// Os exemplos saem depois da primeira pergunta; o histórico da conversa ocupa o lugar.
+document.getElementById("pergunta").addEventListener("submit", () => { exemplos.hidden = true; });
+const sugerida = new URLSearchParams(location.search).get("pergunta");
+if (sugerida) escrever(sugerida);

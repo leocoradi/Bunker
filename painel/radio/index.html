@@ -13,15 +13,20 @@
 <link rel="stylesheet" href="/radio/radio.css">
 <script src="/radio/radio.js" defer></script>
 </head>
-<body class="pagina-radio">
-<header>
-  <a href="/" class="marca">
-    <picture>
-      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
-    </picture>
-  </a>
-  <p class="guia">Como a família se fala e se acha quando a internet e o celular param. Imprima o plano e guarde uma cópia com cada pessoa.</p>
+<body class="painel pagina-radio">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
 </header>
 
 <main>
@@ -29,6 +34,7 @@
     <h1>Rádio e contato</h1>
     <button type="button" id="imprimir" class="botao" hidden>Imprimir</button>
   </div>
+  <p class="guia">Como a família se fala e se acha quando a internet e o celular param. Imprima o plano e guarde uma cópia com cada pessoa.</p>
 
   <nav aria-label="Nesta página" class="indice">
     <a href="#primeiro">Quando a internet cair</a>
