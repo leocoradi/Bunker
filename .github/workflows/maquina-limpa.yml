@@ -1,0 +1,23 @@
+# Prova de instalação num Arch limpo e de uso sem rede (sistema/teste/maquina-limpa.sh): contêiner archlinux:latest
+# com systemd, preparar.sh do zero e, com a rede cortada, painel, biblioteca, chat e interruptores.
+# O docker aqui é só a bancada de teste; o Lampião em si continua nativo. Toda semana também, porque o Arch muda os pacotes.
+name: maquina-limpa
+on:
+  pull_request:
+    paths: [sistema/**, ferramentas/**, painel/**, .github/workflows/maquina-limpa.yml]
+  push:
+    branches: [main]
+    paths: [sistema/**, ferramentas/**, painel/**, .github/workflows/maquina-limpa.yml]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  maquina-limpa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Instalar do zero e usar sem rede
+        run: bash sistema/teste/maquina-limpa.sh

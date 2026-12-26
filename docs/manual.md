@@ -406,6 +406,8 @@ Mudam sem mexer no código: `/etc/lampiao/lampiao.conf` (conta, pasta, IP, rede)
 
 Textos do painel ([`painel/servicos.json`](../painel/servicos.json)), ajustes da IA e serviços novos são código. Nos arquivos de `sistema/`, os campos `__DONO__`, `__CASA__` (pasta pessoal do dono), `__BASE__`, `__IP__` e `__REDE__` são preenchidos pelo instalador a partir do `lampiao.conf`; não escreva valores da sua casa no lugar deles.
 
+Antes de instalar uma mudança no seu PC, dá para prová-la num Arch limpo: `bash sistema/teste/maquina-limpa.sh` (precisa de `docker` e internet) instala o commit atual do zero num contêiner, corta a rede e usa o painel, a biblioteca, o chat e os interruptores. O mesmo teste roda no GitHub a cada mudança em `sistema/`, `ferramentas/` ou `painel/`.
+
 ### 10.3 Guardar mudanças suas
 
 O instalador só instala o que está num commit. Para guardar uma mudança sua e continuar recebendo as atualizações, use uma branch:
