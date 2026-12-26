@@ -147,14 +147,13 @@ Os PDFs que não estão em ZIM (manuais, cartilhas, livros técnicos, documentos
 | Peça | Escolha |
 |---|---|
 | Modelo de busca | `google/embeddinggemma-300m` (768 dimensões), com fastembed/ONNX na CPU. Escolhido num teste de 60 perguntas: 48 acertos, contra 44 do `e5-large` e 34 do MiniLM multilíngue |
-| Índice | `conhecimento/indice/livros.sqlite`, vetores numa coluna comum, distância de cosseno do sqlite-vec, e índice de palavras FTS5 (sem acento, mantido por gatilhos) sobre os mesmos trechos |
-| Busca | Híbrida: os 30 mais próximos pelo vetor e os 30 melhores por palavra (BM25) se juntam pela posição em cada lista (*reciprocal rank fusion*, k = 60). O vetor acha o sentido, inclusive em livro em inglês; a palavra acha nome de remédio, peça ou planta que o vetor confunde |
+| Índice | `conhecimento/indice/livros.sqlite`, vetores numa coluna comum, distância de cosseno do sqlite-vec |
 | Trechos | Até 500 caracteres com 100 de sobreposição, cortados em fim de frase, nunca atravessando páginas (a página citada é exata) |
 | OCR | PDF com mais da metade das páginas sem texto passa por `ocrmypdf -l por` numa cópia |
 
 **Indexação** ([`lampiao-indexar`](../ferramentas/lampiao-indexar)): percorre `entrada/` (a primeira subpasta vira o tema), pula o que não mudou (tamanho e data, ou SHA-256), trata arquivo movido sem reindexar, tira do índice o que foi apagado, e grava cada livro numa transação. Roda quando um arquivo chega em `entrada/` (`.path`), a cada 15 minutos para as subpastas (`.timer`) ou à mão. O banco guarda o nome do modelo: abrir com outro modelo dá erro em vez de misturar vetores.
 
-**Perguntar aos livros** ([`lampiao-chat`](../ferramentas/lampiao-chat)): busca os 5 trechos mais relevantes (a pergunta anterior entra com peso 0,6 no vetor e com suas palavras na busca por palavra, para "e quanto tempo leva?" achar o assunto), junta cada trecho aos vizinhos da mesma página, numera os blocos e manda à IA local com temperatura 0,2 e regras de citação: usar só os trechos, citar `[n]` onde está a informação, nunca inventar números, doses ou tempos, e dizer quando os livros não trazem a resposta. A resposta chega em streaming (JSON por linha). O histórico fica só na memória da página. Sem a IA, responde que ela está desligada em vez de cair.
+**Perguntar aos livros** ([`lampiao-chat`](../ferramentas/lampiao-chat)): busca os 5 trechos mais próximos (a pergunta anterior entra com peso 0,6 no vetor, para "e quanto tempo leva?" achar o assunto), junta cada trecho aos vizinhos da mesma página, numera os blocos e manda à IA local com temperatura 0,2 e regras de citação: usar só os trechos, citar `[n]` onde está a informação, nunca inventar números, doses ou tempos, e dizer quando os livros não trazem a resposta. A resposta chega em streaming (JSON por linha). O histórico fica só na memória da página. Sem a IA, responde que ela está desligada em vez de cair.
 
 **Adicionar PDF** ([`lampiao-envio`](../ferramentas/lampiao-envio)): grava em `entrada/.enviando/` (invisível ao indexador), confere que o conteúdo começa com `%PDF-`, e só então põe o arquivo em `entrada/` com o nome saneado, sem sobrescrever. Limites: 500 MB, 1 GB livre no disco, 60 s sem dados derruba o envio.
 
@@ -215,7 +214,7 @@ O app Android ([`android/`](../android/README.md)) é um Lampião independente d
 
 ## Verificação automática
 
-Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos, se toda imagem, estilo e script que as páginas do painel pedem foi instalado, a mesma lista de interruptores em todo lugar e os testes do chat, da busca nos livros (com vetores feitos à mão, sem o modelo), do backup, do envio de PDF, dos locais do mapa e da manutenção. O [workflow do app](../.github/workflows/android.yml) testa o núcleo do app Android e compila o APK. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
+Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos, se toda imagem, estilo e script que as páginas do painel pedem foi instalado, a mesma lista de interruptores em todo lugar e os testes do chat, do backup, do envio de PDF, dos locais do mapa e da manutenção. O [workflow do app](../.github/workflows/android.yml) testa o núcleo do app Android e compila o APK. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
 
 ## Próximos passos
 
