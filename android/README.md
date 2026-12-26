@@ -40,4 +40,4 @@ Sem chave configurada, o APK sai assinado com uma chave de depuração descartá
 keytool -genkeypair -keystore lampiao.jks -alias lampiao -keyalg RSA -keysize 4096 -validity 36500
 ```
 
-No repositório, em Settings, Secrets and variables, Actions, crie `LAMPIAO_CHAVE` com o arquivo em base64 (`base64 -w0 lampiao.jks`) e `LAMPIAO_CHAVE_SENHA` com a senha. Perder a chave impede atualizar o app já instalado.
+No repositório, em Settings, Secrets and variables, Actions, crie `LAMPIAO_CHAVE` com o arquivo em base64 (`base64 -w0 lampiao.jks`) e `LAMPIAO_CHAVE_SENHA` com a senha. Perder a chave impede atualizar o app já instalado. Para publicar a primeira versão logo depois de criar a chave, rode o workflow `android` na `main` pela aba Actions ("Run workflow").
