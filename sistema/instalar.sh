@@ -60,6 +60,7 @@ ITENS=(
 	"ferramentas/lampiao-baixar|/opt/lampiao/ferramentas/lampiao-baixar|755|root|-"
 	"ferramentas/lampiao-locais.py|/opt/lampiao/ferramentas/lampiao-locais.py|644|root|-"
 	"ferramentas/lampiao-abrir|/opt/lampiao/ferramentas/lampiao-abrir|755|root|-"
+	"ferramentas/lampiao-backup|/opt/lampiao/ferramentas/lampiao-backup|755|root|-"
 	"ferramentas/qwen4.sh|$BASE/apps/qwen4/qwen4.sh|755|$DONO|qwen4"
 	"marca/lampiao/web/lampiao-app-icon.svg|/opt/lampiao/lampiao-app-icon.svg|644|root|-"
 	"sistema/desktop/lampiao.desktop|$CASA/.local/share/applications/lampiao.desktop|644|$DONO|-"

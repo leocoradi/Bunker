@@ -83,7 +83,7 @@ runuser -u "$DONO" -- mkdir -p "$(getent passwd "$DONO" | cut -d: -f6)/.local/sh
 bash "$REPO/sistema/instalar.sh" "$COMMIT"
 
 passo "6. Atalhos, indexação automática e nomes na rede"
-ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp,mapas,baixar} /usr/local/bin/
+ln -sf /opt/lampiao/ferramentas/lampiao-{indexar,mcp,mapas,baixar,backup} /usr/local/bin/
 systemctl enable --now avahi-daemon.service lampiao-indexar.path lampiao-indexar.timer
 # O Avahi publica os nomes .local; o systemd-resolved não pode disputar a porta 5353 com ele.
 if systemctl is-enabled --quiet systemd-resolved 2>/dev/null; then

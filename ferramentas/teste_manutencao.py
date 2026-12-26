@@ -8,11 +8,13 @@ Não precisa do systemd, do modelo de embedding nem do Qwen4 (diagnóstico e bus
 import importlib.util
 import json
 import sys
+import tempfile
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -93,6 +95,16 @@ class TesteManutencao(unittest.TestCase):
             self.assertEqual(m.conferir_unidade("caddy.service", unidade("inactive"), "Caddy", None, base=True)["estado"], "falha")
             self.assertEqual(m.conferir_unidade("caddy.service", unidade("failed"), "Caddy", None, base=True)["acoes"], [])
             self.assertEqual(m.conferir_unidade("x.service", None, "X", None, base=False)["estado"], "atencao")
+
+    def test_conferir_backup(self):
+        with tempfile.TemporaryDirectory() as dados:
+            self.assertEqual(m.conferir_backup(dados)["estado"], "atencao")  # nunca feito
+            Path(dados, ".ultimo-backup").write_text("2026-12-01T10:00:00 10 copiados, 0 sem mudança, 0 falhas\n")
+            recente = m.conferir_backup(dados, agora=datetime(2026, 12, 20))
+            self.assertEqual((recente["estado"], recente["detalhe"]), ("ok", "Último backup completo em 01/12/2026, há 18 dias."))
+            self.assertEqual(m.conferir_backup(dados, agora=datetime(2027, 1, 15))["estado"], "atencao")
+            Path(dados, ".ultimo-backup").write_text("lixo")
+            self.assertEqual(m.conferir_backup(dados)["estado"], "atencao")
 
     def test_ler_pedido_recusa(self):
         for corpo in (b"x", b"[]", b'{"mensagens": []}', b'{"mensagens": [{"papel": "assistente", "texto": "oi"}]}',

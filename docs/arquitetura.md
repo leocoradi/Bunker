@@ -158,6 +158,8 @@ Os PDFs que não estão em ZIM (manuais, cartilhas, livros técnicos, documentos
 
 **Adicionar PDF** ([`lampiao-envio`](../ferramentas/lampiao-envio)): grava em `entrada/.enviando/` (invisível ao indexador), confere que o conteúdo começa com `%PDF-`, e só então põe o arquivo em `entrada/` com o nome saneado, sem sobrescrever. Limites: 500 MB, 1 GB livre no disco, 60 s sem dados derruba o envio.
 
+**Backup** ([`lampiao-backup`](../ferramentas/lampiao-backup)): copia `BASE`, `/etc/lampiao` e, com sudo, `/var/lib/caddy` para uma pasta em outro disco. Incremental por tamanho e data, nunca apaga no destino, copia o índice pela API de backup do SQLite e recusa destino no mesmo disco de `BASE` ou pasta que não existe (disco não montado). A data do último backup completo fica em `dados/.ultimo-backup` e aparece na Manutenção, que avisa depois de 30 dias.
+
 **Código comum:** chat, envio e manutenção dividem [`servico.py`](../ferramentas/servico.py) (respostas JSON, validação das mensagens, conversa em streaming com a IA), e as páginas do chat e da manutenção dividem [`conversa.js`](../painel/conversa.js). A lista dos interruptores se repete no painel, nos ganchos, no polkit, no ícone e na manutenção; o teste [`teste_listas.py`](../ferramentas/teste_listas.py) falha se uma cópia divergir.
 
 **Hermes (opcional):** o [`lampiao-mcp`](../ferramentas/lampiao-mcp) expõe a mesma busca como ferramenta MCP (`buscar_conhecimento`) para o [Hermes Agent](https://github.com/NousResearch/hermes-agent), em stdio, só com a biblioteca padrão.
@@ -213,14 +215,14 @@ O app Android ([`android/`](../android/README.md)) é um Lampião independente d
 
 ## Verificação automática
 
-Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos, se toda imagem, estilo e script que as páginas do painel pedem foi instalado, a mesma lista de interruptores em todo lugar e os testes do chat, do envio de PDF, dos locais do mapa e da manutenção. O [workflow do app](../.github/workflows/android.yml) testa o núcleo do app Android e compila o APK. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
+Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n` e `shellcheck` nos scripts, `pyflakes`, sintaxe do JavaScript, os JSON, o instalador numa raiz de teste com a configuração de exemplo (nenhum campo pode sobrar), `caddy adapt` nos Caddyfiles preenchidos, se toda imagem, estilo e script que as páginas do painel pedem foi instalado, a mesma lista de interruptores em todo lugar e os testes do chat, do backup, do envio de PDF, dos locais do mapa e da manutenção. O [workflow do app](../.github/workflows/android.yml) testa o núcleo do app Android e compila o APK. O teste da base de conhecimento ([`teste_conhecimento.py`](../ferramentas/teste_conhecimento.py)) fica fora porque baixa o modelo; rode à mão depois de mexer no indexador.
 
 ## Próximos passos
 
 Planejados, ainda não começados:
 
 1. Calibre (livros), ferramentas estáticas (CyberChef, IT Tools, Excalidraw) e rádio (Meshtastic Web em `/radio/app/`, região `ANZ`). Proposta em [radio.md](radio.md#proposta-de-integração-ao-painel); o guia de comunicação já está em `/radio/`.
-2. Jellyfin (vídeos e músicas), Vaultwarden (senhas), Homebox (inventário), Grocy (estoque de comida com validade) e backup automático por `rsync` com timer do systemd.
+2. Jellyfin (vídeos e músicas), Vaultwarden (senhas), Homebox (inventário), Grocy (estoque de comida com validade) e backup automático (o `lampiao-backup` já existe; falta o timer com um disco sempre ligado).
 3. Tabela de medicamentos da Anvisa e RENAME em SQLite com busca de texto.
 4. Teste de aceite completo: desligar a internet, manter a rede local e usar cada função.
 

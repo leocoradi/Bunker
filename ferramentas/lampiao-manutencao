@@ -6,7 +6,7 @@
   POST /manutencao/api/perguntar    {"mensagens": [{"papel": "usuario"|"assistente", "texto": "..."}]}
        -> NDJSON: {"fontes": [...]}, {"texto": "..."} em pedaços, {"acoes": [...]}, por fim {"fim": true} ou {"erro": "..."}
 
-O diagnóstico só lê: systemctl show, journalctl, espaço em disco, memória, portas locais e o índice dos livros.
+O diagnóstico só lê: systemctl show, journalctl, espaço em disco, memória, portas locais, o índice dos livros e a data do último backup.
 A IA responde com o diagnóstico de agora e os trechos da documentação do repositório (RAG em docs/*.md).
 Ela não executa nada: pode sugerir ações de uma lista fechada (ligar, desligar ou reiniciar um serviço dos
 interruptores), que a página mostra como botão; quem executa é o usuário, pelo /controle/ do painel, que já
@@ -227,6 +227,17 @@ def conferir_indice():
     return item("Índice dos livros", "atencao" if pendentes else "ok", detalhe)
 
 
+def conferir_backup(dados, agora=None):
+    """Data do último backup completo, que o lampiao-backup grava em dados/.ultimo-backup."""
+    try:
+        quando = datetime.fromisoformat(Path(dados, ".ultimo-backup").read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return item("Backup", "atencao", "Nenhum backup completo registrado. Com um disco de backup montado: sudo lampiao-backup <pasta no disco>.")
+    dias = ((agora or datetime.now()) - quando).days
+    detalhe = f"Último backup completo em {quando:%d/%m/%Y}" + (f", há {dias} dias." if dias > 1 else ".")
+    return item("Backup", "atencao" if dias > 30 else "ok", detalhe + (" Faça outro com sudo lampiao-backup <pasta no disco>." if dias > 30 else ""))
+
+
 def conferir_falhas_gerais():
     saida = rodar(["systemctl", "list-units", "--failed", "--plain", "--no-legend", "--no-pager"])
     if saida is None:
@@ -265,6 +276,7 @@ def diagnosticar():
             else:
                 itens.append(item(f"{nome} ({u})", "ok", "Sem falha."))
     itens.append(conferir_indice())
+    itens.append(conferir_backup(dados))
     itens.append(conferir_falhas_gerais())
     try:
         commit = COMMIT.read_text().strip()[:12]

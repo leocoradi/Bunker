@@ -343,12 +343,13 @@ O que é seu está em quatro lugares:
 | Certificado da casa | `/var/lib/caddy` | Os aparelhos continuam confiando no Lampião sem reinstalar nada |
 | Modelo da IA | `~/.cache/qwen4` | Ou a cópia em `BASE/apps/qwen4/backup-ssd` |
 
-Com o Lampião desligado:
+Conecte um disco de backup (outro disco, não o de `BASE`), crie uma pasta nele e rode:
 
 ```fish
-sudo rsync -aHAX --info=progress2 $BASE/ /<disco de backup>/lampiao/
-sudo rsync -a /etc/lampiao /var/lib/caddy /<disco de backup>/config/
+sudo lampiao-backup /<disco de backup>/lampiao-backup
 ```
+
+Copia `BASE` para `lampiao/` e `/etc/lampiao` e `/var/lib/caddy` para `config/`, dentro da pasta. A primeira vez leva horas (a biblioteca e a IA somam dezenas de GB); depois copia só o que mudou. Nada é apagado no backup: um livro apagado por engano continua lá. O comando se recusa a gravar no mesmo disco de `BASE` ou numa pasta que não existe, que é o que se vê quando o disco não montou. Pode rodar com o Lampião ligado: o índice dos livros é copiado de forma coerente mesmo durante uma indexação. A página Manutenção mostra a data do último backup completo e avisa depois de 30 dias. Cada rodada fica registrada em `lampiao-backup.txt`, na pasta do backup.
 
 > [!WARNING]
 > `/var/lib/caddy` guarda a chave que faz os aparelhos confiarem no Lampião. Quem tiver essa chave consegue se passar pelo Lampião na sua rede. Guarde o backup num disco que só você usa.

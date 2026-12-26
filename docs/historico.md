@@ -579,6 +579,11 @@ Pedido do usuário: uma função de manutenção que diagnostique o que pode est
 - Ajustar o servidor: o Qwen4 não executa nada. Ele pode sugerir uma ação de lista fechada (ligar, desligar ou reiniciar um dos serviços dos interruptores) numa linha `AÇÃO: <verbo> <serviço>`; o serviço só repassa as que estão na lista, e a página mostra cada uma como botão, que pede confirmação e usa o mesmo `/controle/` dos interruptores (reiniciar = desligar e ligar, porque o polkit só libera `start` e `stop`). Nenhuma permissão nova. O resto (editar arquivo, sudo, pacote) ele mostra como comando para o usuário rodar. Decidido assim para um modelo de 3 bilhões de parâmetros ativos não rodar comando livre como root.
 - Teste: [`teste_manutencao.py`](../ferramentas/teste_manutencao.py) (divisão da documentação, lista de ações, diagnóstico de um serviço e conversa contra uma IA falsa), na verificação automática.
 
+### Backup dos dados e busca por palavra (25/12/2026)
+
+- **Busca por palavra testada e descartada.** A ideia era juntar uma busca por palavra (FTS5 do SQLite) à busca por vetor, para nomes exatos de remédio, peça ou planta. Medido com o EmbeddingGemma: num conjunto de 18 trechos e 20 perguntas, o vetor sozinho acertou o 1º lugar em 19 e a busca híbrida em 18 (uma palavra genérica puxou o trecho errado); num bulário sintético de 38 remédios com texto quase igual, os dois acertaram as 76 perguntas. Sem ganho medido, a busca segue só por vetor. Rever se um teste com os PDFs reais mostrar nome exato fora dos 5 primeiros.
+- **`lampiao-backup`.** A auditoria de 20/12 apontou que não havia backup de `BASE` e que os PDFs enviados pelo botão só existiam no HD. O manual tinha o `rsync` à mão, mas o rsync não vem no `preparar.sh` e copiar o índice com o indexador rodando pode pegar o SQLite pela metade. O comando novo usa só a biblioteca padrão, nunca apaga no destino e se recusa a gravar no mesmo disco. Fica sem timer: um timer pede um disco de backup sempre ligado, o que ainda não foi decidido. Em PC já preparado, o atalho em `/usr/local/bin` vem com `sudo ln -sf /opt/lampiao/ferramentas/lampiao-backup /usr/local/bin/`.
+
 ## Mapas
 
 Decisão de 30/11/2026, etapa 2 da ordem de montagem. Três recortes da build mundial do Protomaps, feitos com `pmtiles extract`, conforme a lista de conteúdo de 10/11/2026:

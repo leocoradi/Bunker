@@ -1,4 +1,4 @@
-# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do envio de PDF, dos locais, da manutenção, dos pacotes de conteúdo e da lista de interruptores.
+# Verificação de todo PR: sintaxe e lint dos scripts, Python, JavaScript, JSON, instalador numa raiz de teste, Caddyfile e os testes do chat, do backup, do envio de PDF, dos locais, da manutenção, dos pacotes de conteúdo e da lista de interruptores.
 # O teste da base de conhecimento fica de fora: ele baixa o modelo de embedding.
 name: verificar
 on:
@@ -64,6 +64,8 @@ jobs:
           exit "$falta"
       - name: Teste do chat
         run: python ferramentas/teste_chat.py
+      - name: Teste do backup
+        run: python ferramentas/teste_backup.py
       - name: Teste do envio de PDF
         run: python ferramentas/teste_envio.py
       - name: Teste dos locais do mapa
