@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/painel.css">
 <script src="/painel.js" defer></script>
 </head>
-<body class="pagina-inicio">
+<body class="painel pagina-inicio">
 <header class="topo">
   <div class="topo-conteudo">
     <picture>
@@ -38,8 +38,24 @@
 </header>
 
 <main>
+  <section class="comece" aria-labelledby="comece-titulo">
+    <div class="cabeca">
+      <h1 id="comece-titulo">Comece aqui</h1>
+      <p class="resumo">Sem internet, tudo aqui continua funcionando. Escolha o que você precisa agora.</p>
+    </div>
+    <ul class="temas">
+    <li><a href="/comece/#agua"><svg class="icone" aria-hidden="true"><use href="/icones.svg#agua"></use></svg><span class="nome">Água</span><span class="descricao">Deixar a água segura para beber, guardar e economizar.</span></a></li>
+    <li><a href="/comece/#saude"><svg class="icone" aria-hidden="true"><use href="/icones.svg#saude"></use></svg><span class="nome">Saúde e primeiros socorros</span><span class="descricao">Ferimentos, febre, remédios e quando procurar ajuda.</span></a></li>
+    <li><a href="/comece/#onde-ir"><svg class="icone" aria-hidden="true"><use href="/icones.svg#mapas"></use></svg><span class="nome">Onde ir</span><span class="descricao">Farmácias, hospitais, lojas de material de construção e caminhos.</span></a></li>
+    <li><a href="/comece/#energia"><svg class="icone" aria-hidden="true"><use href="/icones.svg#energia"></use></svg><span class="nome">Luz e energia</span><span class="descricao">Iluminação, baterias, placas solares e carregar o celular.</span></a></li>
+    <li><a href="/comece/#comida"><svg class="icone" aria-hidden="true"><use href="/icones.svg#comida"></use></svg><span class="nome">Comida</span><span class="descricao">Guardar e conservar alimentos, cozinhar e plantar.</span></a></li>
+    <li><a href="/comece/#comunicacao"><svg class="icone" aria-hidden="true"><use href="/icones.svg#radio"></use></svg><span class="nome">Comunicação</span><span class="descricao">Falar com a família e os vizinhos sem celular nem internet.</span></a></li>
+    <li><a href="/comece/#consertos"><svg class="icone" aria-hidden="true"><use href="/icones.svg#ferramenta"></use></svg><span class="nome">Consertos e casa</span><span class="descricao">Encanamento, parte elétrica, ferramentas e reparos.</span></a></li>
+    </ul>
+  </section>
+
   <div class="cabeca">
-    <h1>Serviços da casa</h1>
+    <h2>Serviços da casa</h2>
     <p id="resumo" class="resumo" role="status">Conferindo os serviços.</p>
   </div>
   <p id="aviso" class="faixa" role="status" hidden></p>

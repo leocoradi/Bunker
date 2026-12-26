@@ -243,7 +243,7 @@ async function montar() {
     (s.endereco.startsWith("/") ? s.checagem === undefined || typeof s.checagem === "string" && s.checagem.startsWith("/")
       : s.endereco.startsWith("https://") && typeof s.checagem === "string" && s.checagem.startsWith("/")));
   if (validos.length === 0) {
-    aviso("Nenhum serviço cadastrado ainda.");
+    aviso("Nenhum serviço instalado ainda. O manual do Lampião mostra como baixar a biblioteca, os mapas e os outros apps.");
     resumo.textContent = "";
     return;
   }

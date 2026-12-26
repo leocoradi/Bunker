@@ -30,7 +30,7 @@ O Lampião é um conjunto de programas que roda num PC da casa e atende os celul
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="imagens/painel-escuro.png">
-  <img src="imagens/painel-claro.png" alt="Painel do Lampião com os cartões Biblioteca, Mapas, Perguntar aos livros, Qwen4, 5eTools e Mangá" width="880">
+  <img src="imagens/painel-claro.png" alt="Painel do Lampião: no alto, Comece aqui com os assuntos água, saúde, onde ir, luz e energia, comida, comunicação e consertos; embaixo, os cartões dos serviços da casa" width="880">
 </picture>
 
 | Cartão | O que faz | Precisa de |
@@ -38,9 +38,13 @@ O Lampião é um conjunto de programas que roda num PC da casa e atende os celul
 | Biblioteca | Wikipedia e outros livros de consulta (Kiwix) | Arquivos `.zim`, baixados com `lampiao-baixar biblioteca` |
 | Mapas | Ruas, estradas e locais úteis (farmácias, hospitais, material de construção), com impressão e "minha localização" | Áreas baixadas com `lampiao-mapas` |
 | Perguntar aos livros | Pergunta em português; a resposta cita o livro e a página de cada trecho. Tem botão para adicionar PDF | Seus PDFs e a IA local |
-| Qwen4 | IA local para conversar | Placa de vídeo com 6 GB ou mais |
+| Conversar com a IA | IA local (Qwen4) para conversar | Placa de vídeo com 6 GB ou mais |
 | 5eTools | Regras e ferramentas de D&D 5e | Opcional |
 | Mangá | Leitor de mangá (Mango) | Opcional |
+
+No alto do painel, **Comece aqui** reúne o que a família procura numa crise: água, saúde, onde ir, luz e energia, comida, comunicação e consertos. Cada assunto mostra os números de emergência e leva direto à pergunta pronta nos livros, à busca na biblioteca e ao mapa com farmácias e hospitais marcados.
+
+O painel mostra só os cartões do que está instalado: o instalador confere a coluna "Precisa de" na máquina. Instalou ou baixou algo depois (biblioteca, mapas, IA, 5eTools, Mangá)? Rode o instalador de novo ([7.2](#72-atualizar-o-lampião)) para o cartão aparecer.
 
 Nada sobe sozinho quando o PC liga. O ícone **Lampião** liga a base e abre o painel; cada cartão tem um interruptor, e um botão desliga tudo.
 
@@ -153,7 +157,28 @@ Os cartões aparecem, mas ainda vazios. Falta o conteúdo da [seção 4](#4-cont
 
 ## 4. Conteúdo
 
-Cada parte é independente: baixe só o que interessa. Todos os comandos rodam na sua conta, **sem sudo**, e podem rodar de novo: o que já foi baixado e conferido é pulado. Cada arquivo é conferido pela soma SHA-256 publicada na origem antes de entrar no Lampião.
+Cada parte é independente: baixe só o que interessa. Todos os comandos rodam na sua conta, **sem sudo**, e podem rodar de novo: o que já foi baixado e conferido é pulado. Cada arquivo é conferido pela soma SHA-256 antes de entrar no Lampião.
+
+**Pacotes prontos.** O jeito mais curto de encher a Biblioteca e "Perguntar aos livros" é baixar os pacotes do Lampião: listas revisadas de livros de distribuição livre, em português sempre que existe, guardadas no repositório em [`conteudo/`](../conteudo/).
+
+```fish
+lampiao-baixar pacote              # lista os pacotes, com o que cada um traz
+lampiao-baixar pacote agua plano   # baixa os pacotes escolhidos
+lampiao-baixar pacote todos        # cerca de 12,5 GB, quase tudo da Wikipédia e do iFixit
+```
+
+| Pacote | O que traz |
+|---|---|
+| `consulta` | Wikipédia em português completa sem imagens e Wikilivros (Biblioteca) |
+| `saude` | Wikipédia médica em português (Biblioteca) |
+| `reparos` | iFixit, em inglês (Biblioteca) |
+| `agua` | Manual de Saneamento da Funasa e cisterna rural da Embrapa (PDFs) |
+| `radio` | Questões da prova de radioamador, da LABRE (PDF) |
+| `plano` | Plano de contingência da família e Defesa Civil no Bolso (PDFs) |
+
+Os livros da Biblioteca seguem as regras da [4.1](#41-biblioteca). Os PDFs vão para `conhecimento/entrada/<tema>/` e entram em "Perguntar aos livros" na indexação seguinte. Um livro que falhar (endereço mudou, edição nova na origem) fica de fora com um aviso, sem atrapalhar os outros; o que já estava em `entrada/` nunca é sobrescrito. Como os pacotes conferem cada PDF está em [`conteudo/README.md`](../conteudo/README.md).
+
+Vários desses livros são feitos para virar papel: o [kit impresso](kit-impresso.md) diz o que imprimir para o dia em que o PC não ligar.
 
 ### 4.1 Biblioteca
 
@@ -259,6 +284,8 @@ O Lampião usa HTTPS com um certificado da própria casa. Cada aparelho precisa 
 
 **Energia.** A IA usa a placa de vídeo e a maior parte da energia do Lampião. Em falta de energia, deixe a IA desligada e use a Biblioteca, os Mapas e a busca nos livros.
 
+**Rádio e contato.** A página `https://lampiao.local/radio/` explica como a família se fala sem internet (Meshtastic, rádio comunicador) e traz o plano de contato para imprimir e preencher à mão. Fontes e regras da Anatel em [radio.md](radio.md).
+
 **Jogar no PC.** Desligue a IA pelo interruptor antes: ela ocupa a memória da placa de vídeo.
 
 ## 7. Manutenção
@@ -334,6 +361,7 @@ Depois de baixar um modelo novo, atualize a cópia com `lampiao-baixar ia --copi
 | Conteúdo | Como |
 |---|---|
 | Biblioteca | `lampiao-baixar biblioteca <nome>` baixa a versão nova. O arquivo antigo sai com `kiwix-manage /srv/lampiao/biblioteca/biblioteca.xml remove <id>` (o id aparece em `kiwix-manage ... show`) e depois é apagado |
+| Pacotes | `lampiao-baixar pacote <nome>` depois de atualizar o Lampião: baixa o que entrou no pacote. Livro que saiu do pacote continua em `entrada/` até você apagar |
 | Mapas | `lampiao-mapas` (tudo) ou `lampiao-mapas --so-locais` |
 | Livros | Copie para `entrada/`; arquivo apagado de lá sai do índice sozinho |
 | 5eTools | `lampiao-baixar 5etools` |
@@ -407,6 +435,8 @@ Mudam sem mexer no código: `/etc/lampiao/lampiao.conf` (conta, pasta, IP, rede)
 
 Textos do painel ([`painel/servicos.json`](../painel/servicos.json)), ajustes da IA e serviços novos são código. Nos arquivos de `sistema/`, os campos `__DONO__`, `__CASA__` (pasta pessoal do dono), `__BASE__`, `__IP__` e `__REDE__` são preenchidos pelo instalador a partir do `lampiao.conf`; não escreva valores da sua casa no lugar deles.
 
+Antes de instalar uma mudança no seu PC, dá para prová-la num Arch limpo: `bash sistema/teste/maquina-limpa.sh` (precisa de `docker` e internet) instala o commit atual do zero num contêiner, corta a rede e usa o painel, a biblioteca, o chat e os interruptores. O mesmo teste roda no GitHub a cada mudança em `sistema/`, `ferramentas/` ou `painel/`.
+
 ### 10.3 Guardar mudanças suas
 
 O instalador só instala o que está num commit. Para guardar uma mudança sua e continuar recebendo as atualizações, use uma branch:
@@ -460,6 +490,7 @@ Os downloads seguem com a tela apagada, com o andamento na notificação. Dá pa
 
 ### 12.3 Uso
 
+- **Comece aqui**: no alto do início, os assuntos de crise (água, saúde, onde ir, luz e energia, comida, comunicação, consertos). Com a IA no celular, cada um abre a pergunta pronta; sem ela, a busca na biblioteca.
 - **Biblioteca**: busca pelo título em todos os livros e leitura dentro do app. Links para fora abrem no navegador.
 - **Mapas**: a mesma página de mapas do PC, com as áreas baixadas e os locais úteis.
 - **Perguntar à IA** (IA no celular): procura na biblioteca artigos com o assunto da pergunta, responde com base neles e mostra as fontes.
@@ -484,6 +515,7 @@ Uma versão nova instala por cima só se tiver a mesma assinatura. Desinstalar o
 
 | Documento | Para quê |
 |---|---|
+| [Kit impresso](kit-impresso.md) | O que ter em papel se o PC não ligar, com folhas para preencher |
 | [Arquitetura](arquitetura.md) | Como cada peça funciona, portas, pastas e segurança |
 | [Decisões](decisoes.md) | As escolhas de projeto em uma tabela |
 | [Histórico](historico.md) | O caminho até cada decisão, com datas e medições |

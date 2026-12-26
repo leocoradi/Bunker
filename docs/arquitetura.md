@@ -77,7 +77,7 @@ Os serviços próprios rodam como o usuário de sistema `lampiao` (sem senha, se
 `BASE` é a pasta escolhida no `lampiao.conf` (padrão `/var/lib/lampiao`; num disco separado, um caminho dentro dele). Dentro de `dados/`:
 
 ```
-painel/         página inicial, servicos.json, chat/, mapas/, manutencao/
+painel/         página inicial, servicos.json, comece/, chat/, mapas/, manutencao/, radio/
 biblioteca/     arquivos .zim e biblioteca.xml
 mapas/          recortes .pmtiles, areas.json, locais.json, lib/, fontes/, sprites/
 conhecimento/
@@ -107,7 +107,7 @@ Três camadas, cada uma idempotente:
 
 1. **[`sistema/preparar.sh`](../sistema/preparar.sh)** (sudo, uma vez por computador e depois de atualizações que tragam pacote novo): pacotes do `pacman`, usuário `lampiao`, pastas e o link `/srv/lampiao`, venv da base de conhecimento, o instalador, links em `/usr/local/bin`, Avahi, indexação automática, mDNS fora do `systemd-resolved`, [`offline.sh`](../sistema/offline.sh) e a regra do ufw.
 2. **[`sistema/instalar.sh`](../sistema/instalar.sh)** (sudo, a cada atualização): leva os arquivos do repositório para a máquina, todos de um commit só, lidos com `git show` (nunca da pasta de trabalho). Confere tudo antes de trocar o primeiro arquivo (JSON, Python, `bash -n`, `caddy adapt`), troca só o que difere, guarda a versão anterior em `BASE/admin/antes/<data>/`, grava o commit em `/opt/lampiao/COMMIT` e reinicia só o que mudou e já estava ligado. `--conferir` mostra o que mudaria sem mudar nada. A IA não é reiniciada (leva minutos para carregar).
-3. **Conteúdo** (conta do dono, sem sudo, com internet): [`lampiao-baixar`](../ferramentas/lampiao-baixar) para biblioteca, IA, 5eTools e Mangá; [`lampiao-mapas`](../ferramentas/lampiao-mapas) para os mapas; a primeira rodada de [`lampiao-indexar`](../ferramentas/lampiao-indexar) para o modelo de busca. Cada download tem versão fixa e é conferido por SHA-256 (publicado pelo Kiwix, pelo GitHub, pelo Hugging Face e pelo Mango) ou pelo próprio git.
+3. **Conteúdo** (conta do dono, sem sudo, com internet): [`lampiao-baixar`](../ferramentas/lampiao-baixar) para biblioteca, pacotes de conteúdo, IA, 5eTools e Mangá; [`lampiao-mapas`](../ferramentas/lampiao-mapas) para os mapas; a primeira rodada de [`lampiao-indexar`](../ferramentas/lampiao-indexar) para o modelo de busca. Cada download tem versão fixa e é conferido por SHA-256 (publicado pelo Kiwix, pelo GitHub, pelo Hugging Face e pelo Mango) ou pelo próprio git. Os pacotes de conteúdo ([`conteudo/`](../conteudo/), instalados em `/opt/lampiao/conteudo`) listam ZIMs pelo nome no Kiwix e PDFs pelo link na origem, com SHA-256 fixo no pacote ou, enquanto não houver, o do primeiro download, guardado em `conhecimento/entrada/.pacotes/SHA256SUMS`; o indexador ignora essa pasta.
 
 ## Ligar e desligar
 
@@ -125,6 +125,7 @@ flowchart TB
 - **Base** (`lampiao-leve.target`): Caddy, nomes na rede, interruptores, envio de PDF e manutenção. É o mínimo para o painel abrir, mostrar o estado e controlar o resto. Não usa a placa de vídeo.
 - **Ícone** ([`lampiao-abrir`](../ferramentas/lampiao-abrir)): `systemctl start lampiao-leve.target`, espera até 5 s o painel responder e abre `https://lampiao.local/` (Brave em modo app, se houver; senão o navegador padrão).
 - **Interruptores:** o painel faz `POST /controle/ligar|desligar?servico=<unidade>`. O Caddy só repassa pedidos do próprio PC (`127.0.0.1`, `::1` e o `IP`) com `Sec-Fetch-Site: same-origin`. O webhook escuta em `127.0.0.1:8093`, onde uma página de outro site chegaria sem passar pelo Caddy, por isso também exige `Sec-Fetch-Site: same-origin` (que nenhum site forja) e roda `systemctl start|stop` só se a unidade estiver na lista, e o polkit libera ao usuário `lampiao` só essas unidades e verbos. Ligar o chat liga junto a IA (`Wants=`).
+- **Cartões:** [`servicos.json`](../painel/servicos.json) lista todos os serviços; o campo `requer` de cada um aponta o arquivo ou pasta sem o qual ele não funciona, e o instalador só deixa no painel os cartões cujo `requer` existe na máquina. A página [`comece/`](../painel/comece/) leva por assunto de crise (água, saúde, mapa e outros) à pergunta pronta no chat, à busca na biblioteca e aos locais do mapa, e esconde o caminho de serviço não instalado.
 - **Estado:** cada cartão consulta um endereço próprio (`/chat/api/vivo`, `/estado/qwen4` e outros). Sem resposta, o painel pergunta ao systemd (`/controle/estado`): `activating` ou `active` mostra "Ligando" até responder; depois de 10 minutos, "Ligado, sem resposta".
 - **Desligar tudo:** botão no painel ou no menu do ícone. Para a IA, o Caddy e por último o alvo, uma unidade por chamada (o polkit do systemd recente nega um `systemctl` com várias unidades). Todos os serviços têm `PartOf=lampiao-leve.target` e param junto. Como o webhook e o Caddy param no meio do pedido, o painel confere por até 10 s se o Lampião parou antes de dizer que falhou.
 - **Sem senha no PC:** a regra do polkit também libera ligar a base e desligar tudo a quem está na sessão ativa do PC e é do grupo `wheel`.
@@ -220,7 +221,7 @@ Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n
 
 Planejados, ainda não começados:
 
-1. Calibre (livros), ferramentas estáticas (CyberChef, IT Tools, Excalidraw) e rádio (Meshtastic Web, região `BR_902`).
+1. Calibre (livros), ferramentas estáticas (CyberChef, IT Tools, Excalidraw) e rádio (Meshtastic Web em `/radio/app/`, região `ANZ`). Proposta em [radio.md](radio.md#proposta-de-integração-ao-painel); o guia de comunicação já está em `/radio/`.
 2. Jellyfin (vídeos e músicas), Vaultwarden (senhas), Homebox (inventário), Grocy (estoque de comida com validade) e backup automático (o `lampiao-backup` já existe; falta o timer com um disco sempre ligado).
 3. Tabela de medicamentos da Anvisa e RENAME em SQLite com busca de texto.
 4. Teste de aceite completo: desligar a internet, manter a rede local e usar cada função.

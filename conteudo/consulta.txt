@@ -1,0 +1,3 @@
+pacote|Consulta geral|2026-12-25|Enciclopédia e apostilas em português para qualquer dúvida
+zim|wikipedia_pt_all_nopic|Wikipédia em português, completa, sem imagens (cerca de 7 GB)
+zim|wikibooks_pt_all_maxi|Wikilivros em português, com imagens

@@ -211,6 +211,17 @@ O usuário instalou o APK e escolheu a Bósnia para testar os mapas. Encontrou: 
 
 Depois de dois meses de mudanças rápidas, uma auditoria do repositório inteiro achou o desenho coerente e o problema em cópias. Decidido: o que o chat, a manutenção e o envio de PDF repetiam foi para [`servico.py`](../ferramentas/servico.py), e o que as páginas do chat e da manutenção repetiam foi para [`conversa.js`](../painel/conversa.js). A lista dos interruptores continua escrita em cada arquivo que a usa (gerar todos de uma fonte daria mais código do que economiza); o teste [`teste_listas.py`](../ferramentas/teste_listas.py) no CI falha se uma cópia divergir. Na mesma rodada: o instalador passou a entregar o logo do tema escuro (as páginas pediam e ele não existia num computador novo), o CI confere que tudo o que as páginas do painel pedem foi instalado, e o chat deixou de mandar o texto do erro interno do SQLite ao navegador.
 
+### Teste de máquina limpa (25/12/2026)
+
+A revisão de produto de 21/12/2026 apontou que o `preparar.sh` nunca tinha rodado num computador novo e que o uso sem rede nunca tinha sido testado. O [`sistema/teste/maquina-limpa.sh`](../sistema/teste/maquina-limpa.sh) passou a fazer as duas coisas no Actions, a cada PR que mexe em `sistema/`, `ferramentas/` ou `painel/` e toda segunda-feira (o Arch muda os pacotes toda semana): sobe um contêiner `archlinux:latest` com systemd, roda o `preparar.sh` três vezes (sem configuração, com configuração e de novo), corta a rede do contêiner e usa o painel por `lampiao.local` e pelo IP, liga a biblioteca pelo interruptor, confere que ela serve um ZIM e que o chat está no ar, e desliga tudo pelo botão do painel. O contêiner é só a bancada de teste: o Lampião continua nativo.
+
+Na primeira rodada, o teste achou dois pacotes que o `preparar.sh` não instalava e que um Arch mínimo não traz:
+
+- `diffutils`: sem o `cmp`, o instalador achava todos os arquivos diferentes, trocava os 62 e reiniciava os serviços ligados a cada execução, e o `--conferir` nunca dava zero.
+- `polkit`: sem ele, os interruptores do painel respondiam "Access denied".
+
+Também mostrou que, num sistema com o `systemd-networkd-wait-online` ligado e sem rede, o Caddy espera 2 minutos para subir (ele vem com `After=network-online.target`). O teste imita o NetworkManager do CachyOS, que dá a rede por pronta logo quando não há conexão, e falha se a base levar mais de 15 segundos.
+
 ## Caddy como porta de entrada
 
 - Um único [`Caddyfile`](../sistema/caddy/Caddyfile), instalado em `/etc/caddy/Caddyfile`, com um bloco por caminho da tabela acima (`file_server` para os estáticos, `reverse_proxy 127.0.0.1:<porta>` para os serviços). Usa a unidade `caddy.service` do pacote, sem override.
@@ -283,6 +294,10 @@ Como cada parte funciona:
 - Página inicial redesenhada (14/12/2026): cabeçalho fixo com o logo e o botão "Desligar o Lampião", título "Serviços da casa" com o resumo ("4 de 7 serviços funcionando", `role="status"`), cartões em grade com ícone, estado (ponto + palavra) e "Abrir". Ícones Lucide 1.91.0 copiados em [`painel/icones.svg`](../painel/icones.svg) (`<use href="/icones.svg#nome">`); cada serviço escolhe o seu pelo campo `icone` de `servicos.json`.
 - Caminho de volta (14/12/2026): todo cartão abre o serviço em outra aba (`target="_blank" rel="noopener"`); o painel fica na aba (ou na janela `brave --app`) de onde saiu. Escolhido no lugar de uma barra injetada pelo Caddy porque o Caddy padrão não reescreve o corpo das respostas (precisaria de plugin), e a barra quebraria apps que ocupam a tela inteira (5eTools, Mango, mapas).
 - Estado depois de desligar (14/12/2026): o painel reconfere todos os cartões a cada 15 s e ao voltar para a aba. Se o Caddy não responde (`HEAD /servicos.json` com erro de rede), todos os cartões viram "Desligado", os interruptores ficam inativos, o botão de desligar some, e uma faixa diz como ligar de novo; quando o Lampião volta, o painel se recompõe sozinho. Antes os cartões ficavam com o último estado ("Funcionando") depois do "Desligar o Lampião".
+- Comece aqui (25/12/2026): a página inicial abre com sete assuntos de crise (água, saúde, onde ir, luz e energia, comida, comunicação, consertos) antes dos cartões de serviço. Cada um leva a uma seção de [`painel/comece/`](../painel/comece/) com os números de emergência no alto e caminhos prontos: a pergunta já escrita no "Perguntar aos livros" (`/chat/?pergunta=`), a busca em português em todos os livros da biblioteca (`/biblioteca/search?books.filter.lang=por&pattern=`, busca em vários ZIMs do kiwix-serve) e o mapa com os locais certos marcados (`/mapas/?locais=farmacia,hospital`). Motivo: a revisão de produto de 21/12/2026 achou o painel com cara de console; quem chega numa crise procura "água", não "Kiwix".
+- Só o instalado aparece (25/12/2026): cada cartão de `servicos.json` diz em `requer` o arquivo ou pasta sem o qual não funciona; o instalador confere na máquina, tira os cartões que faltam e o próprio campo, e a página "Comece aqui" esconde os caminhos para serviço ausente. Depois de instalar um app, rode o instalador de novo. O cartão "Qwen4" virou "Conversar com a IA", pelo nome da função.
+- Páginas internas do painel (25/12/2026): chat, mapas, manutenção e Comece aqui ganharam o mesmo cabeçalho fixo da página inicial, com um botão "Início" visível (antes só o logo levava de volta, sem dizer). O chat mostra exemplos de pergunta até a primeira; o mapa sem área baixada esconde a moldura vazia; a manutenção diz "IA da casa" no lugar de "Qwen4"; o texto digitado nas caixas de pergunta deixou o negrito.
+- Comece aqui no app (25/12/2026): o início do app Android abre com os mesmos assuntos de crise. Com a IA no celular, cada assunto abre a pergunta pronta (`/ia/?pergunta=`); sem ela, a busca de títulos da biblioteca (`/biblioteca/?q=`); "Onde ir" abre o mapa com os locais marcados. A tela da IA mostra exemplos de pergunta, e o título dela não some mais atrás do botão "Nova conversa".
 - Textos do painel seguem a voz da marca: português, frases curtas, nomes de função ("Biblioteca", "Mapas") em vez de nomes de programa.
 - Instalar ou atualizar o painel: copiar da raiz do repositório, na conta do dono (que está no grupo `lampiao`; a pasta tem setgid, então os arquivos ficam com o grupo certo, e o Caddy lê pela permissão de leitura de todos):
 
@@ -626,6 +641,20 @@ Testado em 14/12/2026 fora da máquina (cidade da casa, locais e impressão): Ch
 
 Testado em 30/11/2026 fora da máquina: Caddy 2.10 com este Caddyfile (rota, Range com resposta 206 e tipo `text/javascript` no `.mjs`), Chromium nos temas claro e escuro e em 390 px de largura, sem erro de CSP, com um `.pmtiles` sintético no esquema do Protomaps. O script rodou inteiro com um `pmtiles` de mentira; o download do `pmtiles` real e o recorte da build não foram testados, porque a rede da sessão bloqueia o GitHub Releases e o `build.protomaps.com`.
 
+## Conteúdo
+
+### Pacotes de conteúdo e kit impresso (25/12/2026)
+
+A curadoria dos livros vivia em listas fora do repositório, e o `lampiao-baixar biblioteca` sem nome trazia só a Wikipédia: outra pessoa que montasse o Lampião ficava sem os livros de água, rádio e plano familiar. Os pacotes em `conteudo/` levam a curadoria para o repositório. Cada pacote é um arquivo de texto com uma linha por livro, no mesmo estilo do `mapas.conf`, e o histórico do git é a versão de cada lista.
+
+O repositório guarda só o nome no Kiwix ou o link na origem, nunca o arquivo, e só de obras que a própria editora distribui de graça. Os ZIMs são conferidos pelo SHA-256 que o Kiwix publica. Para os PDFs, governo, Embrapa e LABRE não publicam soma: o pacote fixa o SHA-256 de um download conferido à mão (aberto, livro inteiro). Sem valor fixo (`-`), o primeiro download é aceito se começar como PDF e o valor fica guardado para as rodadas seguintes. Em 26/12/2026 os cinco PDFs dos pacotes foram baixados com `curl`, abertos e fixados.
+
+Na mesma conferência caíram quatro itens da lista de 17/12: a Cartilha do Radioamador e o Ato 3448/2026 (gov.br da Anatel responde ao `curl` com página anti-robô), o Manual do Agente Indígena de Saneamento (gov.br responde 401), a apostila de Eletrônica e Eletricidade da LABRE (página anti-robô) e o Guia Comunitário para a Saúde Ambiental da Hesperian (o link `_ob.pdf` tem só as duas páginas finais; o livro vem em capítulos). Ficam para baixar no navegador e copiar para `entrada/`.
+
+Ficaram de fora até ter link direto conferido: Sol & Luz (BID, o servidor recusa download fora do navegador), o manual de fotovoltaica do CRESESB, os volumes do ABC da Agricultura Familiar, o segundo PDF do Sisteminha, RENAME, Memento Fitoterápico e Where There Is No Dentist (publicado em capítulos). O CSV de medicamentos da Anvisa muda todo dia e não cabe num SHA-256 fixo.
+
+O kit impresso (`docs/kit-impresso.md`) cobre o caso em que o PC não liga: folhas para preencher à mão (como ligar, dados da casa, contatos, plano da família) e a lista dos trechos dos pacotes que valem papel.
+
 ## Time de bots
 
 O desenvolvimento do Lampião usa catorze bots especializados, cada um um perfil do Hermes (`lampiao-<nome>`), descritos em `docs/bots.md`. Removidos em 20/12/2026 a pedido do usuário, na faxina depois da auditoria do código (`bots/`, `docs/bots.md` e a seção do `AGENTS.md`); ficam no histórico do git. Decisões de 06/11/2026:
@@ -645,6 +674,15 @@ Decidido: nada do Lampião é instalado no Umbrel, e ele continua sendo um siste
 - Backup: se o Umbrel oferecer compartilhamento de rede (SMB), um timer do systemd copia `/srv/lampiao` para ele com `rsync`. A confirmar no Umbrel instalado.
 - O Umbrel não acessa nada do Lampião além do que qualquer aparelho da casa acessa pelo Caddy.
 
+### Comunicação sem internet (25/12/2026)
+
+Da revisão de produto de 21/12/2026: o Lampião não tinha nada para a família se comunicar sem internet.
+
+- Guia em [radio.md](radio.md), com fontes datadas: o que funciona sem internet, o que a Anatel permite (radiação restrita para LoRa, uso geral em 462/467 MHz, PX com cadastro, radioamador com COER), homologação, o que comprar, como configurar o Meshtastic e o plano de contato da família.
+- Página estática [`painel/radio/`](../painel/radio/index.html) com a versão para a família e o plano para imprimir e preencher à mão. Papel porque funciona sem energia e sem aparelho.
+- Região do Meshtastic: `ANZ` (915 a 928 MHz) no lugar de `BR_902`. As duas faixas são legais no Brasil, mas um nó só fala com outro da mesma região, e a comunidade brasileira e o próprio firmware usam `ANZ` para o Brasil.
+- Integração ao painel (Meshtastic Web em `/radio/app/`, serviço `lampiao-radio`, posições no mapa) ficou como proposta em [radio.md](radio.md#proposta-de-integração-ao-painel): cada etapa precisa de um rádio de verdade para ser provada.
+
 ## Contexto brasileiro
 
 A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/mapa-do-nomad.md#contexto-brasileiro-e-próximos-passos). O que muda na arquitetura:
@@ -652,7 +690,7 @@ A troca de cada conteúdo americano por fonte brasileira está no [mapa](nomad/m
 - Painel, `SOUL.md` do Hermes e textos de erro em português.
 - OCR com `tesseract-data-por` e `ocrmypdf -l por`.
 - Mapas: `brasil.pmtiles` em zoom médio e recortes do estado e da cidade em zoom alto, feitos com `pmtiles extract` a partir da build mundial do Protomaps.
-- Rádio: Meshtastic na região `BR_902`.
+- Rádio: Meshtastic na região `BR_902` (trocada por `ANZ` em 25/12/2026, ver [Comunicação sem internet](#comunicação-sem-internet-25122026)).
 - Medicamentos: tabela da Anvisa e RENAME em SQLite com busca de texto (FTS5); a base da FDA continua como alternativa. Fica para depois do núcleo.
 - Unidades métricas, Celsius, datas dd/mm/aaaa e fuso horário local configurado no sistema.
 

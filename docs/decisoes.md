@@ -19,11 +19,12 @@ Registro das decisões de projeto, a partir de 27/10/2026. O detalhamento técni
 | Conhecimento da IA | RAG antes de ajuste fino. Livros e documentos entram na base de conhecimento; ajuste fino fica como segunda etapa, se o RAG não bastar. |
 | Apps fora do painel (5eTools, Mango) | Atrás do mesmo Caddy, cada um com nome `.local` próprio e serviço systemd, ligado e desligado pelos interruptores do painel (o Cockpit fica opcional, só no PC). Securo removido. Decidido em 10/12/2026. Detalhes no [histórico](historico.md#apps-com-nome-próprio-e-painel-de-serviços-10122026). |
 | App para celular | APK Android próprio que funciona sem o PC (biblioteca, mapas e IA no aparelho), com instalação guiada na primeira abertura. O painel web do PC continua como está. Escolhido em 19/12/2026 no lugar de um PWA, porque o app precisa guardar dezenas de GB e baixar com a tela apagada. Detalhes na [arquitetura](arquitetura.md#app-para-celular). |
+| Conteúdo | Pacotes versionados em `conteudo/`, baixados e conferidos pelo `lampiao-baixar pacote`. Só links e metadados de obras de distribuição livre entram no repositório. Decidido em 25/12/2026. Detalhes no [histórico](historico.md#pacotes-de-conteúdo-e-kit-impresso-25122026). |
 
 ## Pendências
 
 - Listar os endereços dos apps do Umbrel para o painel.
-- Montar a lista de conteúdo brasileiro (ZIMs, mapas, PDFs da Embrapa) com tamanhos.
+- Fixar o SHA-256 dos PDFs dos pacotes (`conteudo/`) e achar link direto para os livros de energia e comida.
 - Conferir nomes dos ZIMs em português.
 - Medir o consumo do PC em uso leve para dimensionar a parte off-grid.
 - Busca de marca registrada para o nome "Lampião".

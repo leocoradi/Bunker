@@ -108,6 +108,10 @@ COMMIT=$(git_repo rev-parse --verify -q "$1^{commit}") || falha "o commit $1 nã
 while IFS= read -r arq; do
 	ITENS+=("$arq|/srv/lampiao/$arq|644|lampiao|-")
 done < <(git_repo ls-tree -r --name-only "$COMMIT" -- painel/)
+# Pacotes de conteúdo: o lampiao-baixar procura em /opt/lampiao/conteudo.
+while IFS= read -r arq; do
+	case $arq in *.txt) ITENS+=("$arq|/opt/lampiao/$arq|644|root|-") ;; esac
+done < <(git_repo ls-tree --name-only "$COMMIT" -- conteudo/)
 # Documentação: fonte do RAG da manutenção (lampiao-manutencao lê /opt/lampiao/docs/*.md e refaz os vetores sozinho).
 while IFS= read -r arq; do
 	case $arq in *.md) ITENS+=("$arq|/opt/lampiao/docs/${arq##*/}|644|root|-") ;; esac
@@ -130,6 +134,28 @@ for i in "${ITENS[@]}"; do
 			! grep -qE '__[A-Z]+__' "$novo" || falha "$arq tem um __CAMPO__ que o instalador não conhece."
 			;;
 	esac
+	# Painel: só os cartões do que está instalado. Cada cartão diz em "requer" o arquivo ou pasta sem o qual
+	# não funciona; o instalador confere e tira o campo (o caminho do PC não vai para os aparelhos da rede).
+	# Instalou um app depois? Rode o instalador de novo: o servicos.json filtrado muda e é trocado.
+	if [ "$arq" = painel/servicos.json ]; then
+		python3 - "$novo" "$RAIZ" "$BASE" "$CASA" <<-'PY' || falha "$arq: não consegui filtrar os cartões."
+			import json, os, sys
+			arq, raiz, base, casa = sys.argv[1:]
+			cartoes = json.load(open(arq, encoding="utf-8"))
+			ficam = []
+			for c in cartoes:
+			    requer = c.pop("requer", None)
+			    if requer is not None:
+			        caminho = requer.replace("__BASE__", base).replace("__CASA__", casa)
+			        if not os.path.isabs(caminho) or not os.path.exists(raiz + caminho):
+			            continue
+			    ficam.append(c)
+			with open(arq, "w", encoding="utf-8") as f:
+			    json.dump(ficam, f, ensure_ascii=False, indent=2)
+			    f.write("\n")
+			print(f"Painel: {len(ficam)} de {len(cartoes)} cartões instalados.", file=sys.stderr)
+		PY
+	fi
 	case $arq in
 		*.json | *.webmanifest) python3 -m json.tool "$novo" >/dev/null || falha "$arq não é JSON válido." ;;
 		*.py) python3 -m py_compile "$novo" || falha "$arq não compila." ;;

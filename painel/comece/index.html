@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comece aqui · Lampião</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2230" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/painel.css">
+<script src="/comece/comece.js" defer></script>
+</head>
+<body class="painel pagina-comece">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
+</header>
+
+<main>
+  <h1>Comece aqui</h1>
+  <p class="guia">Sem internet, tudo aqui continua funcionando. Escolha o assunto e siga o caminho.</p>
+
+  <section class="emergencia" aria-labelledby="emergencia-titulo">
+    <h2 id="emergencia-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#telefone"></use></svg>Emergência</h2>
+    <p>Se o telefone funcionar, ligue antes de qualquer outra coisa. As ligações para estes números são gratuitas.</p>
+    <ul>
+      <li><a href="tel:192"><strong>192</strong> SAMU</a></li>
+      <li><a href="tel:193"><strong>193</strong> Bombeiros</a></li>
+      <li><a href="tel:190"><strong>190</strong> Polícia Militar</a></li>
+      <li><a href="tel:199"><strong>199</strong> Defesa Civil</a></li>
+    </ul>
+  </section>
+
+  <nav class="indice" aria-label="Assuntos">
+    <ul>
+      <li><a href="#agua">Água</a></li>
+      <li><a href="#saude">Saúde e primeiros socorros</a></li>
+      <li><a href="#onde-ir">Onde ir</a></li>
+      <li><a href="#energia">Luz e energia</a></li>
+      <li><a href="#comida">Comida</a></li>
+      <li><a href="#comunicacao">Comunicação</a></li>
+      <li><a href="#consertos">Consertos e casa</a></li>
+    </ul>
+  </nav>
+
+  <section id="agua" class="tema" aria-labelledby="agua-titulo">
+    <h2 id="agua-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#agua"></use></svg>Água</h2>
+    <p>Deixar a água segura para beber, guardar e economizar.</p>
+    <ul class="acoes">
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20deixar%20a%20%C3%A1gua%20segura%20para%20beber%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como deixar a água segura para beber?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=tratamento%20de%20%C3%A1gua">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Tratamento de água</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="saude" class="tema" aria-labelledby="saude-titulo">
+    <h2 id="saude-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#saude"></use></svg>Saúde e primeiros socorros</h2>
+    <p>Ferimentos, febre, remédios e quando procurar ajuda.</p>
+    <ul class="acoes">
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20fazer%20os%20primeiros%20socorros%20num%20corte%20profundo%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como fazer os primeiros socorros num corte profundo?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=primeiros%20socorros">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Primeiros socorros</span></a></li>
+      <li data-precisa="/mapas/"><a class="acao" target="_blank" rel="noopener" href="/mapas/?locais=farmacia,hospital">
+        <span class="rotulo">Farmácias e hospitais no mapa<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Os pontos marcados das áreas baixadas</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="onde-ir" class="tema" aria-labelledby="onde-ir-titulo">
+    <h2 id="onde-ir-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#mapas"></use></svg>Onde ir</h2>
+    <p>Farmácias, hospitais, lojas de material de construção e caminhos.</p>
+    <ul class="acoes">
+      <li data-precisa="/mapas/"><a class="acao" target="_blank" rel="noopener" href="/mapas/?locais=farmacia,hospital,construcao">
+        <span class="rotulo">Abrir o mapa<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Ruas, estradas e locais úteis das áreas baixadas</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="energia" class="tema" aria-labelledby="energia-titulo">
+    <h2 id="energia-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#energia"></use></svg>Luz e energia</h2>
+    <p>Iluminação, baterias, placas solares e carregar o celular.</p>
+    <ul class="acoes">
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20ter%20luz%20e%20carregar%20o%20celular%20sem%20energia%20da%20rua%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como ter luz e carregar o celular sem energia da rua?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=energia%20solar%20fotovoltaica">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Energia solar fotovoltaica</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="comida" class="tema" aria-labelledby="comida-titulo">
+    <h2 id="comida-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#comida"></use></svg>Comida</h2>
+    <p>Guardar e conservar alimentos, cozinhar e plantar.</p>
+    <ul class="acoes">
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20conservar%20alimentos%20sem%20geladeira%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como conservar alimentos sem geladeira?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=conserva%C3%A7%C3%A3o%20de%20alimentos">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Conservação de alimentos</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="comunicacao" class="tema" aria-labelledby="comunicacao-titulo">
+    <h2 id="comunicacao-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#radio"></use></svg>Comunicação</h2>
+    <p>Falar com a família e os vizinhos sem celular nem internet.</p>
+    <ul class="acoes">
+      <li><a class="acao" href="/radio/">
+        <span class="rotulo">Rádio e plano de contato</span><span class="detalhe">Guia do rádio para a família e o plano de contato para imprimir</span></a></li>
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20me%20comunicar%20por%20r%C3%A1dio%20sem%20internet%20nem%20celular%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como me comunicar por rádio sem internet nem celular?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=radioamadorismo">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Radioamadorismo</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+  <section id="consertos" class="tema" aria-labelledby="consertos-titulo">
+    <h2 id="consertos-titulo"><svg class="icone" aria-hidden="true"><use href="/icones.svg#ferramenta"></use></svg>Consertos e casa</h2>
+    <p>Encanamento, parte elétrica, ferramentas e reparos.</p>
+    <ul class="acoes">
+      <li data-precisa="/chat/"><a class="acao" target="_blank" rel="noopener" href="/chat/?pergunta=Como%20consertar%20um%20vazamento%20num%20cano%20de%20%C3%A1gua%3F">
+        <span class="rotulo">Perguntar aos livros<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">“Como consertar um vazamento num cano de água?”</span></a></li>
+      <li data-precisa="/biblioteca/"><a class="acao" target="_blank" rel="noopener" href="/biblioteca/search?books.filter.lang=por&amp;pattern=instala%C3%A7%C3%A3o%20hidr%C3%A1ulica">
+        <span class="rotulo">Procurar na biblioteca<svg class="icone pequeno" aria-hidden="true"><use href="/icones.svg#outra-aba"></use></svg><span class="so-leitor"> (abre em outra aba)</span></span><span class="detalhe">Instalação hidráulica</span></a></li>
+    </ul>
+    <p class="nada aviso" hidden>Nada instalado sobre isto ainda.</p>
+  </section>
+
+  <p class="dica">Os livros orientam, mas não substituem um profissional. Confira a fonte de cada resposta antes de agir.</p>
+</main>
+</body>
+</html>

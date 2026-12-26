@@ -13,15 +13,20 @@
 <script src="/conversa.js" defer></script>
 <script src="/manutencao/manutencao.js" defer></script>
 </head>
-<body>
-<header>
-  <a href="/" class="marca">
-    <picture>
-      <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
-      <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="183" height="64">
-    </picture>
-  </a>
-  <p class="guia">O diagnóstico só lê o estado do PC. Nada muda sem você clicar num botão.</p>
+<body class="painel">
+<header class="topo">
+  <div class="topo-conteudo">
+    <a href="/" class="marca">
+      <picture>
+        <source srcset="/lampiao-horizontal-cor-fundo-escuro.svg" media="(prefers-color-scheme: dark)">
+        <img src="/lampiao-horizontal-cor.svg" alt="Lampião, voltar ao início" width="115" height="40">
+      </picture>
+    </a>
+    <a class="botao" href="/">
+      <svg class="icone" aria-hidden="true"><use href="/icones.svg#voltar"></use></svg>
+      Início
+    </a>
+  </div>
 </header>
 
 <main>
@@ -29,13 +34,14 @@
     <h1>Manutenção</h1>
     <button type="button" id="diagnosticar" class="botao">Diagnosticar de novo</button>
   </div>
+  <p class="guia">O diagnóstico só lê o estado do PC. Nada muda sem você clicar num botão.</p>
   <p id="resumo" class="resumo" role="status">Conferindo o PC.</p>
   <ul id="itens" class="diagnostico"></ul>
   <p id="aviso-acao" class="faixa" role="status" hidden></p>
 
   <section class="envio" aria-labelledby="ia-titulo">
-    <h2 id="ia-titulo">Perguntar ao Qwen4</h2>
-    <p class="aviso">O Qwen4 lê o diagnóstico de agora e a documentação do Lampião. Ele sugere o que fazer; quando um clique resolve, aparece um botão.</p>
+    <h2 id="ia-titulo">Perguntar à IA</h2>
+    <p class="aviso">A IA da casa lê o diagnóstico de agora e a documentação do Lampião. Ela sugere o que fazer; quando um clique resolve, aparece um botão.</p>
     <ol id="conversa" class="conversa" aria-live="polite"></ol>
     <form id="pergunta" class="pergunta">
       <label for="texto">Sua pergunta</label>

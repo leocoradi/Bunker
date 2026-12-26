@@ -17,12 +17,21 @@
     <svg class="icone" aria-hidden="true"><use href="/icones-app.svg#voltar"></use></svg>
   </a>
   <h1>Perguntar à IA</h1>
-  <span class="espaco-flex"></span>
   <button id="nova" class="botao" type="button">Nova conversa</button>
 </header>
 
 <main class="conteudo conversa">
-  <p id="vazia" class="lead">Pergunte sobre saúde, água, energia, consertos ou qualquer assunto dos seus livros. A IA procura os artigos na biblioteca e responde com base neles, sem internet.</p>
+  <div id="vazia">
+    <p class="lead">Pergunte sobre saúde, água, energia, consertos ou qualquer assunto dos seus livros. A IA procura os artigos na biblioteca e responde com base neles, sem internet.</p>
+    <div id="exemplos" class="exemplos">
+      <p>Exemplos para começar:</p>
+      <ul>
+        <li><button type="button">Como deixar a água segura para beber?</button></li>
+        <li><button type="button">O que fazer numa queimadura?</button></li>
+        <li><button type="button">Como conservar alimentos sem geladeira?</button></li>
+      </ul>
+    </div>
+  </div>
   <ol id="mensagens" class="mensagens" aria-live="polite"></ol>
 </main>
 
