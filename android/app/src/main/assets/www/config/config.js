@@ -67,6 +67,7 @@ function montarAtualizacao(c) {
   const box = $("atualizacao");
   const textos = {
     procurando: "Procurando versão nova.",
+    "sem-versao": "Ainda não há versão publicada para o app baixar sozinho. Por enquanto, versão nova só instalando o APK à mão.",
     "em-dia": "Este é o Lampião mais novo.",
     baixando: `Baixando a versão nova: ${tamanho(a.feito)} de ${tamanho(a.total)}.`,
     instalando: "Instalando. O Android pode pedir confirmação; o app fecha e abre na versão nova.",

@@ -26,5 +26,17 @@ object Atualizacao {
         return Lancamento(codigo, r.optString("name").ifBlank { "versão $codigo" }.take(80), url, sha, a.optLong("size"), r.optString("body").take(2000))
     }
 
-    fun buscar(): Lancamento? = ler(Rede.texto(ENDERECO, 1 shl 20, mapOf("Accept" to "application/vnd.github+json")))
+    /** O último lançamento; null se não há nenhum publicado (a API responde 404) ou se ele não dá para conferir. */
+    fun buscar(): Lancamento? = try {
+        ler(Rede.texto(ENDERECO, 1 shl 20, mapOf("Accept" to "application/vnd.github+json")))
+    } catch (e: Rede.Falha) {
+        if (e.message?.endsWith("respondeu 404") == true) null else throw e
+    }
+
+    /** Situação para a tela: "sem-versao" (nada publicado que o app consiga conferir), "disponivel" ou "em-dia". */
+    fun comparar(l: Lancamento?, instalado: Long): String = when {
+        l == null -> "sem-versao"
+        l.codigo > instalado -> "disponivel"
+        else -> "em-dia"
+    }
 }

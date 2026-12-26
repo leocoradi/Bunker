@@ -32,4 +32,13 @@ class AtualizacaoTest {
         assertNull(Atualizacao.ler(lancamento(digest = "sha256:123")), "SHA-256 quebrado")
         assertNull(Atualizacao.ler(lancamento(url = "https://exemplo.com/lampiao.apk")), "fora dos lançamentos do projeto")
     }
+
+    @Test
+    fun semLancamentoNaoDizQueEstaEmDia() {
+        assertEquals("sem-versao", Atualizacao.comparar(null, 19), "nada publicado não é o mesmo que estar na mais nova")
+        val l = Atualizacao.ler(lancamento())!!
+        assertEquals("disponivel", Atualizacao.comparar(l, 41))
+        assertEquals("em-dia", Atualizacao.comparar(l, 42))
+        assertEquals("em-dia", Atualizacao.comparar(l, 43))
+    }
 }

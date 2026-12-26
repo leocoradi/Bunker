@@ -23,7 +23,7 @@ object Atualizador {
     private const val DIA_MS = 24 * 3600_000L
     private val ocupado = AtomicBoolean(false)
 
-    /** situacao: "nada", "procurando", "em-dia", "disponivel", "baixando", "instalando", "erro". */
+    /** situacao: "nada", "procurando", "sem-versao", "em-dia", "disponivel", "baixando", "instalando", "erro". */
     @Volatile var estado: JSONObject = JSONObject().put("situacao", "nada")
         private set
     @Volatile private var lancamento: Atualizacao.Lancamento? = null
@@ -45,19 +45,12 @@ object Atualizador {
         if (!ocupado.compareAndSet(false, true)) return estado
         try {
             estado = JSONObject().put("situacao", "procurando")
-            val l = try {
-                Atualizacao.buscar()
-            } catch (e: Rede.Falha) {
-                // 404: ainda não há lançamento publicado (ou o repositório não é público).
-                if (e.message?.endsWith("404") == true) null else throw e
-            }
+            val l = Atualizacao.buscar()
             Lampiao.ultimaProcura = System.currentTimeMillis()
             lancamento = l
-            estado = if (l != null && l.codigo > versao(c).first) {
-                JSONObject().put("situacao", "disponivel").put("nome", l.nome).put("notas", l.notas).put("tamanho", l.tamanho)
-            } else {
-                JSONObject().put("situacao", "em-dia")
-            }
+            val situacao = Atualizacao.comparar(l, versao(c).first)
+            estado = JSONObject().put("situacao", situacao)
+            if (l != null && situacao == "disponivel") estado.put("nome", l.nome).put("notas", l.notas).put("tamanho", l.tamanho)
         } catch (e: Exception) {
             estado = JSONObject().put("situacao", "erro").put("erro", Rede.explicar(e))
         } finally {
@@ -125,7 +118,7 @@ class ResultadoInstalacao : BroadcastReceiver() {
             else -> Atualizador.falhou(when (status) {
                 PackageInstaller.STATUS_FAILURE_ABORTED -> "Instalação cancelada."
                 PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                    "O Android recusou: a versão nova tem outra assinatura. Desinstale e instale de novo."
+                    "O Android recusou: a versão nova tem outra assinatura. Desinstale o Lampião e instale o APK da página de lançamentos do projeto no GitHub."
                 PackageInstaller.STATUS_FAILURE_STORAGE -> "Falta espaço para instalar a versão nova."
                 else -> i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "A instalação falhou."
             })
