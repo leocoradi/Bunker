@@ -263,6 +263,8 @@ O Lampião usa HTTPS com um certificado da própria casa. Cada aparelho precisa 
 
 **Energia.** A IA usa a placa de vídeo e a maior parte da energia do Lampião. Em falta de energia, deixe a IA desligada e use a Biblioteca, os Mapas e a busca nos livros.
 
+**Rádio e contato.** A página `https://lampiao.local/radio/` explica como a família se fala sem internet (Meshtastic, rádio comunicador) e traz o plano de contato para imprimir e preencher à mão. Fontes e regras da Anatel em [radio.md](radio.md).
+
 **Jogar no PC.** Desligue a IA pelo interruptor antes: ela ocupa a memória da placa de vídeo.
 
 ## 7. Manutenção
@@ -409,6 +411,8 @@ Mudam sem mexer no código: `/etc/lampiao/lampiao.conf` (conta, pasta, IP, rede)
 ### 10.2 Mudanças no código
 
 Textos do painel ([`painel/servicos.json`](../painel/servicos.json)), ajustes da IA e serviços novos são código. Nos arquivos de `sistema/`, os campos `__DONO__`, `__CASA__` (pasta pessoal do dono), `__BASE__`, `__IP__` e `__REDE__` são preenchidos pelo instalador a partir do `lampiao.conf`; não escreva valores da sua casa no lugar deles.
+
+Antes de instalar uma mudança no seu PC, dá para prová-la num Arch limpo: `bash sistema/teste/maquina-limpa.sh` (precisa de `docker` e internet) instala o commit atual do zero num contêiner, corta a rede e usa o painel, a biblioteca, o chat e os interruptores. O mesmo teste roda no GitHub a cada mudança em `sistema/`, `ferramentas/` ou `painel/`.
 
 ### 10.3 Guardar mudanças suas
 

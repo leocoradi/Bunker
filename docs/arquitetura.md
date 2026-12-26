@@ -77,7 +77,7 @@ Os serviços próprios rodam como o usuário de sistema `lampiao` (sem senha, se
 `BASE` é a pasta escolhida no `lampiao.conf` (padrão `/var/lib/lampiao`; num disco separado, um caminho dentro dele). Dentro de `dados/`:
 
 ```
-painel/         página inicial, servicos.json, comece/, chat/, mapas/, manutencao/
+painel/         página inicial, servicos.json, comece/, chat/, mapas/, manutencao/, radio/
 biblioteca/     arquivos .zim e biblioteca.xml
 mapas/          recortes .pmtiles, areas.json, locais.json, lib/, fontes/, sprites/
 conhecimento/
@@ -219,7 +219,7 @@ Todo PR passa pela [verificação](../.github/workflows/verificar.yml): `bash -n
 
 Planejados, ainda não começados:
 
-1. Calibre (livros), ferramentas estáticas (CyberChef, IT Tools, Excalidraw) e rádio (Meshtastic Web, região `BR_902`).
+1. Calibre (livros), ferramentas estáticas (CyberChef, IT Tools, Excalidraw) e rádio (Meshtastic Web em `/radio/app/`, região `ANZ`). Proposta em [radio.md](radio.md#proposta-de-integração-ao-painel); o guia de comunicação já está em `/radio/`.
 2. Jellyfin (vídeos e músicas), Vaultwarden (senhas), Homebox (inventário), Grocy (estoque de comida com validade) e backup automático por `rsync` com timer do systemd.
 3. Tabela de medicamentos da Anvisa e RENAME em SQLite com busca de texto.
 4. Teste de aceite completo: desligar a internet, manter a rede local e usar cada função.

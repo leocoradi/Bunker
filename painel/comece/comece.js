@@ -3,13 +3,6 @@
 // Sem a lista (erro de rede), mostra tudo: melhor um link que não abre do que esconder o que existe.
 "use strict";
 
-// Páginas do próprio painel que podem ainda não existir nesta versão (o guia do rádio): o link só aparece se a página responder.
-// O endereço fica fora do HTML para a checagem de links do instalador não acusar a página que ainda não chegou.
-for (const li of document.querySelectorAll("[data-pagina]")) {
-  fetch(li.dataset.pagina, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(5000) })
-    .then(r => { if (r.ok) { li.querySelector("a").href = li.dataset.pagina; li.hidden = false; li.closest(".tema").querySelector(".nada").hidden = true; } }, () => {});
-}
-
 (async () => {
   let enderecos;
   try {

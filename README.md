@@ -99,7 +99,7 @@ sistema/        configuração de exemplo, preparo do computador, instalador,
                 unidades do systemd, Caddyfiles, polkit, modo sem rede
 ferramentas/    código próprio: chat dos livros, indexador, envio de PDF,
                 manutenção, mapas, downloads e testes
-painel/         página inicial, chat, mapas e manutenção (HTML, CSS e JS sem dependências)
+painel/         página inicial, chat, mapas, manutenção e rádio (HTML, CSS e JS sem dependências)
 docs/           manual, arquitetura, decisões, histórico, marca
 marca/          logo em SVG e PNG, favicons e ícones de app
 AGENTS.md       regras para quem contribui, gente ou agente
@@ -107,7 +107,7 @@ AGENTS.md       regras para quem contribui, gente ou agente
 
 ## Estado do projeto
 
-Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, manutenção, 5eTools e Mangá. Planejados e ainda não começados: livros (Calibre), ferramentas offline, rádio (Meshtastic), vídeos, senhas, inventário, estoque de comida e backup automático ([próximos passos](docs/arquitetura.md#próximos-passos)).
+Em uso diário numa casa desde dezembro de 2026: painel, biblioteca, mapas, busca nos livros, IA local, manutenção, 5eTools e Mangá. Planejados e ainda não começados: livros (Calibre), ferramentas offline, rádio pelo painel (Meshtastic; o [guia de comunicação](docs/radio.md) já existe), vídeos, senhas, inventário, estoque de comida e backup automático ([próximos passos](docs/arquitetura.md#próximos-passos)).
 
 O Lampião parte das ideias e da curadoria do [Project N.O.M.A.D.](https://github.com/Crosstalk-Solutions/project-nomad), com os programas instalados direto no sistema e fontes brasileiras no lugar das americanas sempre que possível.
 

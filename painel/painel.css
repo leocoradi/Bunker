@@ -147,7 +147,9 @@ summary { cursor: pointer; color: var(--chama-texto); }
 .emergencia strong { font: 600 24px/28px var(--display); font-variant-numeric: tabular-nums; color: var(--chama-texto); }
 .indice ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; }
 .indice a { display: inline-block; padding: 10px 0; }
-.tema { padding: 32px 0; border-top: 1px solid var(--linha); scroll-margin-top: 16px; }
+.tema { padding: 32px 0; border-top: 1px solid var(--linha); }
+/* Âncoras (#agua, #plano) não ficam escondidas atrás do cabeçalho fixo. */
+.painel main [id] { scroll-margin-top: 88px; }
 .tema > p { margin: 0 0 16px; color: var(--tinta-suave); max-width: 62ch; }
 .tema .acoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .acao {
