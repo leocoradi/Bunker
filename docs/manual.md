@@ -157,7 +157,28 @@ Os cartões aparecem, mas ainda vazios. Falta o conteúdo da [seção 4](#4-cont
 
 ## 4. Conteúdo
 
-Cada parte é independente: baixe só o que interessa. Todos os comandos rodam na sua conta, **sem sudo**, e podem rodar de novo: o que já foi baixado e conferido é pulado. Cada arquivo é conferido pela soma SHA-256 publicada na origem antes de entrar no Lampião.
+Cada parte é independente: baixe só o que interessa. Todos os comandos rodam na sua conta, **sem sudo**, e podem rodar de novo: o que já foi baixado e conferido é pulado. Cada arquivo é conferido pela soma SHA-256 antes de entrar no Lampião.
+
+**Pacotes prontos.** O jeito mais curto de encher a Biblioteca e "Perguntar aos livros" é baixar os pacotes do Lampião: listas revisadas de livros de distribuição livre, em português sempre que existe, guardadas no repositório em [`conteudo/`](../conteudo/).
+
+```fish
+lampiao-baixar pacote              # lista os pacotes, com o que cada um traz
+lampiao-baixar pacote agua plano   # baixa os pacotes escolhidos
+lampiao-baixar pacote todos        # cerca de 12,5 GB, quase tudo da Wikipédia e do iFixit
+```
+
+| Pacote | O que traz |
+|---|---|
+| `consulta` | Wikipédia em português completa sem imagens e Wikilivros (Biblioteca) |
+| `saude` | Wikipédia médica em português (Biblioteca) |
+| `reparos` | iFixit, em inglês (Biblioteca) |
+| `agua` | Manual de Saneamento da Funasa e cisterna rural da Embrapa (PDFs) |
+| `radio` | Questões da prova de radioamador, da LABRE (PDF) |
+| `plano` | Plano de contingência da família e Defesa Civil no Bolso (PDFs) |
+
+Os livros da Biblioteca seguem as regras da [4.1](#41-biblioteca). Os PDFs vão para `conhecimento/entrada/<tema>/` e entram em "Perguntar aos livros" na indexação seguinte. Um livro que falhar (endereço mudou, edição nova na origem) fica de fora com um aviso, sem atrapalhar os outros; o que já estava em `entrada/` nunca é sobrescrito. Como os pacotes conferem cada PDF está em [`conteudo/README.md`](../conteudo/README.md).
+
+Vários desses livros são feitos para virar papel: o [kit impresso](kit-impresso.md) diz o que imprimir para o dia em que o PC não ligar.
 
 ### 4.1 Biblioteca
 
@@ -339,6 +360,7 @@ Depois de baixar um modelo novo, atualize a cópia com `lampiao-baixar ia --copi
 | Conteúdo | Como |
 |---|---|
 | Biblioteca | `lampiao-baixar biblioteca <nome>` baixa a versão nova. O arquivo antigo sai com `kiwix-manage /srv/lampiao/biblioteca/biblioteca.xml remove <id>` (o id aparece em `kiwix-manage ... show`) e depois é apagado |
+| Pacotes | `lampiao-baixar pacote <nome>` depois de atualizar o Lampião: baixa o que entrou no pacote. Livro que saiu do pacote continua em `entrada/` até você apagar |
 | Mapas | `lampiao-mapas` (tudo) ou `lampiao-mapas --so-locais` |
 | Livros | Copie para `entrada/`; arquivo apagado de lá sai do índice sozinho |
 | 5eTools | `lampiao-baixar 5etools` |
@@ -492,6 +514,7 @@ Uma versão nova instala por cima só se tiver a mesma assinatura. Desinstalar o
 
 | Documento | Para quê |
 |---|---|
+| [Kit impresso](kit-impresso.md) | O que ter em papel se o PC não ligar, com folhas para preencher |
 | [Arquitetura](arquitetura.md) | Como cada peça funciona, portas, pastas e segurança |
 | [Decisões](decisoes.md) | As escolhas de projeto em uma tabela |
 | [Histórico](historico.md) | O caminho até cada decisão, com datas e medições |

@@ -107,6 +107,10 @@ COMMIT=$(git_repo rev-parse --verify -q "$1^{commit}") || falha "o commit $1 nã
 while IFS= read -r arq; do
 	ITENS+=("$arq|/srv/lampiao/$arq|644|lampiao|-")
 done < <(git_repo ls-tree -r --name-only "$COMMIT" -- painel/)
+# Pacotes de conteúdo: o lampiao-baixar procura em /opt/lampiao/conteudo.
+while IFS= read -r arq; do
+	case $arq in *.txt) ITENS+=("$arq|/opt/lampiao/$arq|644|root|-") ;; esac
+done < <(git_repo ls-tree --name-only "$COMMIT" -- conteudo/)
 # Documentação: fonte do RAG da manutenção (lampiao-manutencao lê /opt/lampiao/docs/*.md e refaz os vetores sozinho).
 while IFS= read -r arq; do
 	case $arq in *.md) ITENS+=("$arq|/opt/lampiao/docs/${arq##*/}|644|root|-") ;; esac

@@ -1,0 +1,2 @@
+pacote|Saúde|2026-12-25|Artigos de medicina e saúde com figuras, para quando o atendimento demora
+zim|wikipedia_pt_medicine_maxi|Wikipédia médica em português, com imagens
